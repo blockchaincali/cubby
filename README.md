@@ -28,7 +28,10 @@ Cubby is the product layer on top of that primitive:
 
 ## Status
 
-Work in progress. See `spike/` for the first end-to-end check of W-addresses on testnet.
+Work in progress.
+
+- `spike/`: end-to-end check of W-addresses on testnet. **Passed**: two payments to two W-addresses on one contract, each transfer event carried the right `to_muxed_id`, and both landed in the one contract balance.
+- `contracts/vault`: the Cubby vault contract (Soroban, SDK 30). Refunds, payouts and sweeps with a per-token approval threshold and daily outflow limit; every outflow emits an event tagged with the customer id. 9 tests passing (`cd contracts && cargo test`).
 
 ### Run the spike
 
