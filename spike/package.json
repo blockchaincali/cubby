@@ -1,0 +1,11 @@
+{
+  "name": "cubby-spike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "spike": "node w-address-spike.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}
