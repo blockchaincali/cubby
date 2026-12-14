@@ -79,13 +79,22 @@ async function main() {
   }
 
   // 4. Read the transfer events back and look for to_muxed_id.
-  const { events } = await server.getEvents({
-    startLedger: firstLedger,
-    filters: [{ type: "contract", contractIds: [nativeSac] }],
-    limit: 50,
-  });
-  const ours = events.filter((e) => payments.some((p) => p.hash === e.txHash));
-  if (!ours.length) fail("no transfer events found for our payments");
+  //    The native asset contract is busy on testnet, so page through until each payment's
+  //    "transfer" event is found. Every tx also emits a "fee" event, which we skip.
+  const ours = [];
+  for (const p of payments) {
+    let cursor, found;
+    for (let page = 0; page < 20 && !found; page++) {
+      const res = await server.getEvents(cursor
+        ? { cursor, filters: [{ type: "contract", contractIds: [nativeSac] }], limit: 200 }
+        : { startLedger: firstLedger, filters: [{ type: "contract", contractIds: [nativeSac] }], limit: 200 });
+      found = res.events.find((e) => e.txHash === p.hash && scValToNative(e.topic[0]) === "transfer");
+      if (!res.events.length) break;
+      cursor = res.cursor;
+    }
+    if (found) ours.push(found);
+    else fail(`transfer event for customer ${p.id} not found`);
+  }
   for (const e of ours) {
     const topics = e.topic.map((t) => { try { return scValToNative(t); } catch { return "?"; } });
     const data = scValToNative(e.value);
