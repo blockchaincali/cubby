@@ -4,7 +4,6 @@
   "type": "module",
   "description": "Cubby API, watcher, webhooks, merchant dashboard and hosted pay page.",
   "scripts": {
-    "postinstall": "npm --prefix ../../packages/sdk install --no-audit --no-fund && npm --prefix ../../packages/sdk run build",
     "start": "node src/index.js",
     "test": "node --test test/"
   },

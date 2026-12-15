@@ -39,15 +39,22 @@ export function chain({ rpcUrl, passphrase }) {
     if (rpc.Api.isSimulationError(sim)) throw new Error(`simulation failed: ${sim.error}`);
 
     const entries = sim.result?.auth ?? [];
-    const needsSigning = entries.some((e) => e.credentials().switch().name === "sorobanCredentialsAddress");
+    // stellar-sdk 17 exposes XDR fields as properties (entry.credentials.type), not methods.
+    const isAddressAuth = (e) => e.credentials.type !== "sorobanCredentialsSourceAccount";
+    const signerOf = (e) => {
+      const c = e.credentials;
+      const a = c.address ?? c.addressV2 ?? c.addressWithDelegates?.addressCredentials;
+      return Address.fromScAddress(a.address).toString();
+    };
+    const needsSigning = entries.some(isAddressAuth);
     let tx;
     if (!needsSigning) {
       tx = rpc.assembleTransaction(plain, sim).build();
     } else {
       const until = (await server.getLatestLedger()).sequence + 120;
       const signed = await Promise.all(entries.map((entry) => {
-        if (entry.credentials().switch().name !== "sorobanCredentialsAddress") return entry;
-        const who = Address.fromScAddress(entry.credentials().address().address()).toString();
+        if (!isAddressAuth(entry)) return entry;
+        const who = signerOf(entry);
         const kp = signers.find((k) => k.publicKey() === who);
         if (!kp) throw new Error(`${method} needs a signature from ${who}`);
         return authorizeEntry(entry, kp, until, passphrase);
