@@ -32,6 +32,7 @@ const net = chain({ rpcUrl: RPC_URL, passphrase: NETWORK });
 const store = openStore(process.env.DATA_DIR || path.join(here, "..", "data"));
 const books = store.books;
 const sseClients = new Set();
+let latestLedger = null;
 
 // ------------------------------------------------------------------ helpers
 function must(name) {
@@ -163,6 +164,14 @@ app.get("/api/overview", wrap(async (_req, res) => {
       paid: invoices.filter((i) => i.status === "paid").length,
     },
     unattributed: books.unattributed.length,
+    // Per token: everything customers have paid in, and what open invoices still need.
+    totals: TOKENS.map((t) => {
+      let received = 0n, outstanding = 0n;
+      for (const c of books.customers.values()) received += books.balance(c.id, t.contract).received;
+      for (const i of invoices) if (i.token === t.contract && (i.status === "open" || i.status === "partial")) outstanding += i.amount - i.paid;
+      return { token: t.symbol, decimals: t.decimals, received, outstanding };
+    }),
+    ledger: latestLedger,
     activity: store.activity.slice(0, 50),
   });
 }));
@@ -317,9 +326,20 @@ if (!books.customers.size) {
 }
 
 const port = Number(process.env.PORT) || 3000;
+// Heartbeat: the latest ledger, so the dashboard can show the chain moving under it.
+async function pulse() {
+  try {
+    latestLedger = (await net.server.getLatestLedger()).sequence;
+    for (const c of sseClients) c.write(`event: ledger\ndata: ${latestLedger}\n\n`);
+  } catch { /* RPC hiccup: try again next beat */ }
+}
+app.get("/api/status", (_req, res) => send(res, { ledger: latestLedger, network: DEPLOYMENT.network }));
+
 app.listen(port, () => {
   console.log(`Cubby on :${port} · vault ${VAULT} · ${DEPLOYMENT.network}`);
   watcher.start();
+  pulse();
+  setInterval(pulse, 5000);
 });
 
 export { app, books, Books };

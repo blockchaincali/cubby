@@ -5,111 +5,186 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pay invoice · Cubby</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared.css">
 <style>
-  body{min-height:100vh;display:grid;place-items:center;padding:28px 16px}
-  .wrap{width:100%;max-width:460px}
-  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
-  .sheet{padding:26px}
-  .merchant{font-size:13px;color:var(--mute)}
-  .amount{font-family:var(--display);font-size:40px;font-weight:800;letter-spacing:-.02em;margin:6px 0 2px}
-  .amount small{font-size:18px;color:var(--mute);font-weight:700;margin-left:4px}
-  .memo{color:var(--mute);margin-bottom:18px}
-  .qr{display:grid;place-items:center;padding:16px;border:1px dashed var(--line2);border-radius:12px;background:#FCFBF8;margin:16px 0}
-  .qr canvas,.qr img{width:180px;height:180px}
-  .addr{display:flex;gap:6px;align-items:center;padding:10px 12px;border-radius:10px;background:#F2F0EB;word-break:break-all}
+  body{min-height:100vh;display:grid;place-items:center;padding:28px 16px;background:radial-gradient(90% 60% at 50% -10%,#DDEFE6 0%,var(--bg) 60%)}
+  .wrap{width:100%;max-width:470px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .sheet{overflow:hidden;border-radius:22px}
+  .head{background:radial-gradient(120% 140% at 90% 0%,#17392D 0%,var(--night) 60%);color:#E9F1ED;padding:22px 24px 26px;position:relative}
+  .merchant{font-size:13px;color:#8FB9A6;display:flex;justify-content:space-between;gap:10px}
+  .amount{font-family:var(--display);font-size:46px;font-weight:800;letter-spacing:-.03em;margin:8px 0 0;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1}
+  .amount small{font-size:19px;color:#8FB9A6;font-weight:700;margin-left:6px}
+  .memo{color:#BFD6CC;margin-top:4px;min-height:1.4em}
+  .progress{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:16px 0 6px}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,#14936F,#3DDC97);border-radius:99px;transition:width 1s var(--ease);box-shadow:0 0 12px #3DDC97}
+  .paidOf{font-size:12.5px;color:#8FB9A6}
+  .body{padding:22px 24px 24px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:18px}
+  .step{font-size:12px;color:var(--dim);display:flex;flex-direction:column;gap:6px}
+  .step i{height:4px;border-radius:99px;background:var(--sunk);position:relative;overflow:hidden}
+  .step.on{color:var(--ink);font-weight:600}
+  .step.on i{background:var(--brand2)}
+  .step.work i::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,#3DDC97,transparent);animation:scan 1.1s linear infinite}
+  @keyframes scan{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+  .qrrow{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}
+  @media (max-width:420px){.qrrow{grid-template-columns:1fr}.qrrow img{margin:auto}}
+  .qrrow img{width:150px;height:150px;border-radius:14px;border:1px solid var(--line);background:#FCFBF8;padding:7px}
+  .addr{display:flex;gap:6px;align-items:center;padding:9px 11px;border-radius:11px;background:var(--sunk);word-break:break-all;font-size:11.5px;margin-top:6px}
+  .why{font-size:12.5px;color:var(--dim);margin-top:6px}
   .actions{display:grid;gap:10px;margin-top:18px}
-  .actions button{width:100%;min-height:46px}
-  .progress{height:8px;border-radius:99px;background:#ECE9E2;overflow:hidden;margin:14px 0 6px}
-  .progress i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
-  .done{display:none;text-align:center;padding:10px 0 4px}
-  .done.show{display:block;animation:rise .4s}
-  .done svg{width:56px;height:56px;color:var(--brand)}
-  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  .foot{margin-top:16px;font-size:12.5px;color:var(--dim);text-align:center}
-  .err{color:var(--out);font-size:13px;margin-top:8px;min-height:1em}
+  .actions button{width:100%;min-height:48px;font-size:15px}
+  .or{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12px}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+  .err{color:var(--out);font-size:13px;margin-top:10px;min-height:1em}
+  .done{display:none;text-align:center;padding:6px 0 2px}
+  .done.show{display:block;animation:pop .45s var(--ease)}
+  .check{width:74px;height:74px;margin:4px auto 10px;border-radius:50%;background:var(--brand-soft);display:grid;place-items:center;position:relative}
+  .check svg{width:40px;height:40px;color:var(--brand)}
+  .check path{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .6s .25s var(--ease) forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .check::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #3DDC97;animation:ring 1.2s var(--ease) forwards;opacity:0}
+  @keyframes ring{0%{opacity:.9;transform:scale(.8)}100%{opacity:0;transform:scale(1.35)}}
+  .receipt{margin-top:16px;text-align:left;border-top:1px dashed var(--line2);padding-top:12px;font-size:13px;display:grid;gap:6px}
+  .receipt div{display:flex;justify-content:space-between;gap:12px}
+  .receipt span:first-child{color:var(--mute)}
+  .foot{margin-top:16px;font-size:12.5px;color:var(--dim);text-align:center;line-height:1.6}
+  .conf{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+  .conf i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:fall 2.4s var(--ease) forwards}
+  @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <a class="logo" href="/" aria-label="Cubby"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#1B6B52"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".55"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".55"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#fff"/></svg>Cubby</a>
+    <a class="logo" href="/" aria-label="Cubby"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14936F"/><stop offset="1" stop-color="#0B5A43"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
     <span class="live" id="net"><i></i><span>Stellar</span></span>
   </div>
-  <div class="card sheet" aria-live="polite">
-    <div class="merchant" id="merchant">Loading invoice…</div>
-    <div class="amount" id="amount">–</div>
-    <div class="memo" id="memo"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill" id="status">–</span><span class="dim" id="paidOf"></span></div>
-    <div class="progress"><i id="bar" style="width:0"></i></div>
 
-    <div id="payArea">
-      <div class="qr" id="qr" aria-label="QR code of the payment address"></div>
-      <label>Or pay this customer's own deposit address from any Stellar wallet</label>
-      <div class="addr mono"><span id="addr">–</span><button class="copy" id="copyAddr" aria-label="Copy address">Copy</button></div>
-      <div class="actions">
-        <button class="primary" id="walletBtn">Pay with Freighter</button>
-        <button id="demoBtn">No wallet? Pay with the demo payer</button>
-      </div>
-      <div class="err" id="err"></div>
+  <div class="card sheet" aria-live="polite">
+    <div class="head">
+      <div class="merchant"><span id="merchant">Loading invoice…</span><span id="invId" class="mono"></span></div>
+      <div class="amount" id="amount"><span class="skel">000.00</span></div>
+      <div class="memo" id="memo"></div>
+      <div class="progress"><i id="bar" style="width:0"></i></div>
+      <div class="paidOf" id="paidOf">&nbsp;</div>
     </div>
 
-    <div class="done" id="done">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>
-      <h2 style="margin:8px 0 4px">Paid in full</h2>
-      <div class="mute">Settled on Stellar and reconciled to this invoice automatically.</div>
-      <div style="margin-top:10px" id="txLink"></div>
+    <div class="body">
+      <div class="steps" aria-label="Payment progress">
+        <div class="step on" id="s1"><i></i>Ready to pay</div>
+        <div class="step" id="s2"><i></i>Seen on Stellar</div>
+        <div class="step" id="s3"><i></i>Reconciled</div>
+      </div>
+
+      <div id="payArea">
+        <div class="qrrow">
+          <img id="qr" alt="QR code of the payment address">
+          <div>
+            <label>Send to this customer's own address</label>
+            <div class="addr mono"><span id="addr">–</span><button class="copy" id="copyAddr" aria-label="Copy address">Copy</button></div>
+            <div class="why">Any Stellar wallet works. The address itself tells the merchant it's you, so there's no memo to forget.</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="walletBtn">Pay with Freighter</button>
+          <div class="or" id="orLine">or try it instantly</div>
+          <button id="demoBtn">Pay with the demo payer (testnet)</button>
+        </div>
+        <div class="err" id="err"></div>
+      </div>
+
+      <div class="done" id="done">
+        <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9.5"/></svg></div>
+        <h2 style="font-size:22px">Paid in full</h2>
+        <div class="mute" style="margin-top:4px">Settled on Stellar and matched to this invoice automatically.</div>
+        <div class="receipt" id="receipt"></div>
+      </div>
     </div>
   </div>
-  <div class="foot">Every customer gets their own address on one vault, so payments reconcile themselves. Powered by Stellar W-addresses (Protocol 30).</div>
+  <div class="foot">One vault, a unique address for every customer, so payments reconcile themselves.<br>Built on Stellar Protocol 30 muxed contract addresses.</div>
 </div>
+<div class="conf" id="conf"></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script type="module">
 const $ = (id) => document.getElementById(id);
 const invoiceId = location.pathname.split("/").pop();
-let cfg, inv, lastHash = null, qrDone = false;
+let cfg, inv, lastHash = null, qrDone = false, wasPaid = null, shown = null;
 
-const fmt = (units, d) => {
-  const s = BigInt(units).toString().padStart(d + 1, "0");
-  const whole = s.slice(0, -d), frac = s.slice(-d).replace(/0+$/, "");
-  return Number(whole).toLocaleString() + (frac ? "." + frac.slice(0, 4) : "");
-};
+const fmt = (units, d) => { const s = BigInt(units).toString().padStart(d + 1, "0"); return Number(s.slice(0, -d)).toLocaleString() + "." + s.slice(-d).slice(0, 2); };
 const toast = (m) => { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3800); };
+const short = (a) => a ? a.slice(0, 6) + "…" + a.slice(-5) : "";
+function countTo(el, to, suffix) {
+  const from = shown ?? to; shown = to;
+  const t0 = performance.now();
+  const f = (t) => { const k = Math.min(1, (t - t0) / 900), v = from + (to - from) * (1 - Math.pow(1 - k, 3));
+    el.innerHTML = `${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}<small>${suffix}</small>`; if (k < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+function steps(n, working) {
+  ["s1", "s2", "s3"].forEach((id, i) => { $(id).classList.toggle("on", i < n); $(id).classList.toggle("work", working && i === n - 1); });
+}
+function confetti() {
+  const box = $("conf"), colors = ["#3DDC97", "#14936F", "#0F6E54", "#E0A93B", "#9DB0E3"];
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement("i");
+    p.style.left = Math.random() * 100 + "vw"; p.style.background = colors[i % colors.length];
+    p.style.animationDelay = Math.random() * 0.5 + "s"; p.style.animationDuration = 1.8 + Math.random() * 1.4 + "s";
+    box.appendChild(p);
+  }
+  setTimeout(() => (box.innerHTML = ""), 4200);
+}
 
 async function load() {
   const r = await fetch(`/api/invoices/${invoiceId}`);
-  if (!r.ok) { $("merchant").textContent = "This invoice doesn't exist."; return; }
+  if (!r.ok) { $("merchant").textContent = "This invoice doesn't exist."; $("amount").textContent = "–"; return; }
   inv = await r.json();
   const d = inv.decimals, total = BigInt(inv.amount), paid = BigInt(inv.paid);
-  $("merchant").textContent = `Invoice ${inv.id} · billed to ${inv.customer.label}`;
-  $("amount").innerHTML = `${fmt(inv.remaining, d)}<small>${inv.tokenSymbol}</small>`;
+  $("merchant").textContent = `Billed to ${inv.customer.label}`;
+  $("invId").textContent = inv.id;
+  const paidNow = inv.status === "paid";
+  countTo($("amount"), Number(paidNow ? total : BigInt(inv.remaining)) / 10 ** d, inv.tokenSymbol);
   $("memo").textContent = inv.memo || "";
-  $("status").className = `pill ${inv.status}`;
-  $("status").textContent = { open: "Awaiting payment", partial: "Partly paid", paid: "Paid", void: "Void" }[inv.status];
-  $("paidOf").textContent = `${fmt(paid, d)} of ${fmt(total, d)} ${inv.tokenSymbol} paid`;
+  $("paidOf").textContent = paidNow ? `${fmt(total, d)} ${inv.tokenSymbol} received` : paid > 0n ? `${fmt(paid, d)} of ${fmt(total, d)} ${inv.tokenSymbol} paid · ${fmt(inv.remaining, d)} to go` : `Due now · ${inv.tokenSymbol} on Stellar`;
   $("bar").style.width = `${Number((paid * 1000n) / total) / 10}%`;
   $("addr").textContent = inv.cubby;
-  if (!qrDone) { $("qr").innerHTML = `<img alt="" src="/qr.svg?d=${encodeURIComponent(inv.cubby)}">`; qrDone = true; }
-  const settled = inv.status === "paid" || inv.status === "void";
-  $("payArea").style.display = settled ? "none" : "";
-  $("done").classList.toggle("show", inv.status === "paid");
-  if (inv.status === "paid") $("amount").innerHTML = `${fmt(inv.amount, d)}<small>${inv.tokenSymbol}</small>`;
-  if (lastHash) $("txLink").innerHTML = `<a href="${cfg.explorer}/tx/${lastHash}" target="_blank" rel="noopener">View the payment on Stellar Expert ↗</a>`;
+  if (!qrDone) { $("qr").src = `/qr.svg?d=${encodeURIComponent(inv.cubby)}`; qrDone = true; }
+  $("payArea").style.display = paidNow || inv.status === "void" ? "none" : "";
+  $("done").classList.toggle("show", paidNow);
+  if (paidNow) {
+    steps(3, false);
+    $("receipt").innerHTML = `<div><span>Invoice</span><b>${inv.id}</b></div><div><span>Amount</span><b>${fmt(total, d)} ${inv.tokenSymbol}</b></div><div><span>Paid to</span><span class="mono">${short(inv.cubby)}</span></div>${lastHash ? `<div><span>Transaction</span><a href="${cfg.explorer}/tx/${lastHash}" target="_blank" rel="noopener">${short(lastHash)} ↗</a></div>` : ""}`;
+    if (wasPaid === false) confetti();
+  } else if (inv.status === "partial") steps(1, false);
+  wasPaid = paidNow;
 }
 
-$("copyAddr").onclick = async () => { await navigator.clipboard.writeText(inv.cubby); toast("Address copied"); };
+// While a payment is in flight: show it moving through the steps, then poll until the books catch up.
+async function inFlight(run) {
+  $("err").textContent = "";
+  steps(2, true);
+  try {
+    const r = await run();
+    lastHash = r.hash;
+    steps(3, true);
+    for (let i = 0; i < 15 && inv.status !== "paid"; i++) { await new Promise((res) => setTimeout(res, 1200)); await load(); if (BigInt(inv.paid) > 0n && inv.status === "partial") break; }
+    if (inv.status !== "paid") steps(inv.status === "partial" ? 1 : 2, false);
+    toast(inv.status === "paid" ? "Payment received and reconciled" : "Payment received");
+  } catch (e) { $("err").textContent = e.message || String(e); steps(1, false); }
+}
+
+$("copyAddr").onclick = async () => { await navigator.clipboard.writeText(inv.cubby).catch(() => {}); toast("Address copied"); };
 
 $("demoBtn").onclick = async () => {
-  $("err").textContent = ""; $("demoBtn").disabled = true; $("demoBtn").textContent = "Paying on Stellar…";
-  try {
+  $("demoBtn").disabled = true; $("demoBtn").textContent = "Sending on Stellar…";
+  await inFlight(async () => {
     const r = await (await fetch("/api/pay/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ invoiceId }) })).json();
     if (r.error) throw new Error(r.error);
-    lastHash = r.hash; toast("Payment received and reconciled");
-  } catch (e) { $("err").textContent = e.message; }
-  $("demoBtn").disabled = false; $("demoBtn").textContent = "No wallet? Pay with the demo payer";
-  load();
+    return r;
+  });
+  $("demoBtn").disabled = false; $("demoBtn").textContent = "Pay with the demo payer (testnet)";
 };
 
 $("walletBtn").onclick = async () => {
@@ -127,20 +202,21 @@ $("walletBtn").onclick = async () => {
     $("walletBtn").textContent = "Confirm in your wallet…";
     const s = await api.signTransaction(b.xdr, { networkPassphrase: b.networkPassphrase, address: access.address });
     if (s.error) throw new Error(s.error.message || s.error);
-    $("walletBtn").textContent = "Sending…";
-    const r = await (await fetch("/api/pay/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ xdr: s.signedTxXdr }) })).json();
-    if (r.error) throw new Error(r.error);
-    lastHash = r.hash; toast("Payment received and reconciled");
+    $("walletBtn").textContent = "Sending on Stellar…";
+    await inFlight(async () => {
+      const r = await (await fetch("/api/pay/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ xdr: s.signedTxXdr }) })).json();
+      if (r.error) throw new Error(r.error);
+      return r;
+    });
   } catch (e) { $("err").textContent = e.message || String(e); }
   $("walletBtn").disabled = false; $("walletBtn").textContent = "Pay with Freighter";
-  load();
 };
 
 cfg = await (await fetch("/api/config")).json();
 $("net").querySelector("span").textContent = `Stellar ${cfg.network}`;
-if (!cfg.demoPayer) $("demoBtn").style.display = "none";
+if (!cfg.demoPayer) { $("demoBtn").style.display = "none"; $("orLine").style.display = "none"; }
 await load();
-setInterval(load, 4000);
+setInterval(() => { if (inv && inv.status !== "paid") load(); }, 4000);
 </script>
 </body>
 </html>
