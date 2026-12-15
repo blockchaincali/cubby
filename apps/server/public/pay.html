@@ -37,6 +37,8 @@
   .actions button{width:100%;min-height:48px;font-size:15px}
   .or{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12px}
   .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+  .fund{padding:14px;border-radius:13px;background:var(--brand-soft);border:1px solid #BFE0D1;font-size:13.5px;display:grid;gap:10px;animation:pop .3s var(--ease)}
+  .fund[hidden]{display:none}
   .err{color:var(--out);font-size:13px;margin-top:10px;min-height:1em}
   .done{display:none;text-align:center;padding:6px 0 2px}
   .done.show{display:block;animation:pop .45s var(--ease)}
@@ -88,7 +90,8 @@
           </div>
         </div>
         <div class="actions">
-          <button class="primary" id="walletBtn">Pay with Freighter</button>
+          <button class="primary" id="walletBtn">Pay with your Stellar wallet</button>
+          <div class="fund" id="fund" hidden><div id="fundText"></div><button class="primary" id="fundBtn">Get test funds and pay</button></div>
           <div class="or" id="orLine">or try it instantly</div>
           <button id="demoBtn">Pay with the demo payer (testnet)</button>
         </div>
@@ -187,29 +190,66 @@ $("demoBtn").onclick = async () => {
   $("demoBtn").disabled = false; $("demoBtn").textContent = "Pay with the demo payer (testnet)";
 };
 
-$("walletBtn").onclick = async () => {
-  $("err").textContent = "";
+const post = async (path, body) => {
+  const r = await (await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
+  if (r.error) throw Object.assign(new Error(r.error), r);
+  return r;
+};
+let wallet = null;
+async function connect() {
+  if (wallet) return wallet;
+  const f = await import("https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6/+esm");
+  const api = f.default || f;
+  const conn = await api.isConnected();
+  if (!conn || conn.isConnected === false) throw new Error("No Stellar wallet found. Install Freighter (set to Testnet), or use the demo payer.");
+  const access = await api.requestAccess();
+  if (access.error) throw new Error(access.error.message || access.error);
+  wallet = { api, address: access.address };
+  return wallet;
+}
+async function sign(xdr, networkPassphrase) {
+  const s = await wallet.api.signTransaction(xdr, { networkPassphrase, address: wallet.address });
+  if (s.error) throw new Error(s.error.message || s.error);
+  return s.signedTxXdr;
+}
+const btn = (label, busy) => { $("walletBtn").disabled = Boolean(busy); $("walletBtn").textContent = label; };
+
+async function payFromWallet() {
+  $("err").textContent = ""; $("fund").hidden = true;
   try {
-    const f = await import("https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6/+esm");
-    const api = f.default || f;
-    const conn = await api.isConnected();
-    if (!conn || conn.isConnected === false) throw new Error("Freighter isn't installed. Use the demo payer, or install Freighter and switch it to Testnet.");
-    const access = await api.requestAccess();
-    if (access.error) throw new Error(access.error);
-    $("walletBtn").disabled = true; $("walletBtn").textContent = "Building the payment…";
-    const b = await (await fetch("/api/pay/build", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ invoiceId, from: access.address }) })).json();
-    if (b.error) throw new Error(b.error);
-    $("walletBtn").textContent = "Confirm in your wallet…";
-    const s = await api.signTransaction(b.xdr, { networkPassphrase: b.networkPassphrase, address: access.address });
-    if (s.error) throw new Error(s.error.message || s.error);
-    $("walletBtn").textContent = "Sending on Stellar…";
-    await inFlight(async () => {
-      const r = await (await fetch("/api/pay/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ xdr: s.signedTxXdr }) })).json();
-      if (r.error) throw new Error(r.error);
-      return r;
-    });
+    await connect();
+    btn("Building the payment…", true);
+    let b;
+    try { b = await post("/api/pay/build", { invoiceId, from: wallet.address }); }
+    catch (e) {
+      if (e.needsTrustline || e.needsFunds) {
+        $("fundText").textContent = e.needsTrustline
+          ? `Your wallet (${short(wallet.address)}) can't hold ${e.token} yet. On testnet I can add it and send you 1,000 ${e.token} in one transaction.`
+          : `Your wallet (${short(wallet.address)}) is short on ${e.token}. Grab 1,000 test ${e.token} and pay.`;
+        $("fund").hidden = false; btn("Pay with your Stellar wallet"); return;
+      }
+      throw e;
+    }
+    btn("Confirm in your wallet…", true);
+    const signed = await sign(b.xdr, b.networkPassphrase);
+    btn("Sending on Stellar…", true);
+    await inFlight(() => post("/api/pay/submit", { xdr: signed }));
   } catch (e) { $("err").textContent = e.message || String(e); }
-  $("walletBtn").disabled = false; $("walletBtn").textContent = "Pay with Freighter";
+  btn("Pay with your Stellar wallet");
+}
+$("walletBtn").onclick = payFromWallet;
+
+$("fundBtn").onclick = async () => {
+  $("err").textContent = ""; $("fundBtn").disabled = true; $("fundBtn").textContent = "Confirm in your wallet…";
+  try {
+    const f = await post("/api/faucet/build", { from: wallet.address, token: inv.tokenSymbol });
+    const signed = await sign(f.xdr, f.networkPassphrase);
+    $("fundBtn").textContent = "Adding test funds…";
+    await post("/api/pay/submit", { xdr: signed });
+    $("fund").hidden = true; toast(`1,000 ${f.token} added to your wallet`);
+    await payFromWallet();
+  } catch (e) { $("err").textContent = e.message || String(e); }
+  $("fundBtn").disabled = false; $("fundBtn").textContent = "Get test funds and pay";
 };
 
 cfg = await (await fetch("/api/config")).json();

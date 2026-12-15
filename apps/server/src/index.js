@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import QRCode from "qrcode";
 import {
-  Asset, BASE_FEE, Contract, Keypair, Networks, StrKey, TransactionBuilder, nativeToScVal, scValToNative,
+  Asset, BASE_FEE, Contract, Keypair, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative,
 } from "@stellar/stellar-sdk";
 import { Books, Watcher, cubbyAddress } from "cubby-sdk";
 import { chain } from "./chain.js";
@@ -247,8 +247,36 @@ app.post("/api/pay/build", wrap(async (req, res) => {
     .addOperation(new Contract(inv.token).call("transfer",
       nativeToScVal(from, { type: "address" }), nativeToScVal(cubbyAddress(VAULT, inv.customerId), { type: "address" }), nativeToScVal(amount, { type: "i128" })))
     .setTimeout(300).build();
-  const prepared = await net.server.prepareTransaction(tx).catch((e) => { throw httpError(400, `Can't build the payment: ${e.message}`); });
+  const prepared = await net.server.prepareTransaction(tx).catch((e) => {
+    const msg = String(e.message);
+    // Stellar asset contract errors: #13 no trustline, #10 balance too low.
+    if (/Error\(Contract, #13\)/.test(msg)) throw httpError(400, `This wallet can't hold ${t.symbol} yet.`, { needsTrustline: Boolean(t.issuer && demoPayer), token: t.symbol });
+    if (/Error\(Contract, #10\)/.test(msg)) throw httpError(400, `This wallet doesn't have enough ${t.symbol} for this invoice.`, { needsFunds: Boolean(t.issuer && demoPayer), token: t.symbol });
+    throw httpError(400, `Can't build the payment: ${msg}`);
+  });
   send(res, { xdr: prepared.toXDR(), networkPassphrase: NETWORK });
+}));
+
+/**
+ * Testnet only: a transaction that adds the token's trustline to the visitor's wallet and has the
+ * demo payer send them some, so judges can pay from their own wallet. The demo payer signs here;
+ * the wallet adds its own signature.
+ */
+app.post("/api/faucet/build", wrap(async (req, res) => {
+  if (DEPLOYMENT.network === "mainnet") throw httpError(400, "No faucet on mainnet");
+  if (!demoPayer) throw httpError(400, "No demo payer configured");
+  const from = String(req.body?.from || "");
+  if (!StrKey.isValidEd25519PublicKey(from)) throw httpError(400, "Connect a Stellar wallet first");
+  const t = TOKENS.find((x) => x.symbol === req.body?.token && x.issuer);
+  if (!t) throw httpError(400, "That token has no faucet");
+  const acct = await net.server.getAccount(from).catch(() => { throw httpError(400, "That wallet account isn't funded on testnet yet. Fund it with Friendbot first."); });
+  const asset = new Asset(t.symbol, t.issuer);
+  const tx = new TransactionBuilder(acct, { fee: String(Number(BASE_FEE) * 2), networkPassphrase: NETWORK })
+    .addOperation(Operation.changeTrust({ asset }))
+    .addOperation(Operation.payment({ source: demoPayer.publicKey(), destination: from, asset, amount: "1000" }))
+    .setTimeout(300).build();
+  tx.sign(demoPayer);
+  send(res, { xdr: tx.toXDR(), networkPassphrase: NETWORK, amount: "1000", token: t.symbol });
 }));
 
 app.post("/api/pay/submit", wrap(async (req, res) => {
