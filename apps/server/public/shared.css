@@ -14,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,
 h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.015em}
 a{color:var(--brand)}
 ::selection{background:#BFE8D6}
-button{font:inherit;cursor:pointer;border-radius:11px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:9px 15px;min-height:40px;transition:background .15s,border-color .15s,transform .1s,box-shadow .15s}
+button{font:inherit;cursor:pointer;border-radius:11px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:9px 15px;min-height:40px;white-space:nowrap;transition:background .15s,border-color .15s,transform .1s,box-shadow .15s}
 button:hover:not(:disabled){border-color:#BDB9AE}
 button:active:not(:disabled){transform:scale(.98)}
 button:disabled{opacity:.55;cursor:not-allowed}

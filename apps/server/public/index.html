@@ -91,8 +91,8 @@
   .empty{color:var(--dim);font-size:13.5px;padding:14px 4px}
 
   /* feed */
-  .feedsec{position:sticky;top:84px}
-  .feed{display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - 170px);overflow:auto;margin:0 -6px;padding:0 6px}
+  .feed{display:flex;flex-direction:column;gap:4px;margin:0 -6px;padding:0 6px}
+  .fi+.fi{border-top:1px solid #F0EEE8;border-radius:0}
   .fi{display:grid;grid-template-columns:30px 1fr;gap:11px;padding:11px 8px;border-radius:12px}
   .fi.new{animation:slidein .5s var(--ease),glowbg 2.4s}
   @keyframes slidein{from{opacity:0;transform:translateY(-8px)}}
@@ -202,7 +202,7 @@
       </section>
     </div>
 
-    <aside class="card sec feedsec">
+    <aside class="card sec">
       <div class="sech"><h2>Live activity</h2><span class="dim" style="font-size:12.5px" id="feedNote">straight from the chain</span></div>
       <div class="feed" id="feed"><div class="empty">Waiting for the first payment…</div></div>
     </aside>
@@ -407,7 +407,7 @@ async function refresh() {
   if (!$("feed").dataset.loaded) {
     $("feed").dataset.loaded = 1; $("feed").innerHTML = "";
     overview.activity.slice().reverse().forEach((a) => addFeed(a, false));
-    if (!overview.activity.length) $("feed").innerHTML = `<div class="empty">Waiting for the first payment. Open an invoice's pay link and pay it with the demo payer to watch it reconcile here.</div>`;
+    if (!overview.activity.length) $("feed").innerHTML = `<div class="empty">Waiting for the first payment. Open an invoice's pay link and pay it from a Stellar wallet to watch it reconcile here.</div>`;
   }
 }
 
@@ -504,6 +504,7 @@ function addFeed(a, isNew) {
     lastPayment = { customerId: a.customerId, at: new Date(a.at), trace: ul };
   }
   feed.prepend(d);
+  while (feed.children.length > 14) feed.lastElementChild.remove();
   return false;
 }
 setInterval(() => document.querySelectorAll("[data-at]").forEach((s) => (s.textContent = ago(s.dataset.at))), 30000);
@@ -551,6 +552,7 @@ function modal(title, body, buttons) {
 }
 const closeModal = () => $("modal").classList.remove("show");
 $("modal").onclick = (e) => { if (e.target === $("modal")) closeModal(); };
+$("modal").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") $("mRow").querySelector(".primary")?.click(); });
 
 const approvalBody = (what) => `<p style="margin:0 0 4px">${what} is above the vault's approval threshold, so the contract wants two signatures.</p>
   <div class="signers"><div class="signer ok">Admin<div class="mono dim">${short(cfg.admin)}</div><div class="st">✓ signs automatically</div></div>
@@ -575,8 +577,14 @@ $("addCust").onclick = async () => {
   try { const c = await api("/api/customers", { label }); $("newCust").value = ""; toast(`${c.label} has a cubby now`); say(`<b>${esc(c.label)}</b> now has their own deposit address. Anything sent to it is theirs, on your one vault.`); await refresh(); openCustomer(c.id); }
   catch (e) { toast(e.message); }
 };
-$("newCust").onkeydown = (e) => e.key === "Enter" && $("addCust").click();
-$("addCustBtn").onclick = () => { $("newCust").focus(); $("newCust").scrollIntoView({ behavior: "smooth", block: "center" }); };
+$("newCust").addEventListener("keydown", (e) => { if (e.key === "Enter") $("addCust").click(); });
+$("addCustBtn").onclick = () => modal("Add a customer", `<p style="margin:0 0 12px">They get their own deposit address on your vault straight away.</p><label for="mName">Name</label><input id="mName" placeholder="Orbit Labs, or an agent's API key">`,
+  [["Cancel", "ghost", closeModal], ["Give them a cubby", "primary", async (b) => {
+    const label = $("mName").value.trim(); if (!label) return $("mName").focus();
+    b.disabled = true;
+    try { const c = await api("/api/customers", { label }); closeModal(); toast(`${c.label} has a cubby now`); say(`<b>${esc(c.label)}</b> now has their own deposit address. Anything sent to it is theirs, on your one vault.`); await refresh(); openCustomer(c.id); }
+    catch (e) { toast(e.message); b.disabled = false; }
+  }]]);
 $("newInvBtn").onclick = () => {
   if (!customers.length) return $("addCustBtn").click();
   modal("New invoice", `<label for="mCust">Customer</label><select id="mCust">${customers.map((c) => `<option value="${c.id}">${esc(c.label)}</option>`).join("")}</select>
