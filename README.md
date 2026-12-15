@@ -31,7 +31,19 @@ Cubby is the product layer on top of that primitive:
 Work in progress.
 
 - `spike/`: end-to-end check of W-addresses on testnet. **Passed**: two payments to two W-addresses on one contract, each transfer event carried the right `to_muxed_id`, and both landed in the one contract balance.
-- `contracts/vault`: the Cubby vault contract (Soroban, SDK 30). Refunds, payouts and sweeps with a per-token approval threshold and daily outflow limit; every outflow emits an event tagged with the customer id. 9 tests passing (`cd contracts && cargo test`).
+- `contracts/vault`: the Cubby vault contract (Soroban, SDK 30). Refunds, payouts and sweeps with a per-token approval threshold and daily outflow limit; every outflow emits an event tagged with the customer id. 9 tests passing (`cd contracts && cargo test`). GitHub Actions runs the tests, builds the WASM with `stellar contract build` and publishes it to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest).
+
+### Deploy the vault to testnet
+
+No Rust or Stellar CLI needed, only Node.js:
+
+```bash
+cd scripts
+npm install
+npm run deploy:vault
+```
+
+It creates and funds testnet admin and approver keys (saved to `scripts/.env`), downloads the CI-built WASM, checks its hash, deploys the vault and writes the address to `deployments/testnet.json`.
 
 ### Run the spike
 
