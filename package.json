@@ -1,0 +1,11 @@
+{
+  "name": "cubby",
+  "private": true,
+  "description": "Virtual accounts for stablecoins on Stellar. One vault, a W-address for every customer.",
+  "scripts": {
+    "postinstall": "npm --prefix apps/server install --no-audit --no-fund",
+    "start": "npm --prefix apps/server start",
+    "test": "npm --prefix packages/sdk test && cd contracts && cargo test"
+  },
+  "engines": { "node": ">=20" }
+}

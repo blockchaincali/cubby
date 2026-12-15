@@ -1,0 +1,20 @@
+{
+  "name": "cubby-server",
+  "private": true,
+  "type": "module",
+  "description": "Cubby API, watcher, webhooks, merchant dashboard and hosted pay page.",
+  "scripts": {
+    "postinstall": "npm --prefix ../../packages/sdk install --no-audit --no-fund && npm --prefix ../../packages/sdk run build",
+    "start": "node src/index.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "cubby-sdk": "file:../../packages/sdk",
+    "express": "^4.21.0",
+    "qrcode": "^1.5.4"
+  }
+}

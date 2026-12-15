@@ -36,6 +36,18 @@ Work in progress.
 - `packages/sdk`: the `cubby-sdk` TypeScript package. W-addresses for customers, an event decoder, the `Books` reconciliation engine (exact, partial and overpayments, credit carried to the next invoice, refunds, payouts, sweeps, unattributed deposits, idempotent replay) and a `Watcher` that polls Stellar RPC. 19 tests passing, checked against W-addresses produced on testnet.
 - **Testnet vault:** [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ) (see `deployments/testnet.json`).
 
+- `apps/server`: the Cubby app. REST API (customers, invoices, refunds, payouts, sweeps), the live Watcher on the vault, signed webhooks, a merchant dashboard and a hosted pay page (Freighter, or a demo payer for people without a wallet).
+
+### Run the app locally
+
+```bash
+cd scripts && npm install
+npm run deploy:vault      # once: deploys the vault
+npm run setup:demo        # once: TUSD test dollar, demo payer, vault policy, server keys
+cd ../apps/server && npm install
+npm start                 # http://localhost:3000
+```
+
 ### Deploy the vault to testnet
 
 No Rust or Stellar CLI needed, only Node.js:

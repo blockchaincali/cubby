@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pay invoice · Cubby</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared.css">
+<style>
+  body{min-height:100vh;display:grid;place-items:center;padding:28px 16px}
+  .wrap{width:100%;max-width:460px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .sheet{padding:26px}
+  .merchant{font-size:13px;color:var(--mute)}
+  .amount{font-family:var(--display);font-size:40px;font-weight:800;letter-spacing:-.02em;margin:6px 0 2px}
+  .amount small{font-size:18px;color:var(--mute);font-weight:700;margin-left:4px}
+  .memo{color:var(--mute);margin-bottom:18px}
+  .qr{display:grid;place-items:center;padding:16px;border:1px dashed var(--line2);border-radius:12px;background:#FCFBF8;margin:16px 0}
+  .qr canvas,.qr img{width:180px;height:180px}
+  .addr{display:flex;gap:6px;align-items:center;padding:10px 12px;border-radius:10px;background:#F2F0EB;word-break:break-all}
+  .actions{display:grid;gap:10px;margin-top:18px}
+  .actions button{width:100%;min-height:46px}
+  .progress{height:8px;border-radius:99px;background:#ECE9E2;overflow:hidden;margin:14px 0 6px}
+  .progress i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+  .done{display:none;text-align:center;padding:10px 0 4px}
+  .done.show{display:block;animation:rise .4s}
+  .done svg{width:56px;height:56px;color:var(--brand)}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .foot{margin-top:16px;font-size:12.5px;color:var(--dim);text-align:center}
+  .err{color:var(--out);font-size:13px;margin-top:8px;min-height:1em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="/" aria-label="Cubby"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#1B6B52"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".55"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".55"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#fff"/></svg>Cubby</a>
+    <span class="live" id="net"><i></i><span>Stellar</span></span>
+  </div>
+  <div class="card sheet" aria-live="polite">
+    <div class="merchant" id="merchant">Loading invoice…</div>
+    <div class="amount" id="amount">–</div>
+    <div class="memo" id="memo"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill" id="status">–</span><span class="dim" id="paidOf"></span></div>
+    <div class="progress"><i id="bar" style="width:0"></i></div>
+
+    <div id="payArea">
+      <div class="qr" id="qr" aria-label="QR code of the payment address"></div>
+      <label>Or pay this customer's own deposit address from any Stellar wallet</label>
+      <div class="addr mono"><span id="addr">–</span><button class="copy" id="copyAddr" aria-label="Copy address">Copy</button></div>
+      <div class="actions">
+        <button class="primary" id="walletBtn">Pay with Freighter</button>
+        <button id="demoBtn">No wallet? Pay with the demo payer</button>
+      </div>
+      <div class="err" id="err"></div>
+    </div>
+
+    <div class="done" id="done">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>
+      <h2 style="margin:8px 0 4px">Paid in full</h2>
+      <div class="mute">Settled on Stellar and reconciled to this invoice automatically.</div>
+      <div style="margin-top:10px" id="txLink"></div>
+    </div>
+  </div>
+  <div class="foot">Every customer gets their own address on one vault, so payments reconcile themselves. Powered by Stellar W-addresses (Protocol 30).</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const invoiceId = location.pathname.split("/").pop();
+let cfg, inv, lastHash = null, qrDone = false;
+
+const fmt = (units, d) => {
+  const s = BigInt(units).toString().padStart(d + 1, "0");
+  const whole = s.slice(0, -d), frac = s.slice(-d).replace(/0+$/, "");
+  return Number(whole).toLocaleString() + (frac ? "." + frac.slice(0, 4) : "");
+};
+const toast = (m) => { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3800); };
+
+async function load() {
+  const r = await fetch(`/api/invoices/${invoiceId}`);
+  if (!r.ok) { $("merchant").textContent = "This invoice doesn't exist."; return; }
+  inv = await r.json();
+  const d = inv.decimals, total = BigInt(inv.amount), paid = BigInt(inv.paid);
+  $("merchant").textContent = `Invoice ${inv.id} · billed to ${inv.customer.label}`;
+  $("amount").innerHTML = `${fmt(inv.remaining, d)}<small>${inv.tokenSymbol}</small>`;
+  $("memo").textContent = inv.memo || "";
+  $("status").className = `pill ${inv.status}`;
+  $("status").textContent = { open: "Awaiting payment", partial: "Partly paid", paid: "Paid", void: "Void" }[inv.status];
+  $("paidOf").textContent = `${fmt(paid, d)} of ${fmt(total, d)} ${inv.tokenSymbol} paid`;
+  $("bar").style.width = `${Number((paid * 1000n) / total) / 10}%`;
+  $("addr").textContent = inv.cubby;
+  if (!qrDone) { $("qr").innerHTML = `<img alt="" src="/qr.svg?d=${encodeURIComponent(inv.cubby)}">`; qrDone = true; }
+  const settled = inv.status === "paid" || inv.status === "void";
+  $("payArea").style.display = settled ? "none" : "";
+  $("done").classList.toggle("show", inv.status === "paid");
+  if (inv.status === "paid") $("amount").innerHTML = `${fmt(inv.amount, d)}<small>${inv.tokenSymbol}</small>`;
+  if (lastHash) $("txLink").innerHTML = `<a href="${cfg.explorer}/tx/${lastHash}" target="_blank" rel="noopener">View the payment on Stellar Expert ↗</a>`;
+}
+
+$("copyAddr").onclick = async () => { await navigator.clipboard.writeText(inv.cubby); toast("Address copied"); };
+
+$("demoBtn").onclick = async () => {
+  $("err").textContent = ""; $("demoBtn").disabled = true; $("demoBtn").textContent = "Paying on Stellar…";
+  try {
+    const r = await (await fetch("/api/pay/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ invoiceId }) })).json();
+    if (r.error) throw new Error(r.error);
+    lastHash = r.hash; toast("Payment received and reconciled");
+  } catch (e) { $("err").textContent = e.message; }
+  $("demoBtn").disabled = false; $("demoBtn").textContent = "No wallet? Pay with the demo payer";
+  load();
+};
+
+$("walletBtn").onclick = async () => {
+  $("err").textContent = "";
+  try {
+    const f = await import("https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6/+esm");
+    const api = f.default || f;
+    const conn = await api.isConnected();
+    if (!conn || conn.isConnected === false) throw new Error("Freighter isn't installed. Use the demo payer, or install Freighter and switch it to Testnet.");
+    const access = await api.requestAccess();
+    if (access.error) throw new Error(access.error);
+    $("walletBtn").disabled = true; $("walletBtn").textContent = "Building the payment…";
+    const b = await (await fetch("/api/pay/build", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ invoiceId, from: access.address }) })).json();
+    if (b.error) throw new Error(b.error);
+    $("walletBtn").textContent = "Confirm in your wallet…";
+    const s = await api.signTransaction(b.xdr, { networkPassphrase: b.networkPassphrase, address: access.address });
+    if (s.error) throw new Error(s.error.message || s.error);
+    $("walletBtn").textContent = "Sending…";
+    const r = await (await fetch("/api/pay/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ xdr: s.signedTxXdr }) })).json();
+    if (r.error) throw new Error(r.error);
+    lastHash = r.hash; toast("Payment received and reconciled");
+  } catch (e) { $("err").textContent = e.message || String(e); }
+  $("walletBtn").disabled = false; $("walletBtn").textContent = "Pay with Freighter";
+  load();
+};
+
+cfg = await (await fetch("/api/config")).json();
+$("net").querySelector("span").textContent = `Stellar ${cfg.network}`;
+if (!cfg.demoPayer) $("demoBtn").style.display = "none";
+await load();
+setInterval(load, 4000);
+</script>
+</body>
+</html>

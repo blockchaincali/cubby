@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "deploy:vault": "node deploy-vault.mjs"
+    "deploy:vault": "node deploy-vault.mjs",
+    "setup:demo": "node setup-demo.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"

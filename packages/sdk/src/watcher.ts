@@ -30,6 +30,8 @@ export class Watcher {
   private cursor?: string;
   private timer?: ReturnType<typeof setTimeout>;
   private running = false;
+  /** Set if the RPC rejects topic filters; we then filter client-side. */
+  private plainFilters = false;
 
   constructor(private opts: WatcherOptions) {
     if (opts.tokens.length > 4) throw new Error("Watch at most 4 tokens (RPC allows 5 contracts per filter, one is the vault)");
@@ -41,7 +43,9 @@ export class Watcher {
     const vaultTopic = nativeToScVal(this.opts.vault, { type: "address" }).toXDR("base64");
     return [
       // transfer(from, to = vault, ...) on each watched token
-      { type: "contract", contractIds: this.opts.tokens, topics: [[sym("transfer"), "*", vaultTopic, "**"]] },
+      this.plainFilters
+        ? { type: "contract", contractIds: this.opts.tokens }
+        : { type: "contract", contractIds: this.opts.tokens, topics: [[sym("transfer"), "*", vaultTopic, "**"]] },
       // refund / payout / sweep from the vault
       { type: "contract", contractIds: [this.opts.vault] },
     ];
@@ -58,7 +62,14 @@ export class Watcher {
         const start = this.opts.startLedger ?? (await this.server.getLatestLedger()).sequence - 720;
         req = { startLedger: start, filters: this.filters(), limit: 200 };
       }
-      const res = await this.server.getEvents(req);
+      let res: rpc.Api.GetEventsResponse;
+      try {
+        res = await this.server.getEvents(req);
+      } catch (err) {
+        if (this.plainFilters || !/topic|filter|wildcard/i.test(String((err as Error).message))) throw err;
+        this.plainFilters = true; // older RPC: no "**" wildcard. Fetch per token and filter here.
+        res = await this.server.getEvents({ ...req, filters: this.filters() });
+      }
       for (const e of res.events) {
         const raw: RawEvent = {
           id: e.id,

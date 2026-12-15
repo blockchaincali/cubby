@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cubby · Virtual accounts for stablecoins on Stellar</title>
+<meta name="description" content="One vault, a deposit address for every customer. Stablecoin payments on Stellar that reconcile themselves.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared.css">
+<style>
+  header{position:sticky;top:0;z-index:10;background:rgba(246,245,241,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  header .in{max-width:1240px;margin:0 auto;padding:0 22px;height:62px;display:flex;align-items:center;gap:16px}
+  header nav{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:13.5px}
+  header nav a{color:var(--mute);text-decoration:none}header nav a:hover{color:var(--ink)}
+  main{max-width:1240px;margin:0 auto;padding:26px 22px 60px}
+  .intro{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .intro h1{font-size:26px}
+  .intro p{margin:4px 0 0;color:var(--mute);max-width:640px}
+  .kpis{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:14px;margin-bottom:18px}
+  @media (max-width:900px){.kpis{grid-template-columns:1fr 1fr}}
+  .kpi{padding:16px 18px}
+  .kpi .l{font-size:12.5px;color:var(--mute)}
+  .kpi .v{font-family:var(--display);font-size:26px;font-weight:800;margin-top:2px;letter-spacing:-.01em}
+  .kpi .s{font-size:12.5px;color:var(--dim)}
+  .grid{display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start}
+  @media (max-width:1000px){.grid{grid-template-columns:1fr}}
+  .sec{padding:18px}
+  .sech{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  .sech h2{font-size:16px}
+  .cust{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;padding:13px 12px;border-radius:12px;border:1px solid transparent;cursor:pointer;width:100%;text-align:left;background:none;min-height:0}
+  .cust:hover{background:#FAF9F6;border-color:var(--line)}
+  .cust .n{font-weight:600}
+  .cust .w{font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .bal{font-family:var(--display);font-weight:700;text-align:right}
+  .bal small{display:block;font-family:Inter;font-weight:400;font-size:12px;color:var(--dim)}
+  .newrow{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .feed{display:flex;flex-direction:column;gap:2px;max-height:640px;overflow:auto}
+  .fi{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 6px;border-radius:10px}
+  .fi.new{animation:flash 1.8s}
+  @keyframes flash{0%{background:#E3F1EB}100%{background:transparent}}
+  .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:14px;font-weight:700}
+  .ic.in{background:var(--brand-soft);color:var(--in)}.ic.out{background:var(--out-soft);color:var(--out)}.ic.inv{background:var(--info-soft);color:var(--info)}.ic.warn{background:var(--warn-soft);color:var(--warn)}
+  .fi .t{font-size:13.5px}.fi .m{font-size:12px;color:var(--dim)}
+  .detail{display:none}.detail.open{display:block}
+  .dh{display:grid;grid-template-columns:1fr 150px;gap:18px;align-items:start;margin-bottom:16px}
+  .dh .qr{width:150px;height:150px;padding:8px;border:1px solid var(--line);border-radius:12px;background:#FCFBF8}
+  .dh .qr img,.dh .qr canvas{width:132px;height:132px}
+  .addr{display:flex;gap:6px;align-items:center;padding:9px 11px;border-radius:10px;background:#F2F0EB;word-break:break-all;margin:8px 0}
+  .balrow{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px}
+  .balrow div{font-size:12.5px;color:var(--mute)}.balrow b{display:block;font-family:var(--display);font-size:20px;color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;font-weight:500;color:var(--dim);font-size:12px;padding:8px 6px;border-bottom:1px solid var(--line)}
+  td{padding:10px 6px;border-bottom:1px solid #F0EEE8;vertical-align:middle}
+  td.amt{font-family:var(--mono);text-align:right;white-space:nowrap}
+  td.amt.in{color:var(--in)}td.amt.out{color:var(--out)}
+  .tabs{display:flex;gap:6px;margin:16px 0 8px}
+  .tabs button{min-height:34px;padding:6px 12px;font-size:13px}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .form{display:grid;grid-template-columns:1fr 110px 1.3fr auto;gap:8px;align-items:end;margin-top:10px}
+  @media (max-width:700px){.form{grid-template-columns:1fr 1fr}}
+  .approve{display:none;margin-top:10px;padding:12px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:13.5px}
+  .approve.show{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .hook{font-size:13px;margin-top:8px}
+  .empty{color:var(--dim);font-size:13.5px;padding:14px 4px}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#1B6B52"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".55"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".55"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#fff"/></svg>Cubby</a>
+  <span class="live"><i></i><span id="netText">Connecting…</span></span>
+  <nav><a id="vaultLink" target="_blank" rel="noopener">Vault on explorer ↗</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></nav>
+</div></header>
+
+<main>
+  <div class="intro">
+    <div>
+      <h1>One vault. A cubby for every customer.</h1>
+      <p>Each customer gets their own Stellar deposit address on a single vault contract. Payments, partial payments, refunds and payouts reconcile themselves, live from the chain.</p>
+    </div>
+    <button id="sweepBtn">Sweep to treasury</button>
+  </div>
+
+  <div class="kpis">
+    <div class="card kpi"><div class="l">Held in the vault</div><div class="v" id="kVault">–</div><div class="s" id="kVault2"></div></div>
+    <div class="card kpi"><div class="l">Customers</div><div class="v" id="kCust">–</div><div class="s">each with their own address</div></div>
+    <div class="card kpi"><div class="l">Invoices</div><div class="v" id="kInv">–</div><div class="s" id="kInv2"></div></div>
+    <div class="card kpi"><div class="l">Unattributed deposits</div><div class="v" id="kUn">–</div><div class="s">paid to the plain vault address</div></div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <section class="card sec" id="listSec">
+        <div class="sech"><h2>Customers</h2><span class="dim" style="font-size:12.5px">Click one for its cubby, invoices and statement</span></div>
+        <div id="custList"></div>
+        <div class="newrow"><input id="newCust" placeholder="New customer, e.g. Orbit Labs" aria-label="New customer name"><button class="primary" id="addCust">Add customer</button></div>
+      </section>
+
+      <section class="card sec detail" id="detail">
+        <div class="sech"><button id="back">← All customers</button><span class="dim" id="dId"></span></div>
+        <div class="dh">
+          <div>
+            <h2 id="dName" style="font-size:22px"></h2>
+            <label style="margin-top:10px">This customer's cubby (their own deposit address)</label>
+            <div class="addr mono"><span id="dAddr"></span><button class="copy" id="dCopy">Copy</button></div>
+            <div class="balrow" id="dBal"></div>
+          </div>
+          <div class="qr" id="dQr" aria-label="QR code of this customer's address"></div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button class="on" data-tab="inv">Invoices</button><button data-tab="stmt">Statement</button><button data-tab="refund">Refund</button>
+        </div>
+        <div id="tab-inv">
+          <table><thead><tr><th>Invoice</th><th>Status</th><th style="text-align:right">Paid / total</th><th></th></tr></thead><tbody id="dInv"></tbody></table>
+          <div class="form">
+            <div><label for="invAmt">Amount</label><input id="invAmt" inputmode="decimal" placeholder="250.00"></div>
+            <div><label for="invTok">Token</label><select id="invTok"></select></div>
+            <div><label for="invMemo">Memo</label><input id="invMemo" placeholder="What it's for"></div>
+            <button class="primary" id="addInv">Create invoice</button>
+          </div>
+        </div>
+        <div id="tab-stmt" hidden>
+          <table><thead><tr><th>When</th><th>What</th><th>Counterparty</th><th style="text-align:right">Amount</th></tr></thead><tbody id="dStmt"></tbody></table>
+        </div>
+        <div id="tab-refund" hidden>
+          <p class="mute" style="margin:6px 0 0">Refunds go back to the last address that paid this customer, through the vault. Small amounts need only the admin; above the policy threshold the approver must sign too.</p>
+          <div class="form" style="grid-template-columns:1fr 110px auto">
+            <div><label for="refAmt">Amount</label><input id="refAmt" inputmode="decimal" placeholder="10.00"></div>
+            <div><label for="refTok">Token</label><select id="refTok"></select></div>
+            <button class="danger" id="refBtn">Send refund</button>
+          </div>
+          <div class="approve" id="approve"><span>Above the approval threshold. The vault needs the approver's signature as well.</span><button class="primary" id="approveBtn">Approve and send</button></div>
+        </div>
+      </section>
+
+      <section class="card sec" style="margin-top:18px">
+        <div class="sech"><h2>Webhooks</h2><span class="dim" style="font-size:12.5px">Signed with HMAC-SHA256 (X-Cubby-Signature)</span></div>
+        <div style="display:flex;gap:8px"><input id="hookUrl" placeholder="https://your-app.com/cubby/webhook" aria-label="Webhook URL"><button id="addHook">Add</button></div>
+        <div id="hooks"></div>
+      </section>
+    </div>
+
+    <aside class="card sec">
+      <div class="sech"><h2>Live activity</h2><span class="dim" style="font-size:12.5px">from the chain</span></div>
+      <div class="feed" id="feed"><div class="empty">Waiting for the first payment…</div></div>
+    </aside>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let cfg, tokens = {}, current = null, pendingRefund = null;
+const fmt = (units, d = 7) => {
+  const neg = String(units).startsWith("-"), s = String(units).replace("-", "").padStart(d + 1, "0");
+  const whole = s.slice(0, -d), frac = s.slice(-d).replace(/0+$/, "");
+  return (neg ? "−" : "") + Number(whole).toLocaleString() + (frac ? "." + frac.slice(0, 4) : "");
+};
+const short = (a) => a ? a.slice(0, 6) + "…" + a.slice(-5) : "";
+const tok = (c) => tokens[c] || { symbol: "?", decimals: 7 };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const api = async (path, body) => {
+  const r = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json();
+  if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), j);
+  return j;
+};
+const toast = (m) => { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3800); };
+
+async function boot() {
+  cfg = await api("/api/config");
+  cfg.tokens.forEach((t) => (tokens[t.contract] = t));
+  $("netText").textContent = `Watching the vault · Stellar ${cfg.network}`;
+  $("vaultLink").href = cfg.vaultUrl;
+  const opts = cfg.tokens.map((t) => `<option value="${t.symbol}">${t.symbol}</option>`).join("");
+  $("invTok").innerHTML = opts; $("refTok").innerHTML = opts;
+  await Promise.all([refresh(), hooks()]);
+  const es = new EventSource("/api/stream");
+  es.onmessage = (e) => { addFeed(JSON.parse(e.data), true); refresh(); if (current) openCustomer(current, true); };
+  setInterval(refresh, 15000);
+}
+
+async function refresh() {
+  const [o, custs] = await Promise.all([api("/api/overview"), api("/api/customers")]);
+  const main = o.balances[0];
+  $("kVault").textContent = main && main.vault !== null ? `${fmt(main.vault)} ${main.token}` : "–";
+  $("kVault2").textContent = o.balances.slice(1).map((b) => b.vault !== null ? `${fmt(b.vault)} ${b.token}` : "").join(" · ");
+  $("kCust").textContent = o.customers;
+  $("kInv").textContent = o.invoices.open + o.invoices.partial + o.invoices.paid;
+  $("kInv2").textContent = `${o.invoices.paid} paid · ${o.invoices.partial} partly · ${o.invoices.open} open`;
+  $("kUn").textContent = o.unattributed;
+  $("custList").innerHTML = custs.length ? custs.map((c) => {
+    const b = c.balances.find((x) => x.held !== "0") || c.balances[0];
+    return `<button class="cust" data-id="${c.id}"><div><div class="n">${esc(c.label)}</div><div class="w">${short(c.cubby)} · #${c.id}</div></div>
+      <div>${c.openInvoices ? `<span class="pill open">${c.openInvoices} open</span>` : ""}</div>
+      <div class="bal">${fmt(b.held)} ${b.token}<small>held</small></div></button>`;
+  }).join("") : `<div class="empty">No customers yet.</div>`;
+  document.querySelectorAll(".cust").forEach((el) => (el.onclick = () => openCustomer(el.dataset.id)));
+  if (!$("feed").dataset.loaded) { $("feed").dataset.loaded = 1; $("feed").innerHTML = ""; o.activity.slice().reverse().forEach((a) => addFeed(a, false)); if (!o.activity.length) $("feed").innerHTML = `<div class="empty">Waiting for the first payment…</div>`; }
+}
+
+function describe(a) {
+  const t = tok(a.token), amt = a.amount !== undefined ? `${fmt(a.amount, t.decimals)} ${t.symbol}` : "";
+  const who = (id) => esc(a.customerLabel || `customer #${id}`);
+  switch (a.type) {
+    case "payment.received": return ["in", "↓", `Received ${amt} into ${who(a.customerId)}'s cubby`, a.known === false ? "No customer registered with this id" : `from ${short(a.from)}`];
+    case "invoice.paid": return ["in", "✓", `Invoice ${a.invoiceId} paid in full`, who(a.customerId)];
+    case "invoice.partially_paid": return ["warn", "½", `Invoice ${a.invoiceId} partly paid`, `${fmt(a.remaining)} still due`];
+    case "credit.added": return ["inv", "+", `Overpayment kept as credit: ${amt}`, `${who(a.customerId)}, applied to their next invoice`];
+    case "invoice.created": return ["inv", "≡", `Invoice ${a.invoiceId} created for ${amt}`, who(a.customerId)];
+    case "invoice.voided": return ["inv", "×", `Invoice ${a.invoiceId} voided`, ""];
+    case "refund.sent": return ["out", "↑", `Refunded ${amt} to ${short(a.to)}`, `from ${who(a.customerId)}'s cubby`];
+    case "payout.sent": return ["out", "↑", `Paid out ${amt} to ${short(a.to)}`, `from ${who(a.customerId)}'s cubby`];
+    case "sweep.sent": return ["out", "⇢", `Swept ${amt} to treasury`, short(a.to)];
+    case "deposit.unattributed": return ["warn", "?", `${amt} paid to the plain vault address`, "no customer id, needs review"];
+    case "balance.negative": return ["warn", "!", `Customer #${a.customerId} paid out more than they paid in`, ""];
+    default: return ["inv", "•", a.type, ""];
+  }
+}
+function addFeed(a, isNew) {
+  const feed = $("feed"); if (feed.querySelector(".empty")) feed.innerHTML = "";
+  const [cls, icon, title, meta] = describe(a);
+  const d = document.createElement("div");
+  d.className = "fi" + (isNew ? " new" : "");
+  d.innerHTML = `<div class="ic ${cls}">${icon}</div><div><div class="t">${title}</div><div class="m">${meta ? meta + " · " : ""}${new Date(a.at).toLocaleTimeString()}${a.explorer ? ` · <a href="${a.explorer}" target="_blank" rel="noopener">tx ↗</a>` : ""}</div></div>`;
+  feed.prepend(d);
+}
+
+async function openCustomer(id, quiet) {
+  current = id;
+  const c = await api(`/api/customers/${id}`);
+  $("listSec").style.display = "none"; $("detail").classList.add("open");
+  $("dId").textContent = `Customer #${c.id}`;
+  $("dName").textContent = c.label;
+  $("dAddr").textContent = c.cubby;
+  if ($("dQr").dataset.for !== c.cubby) { $("dQr").innerHTML = `<img alt="" src="/qr.svg?d=${encodeURIComponent(c.cubby)}">`; $("dQr").dataset.for = c.cubby; }
+  $("dBal").innerHTML = c.balances.map((b) => `<div><b>${fmt(b.held)} ${b.token}</b>held · ${fmt(b.unapplied)} credit</div>`).join("");
+  $("dInv").innerHTML = c.invoices.length ? c.invoices.map((i) => `<tr><td><b>${i.id}</b><div class="dim" style="font-size:12px">${esc(i.memo || "")}</div></td>
+    <td><span class="pill ${i.status}">${i.status}</span></td>
+    <td class="amt">${fmt(i.paid, i.decimals)} / ${fmt(i.amount, i.decimals)} ${i.tokenSymbol}</td>
+    <td style="text-align:right;white-space:nowrap">${i.status === "open" || i.status === "partial" ? `<button class="copy" data-link="${location.origin}/pay/${i.id}">Copy pay link</button> <a class="copy" href="/pay/${i.id}" target="_blank">Open ↗</a>` : ""}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="empty">No invoices yet. Create one below.</td></tr>`;
+  document.querySelectorAll("[data-link]").forEach((b) => (b.onclick = async () => { await navigator.clipboard.writeText(b.dataset.link); toast("Pay link copied"); }));
+  $("dStmt").innerHTML = c.statement.length ? c.statement.map((l) => `<tr><td>${new Date(l.at).toLocaleString()}</td><td>${l.kind}</td><td class="mono">${short(l.counterparty)}</td>
+    <td class="amt ${String(l.amount).startsWith("-") ? "out" : "in"}"><a href="${l.explorer}" target="_blank" rel="noopener">${fmt(l.amount)} ${l.tokenSymbol || ""}</a></td></tr>`).join("")
+    : `<tr><td colspan="4" class="empty">No payments yet.</td></tr>`;
+  if (!quiet) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+$("back").onclick = () => { current = null; $("detail").classList.remove("open"); $("listSec").style.display = ""; refresh(); };
+$("dCopy").onclick = async () => { await navigator.clipboard.writeText($("dAddr").textContent); toast("Address copied"); };
+document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  ["inv", "stmt", "refund"].forEach((t) => ($("tab-" + t).hidden = t !== b.dataset.tab));
+}));
+
+$("addCust").onclick = async () => {
+  try { const c = await api("/api/customers", { label: $("newCust").value }); $("newCust").value = ""; toast(`${c.label} has a cubby now`); await refresh(); openCustomer(c.id); }
+  catch (e) { toast(e.message); }
+};
+$("addInv").onclick = async () => {
+  try {
+    const i = await api("/api/invoices", { customerId: current, token: $("invTok").value, amount: $("invAmt").value, memo: $("invMemo").value });
+    $("invAmt").value = ""; $("invMemo").value = "";
+    await navigator.clipboard.writeText(location.origin + "/pay/" + i.id).catch(() => {});
+    toast(`Invoice ${i.id} created. Pay link copied.`); openCustomer(current, true);
+  } catch (e) { toast(e.message); }
+};
+async function refund(approve) {
+  const body = pendingRefund || { token: $("refTok").value, amount: $("refAmt").value };
+  $("refBtn").disabled = true; $("approveBtn").disabled = true;
+  try {
+    const r = await api(`/api/customers/${current}/refund`, { ...body, approve });
+    $("approve").classList.remove("show"); pendingRefund = null; $("refAmt").value = "";
+    toast("Refund sent through the vault"); setTimeout(() => openCustomer(current, true), 2500);
+  } catch (e) {
+    if (e.needsApproval) { pendingRefund = body; $("approve").classList.add("show"); } else toast(e.message);
+  }
+  $("refBtn").disabled = false; $("approveBtn").disabled = false;
+}
+$("refBtn").onclick = () => { pendingRefund = null; refund(false); };
+$("approveBtn").onclick = () => refund(true);
+$("sweepBtn").onclick = async () => {
+  const t = cfg.tokens[0], amount = prompt(`Sweep how much ${t.symbol} from the vault to treasury?`, "10");
+  if (!amount) return;
+  try { await api("/api/sweep", { token: t.symbol, amount }); toast("Swept to treasury"); }
+  catch (e) {
+    if (e.needsApproval && confirm("Above the approval threshold. Approve as the approver and send?")) {
+      try { await api("/api/sweep", { token: t.symbol, amount, approve: true }); toast("Swept to treasury"); } catch (e2) { toast(e2.message); }
+    } else toast(e.message);
+  }
+};
+
+async function hooks() {
+  const list = await api("/api/webhooks");
+  $("hooks").innerHTML = list.map((h) => `<div class="hook mono">${esc(h.url)} <span class="dim">${h.lastStatus ? "· last " + h.lastStatus : ""}</span></div>`).join("");
+}
+$("addHook").onclick = async () => {
+  try { const h = await api("/api/webhooks", { url: $("hookUrl").value }); $("hookUrl").value = ""; prompt("Webhook added. Copy its signing secret now (shown once):", h.secret); hooks(); }
+  catch (e) { toast(e.message); }
+};
+
+boot();
+</script>
+</body>
+</html>
