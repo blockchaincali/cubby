@@ -24,10 +24,18 @@ jobs:
       - name: Test
         working-directory: contracts
         run: cargo test
+      - name: Install Stellar CLI (latest prebuilt release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R stellar/stellar-cli --pattern 'stellar-cli-*-x86_64-unknown-linux-gnu.tar.gz' -D /tmp/stellar
+          tar -xzf /tmp/stellar/*.tar.gz -C /tmp/stellar
+          sudo install /tmp/stellar/stellar /usr/local/bin/stellar
+          stellar --version
       - name: Build WASM
         working-directory: contracts
         run: |
-          cargo build --release --target wasm32v1-none -p cubby-vault
+          stellar contract build --package cubby-vault
           cp target/wasm32v1-none/release/cubby_vault.wasm ../cubby_vault.wasm
           sha256sum ../cubby_vault.wasm | tee ../cubby_vault.wasm.sha256
       - uses: actions/upload-artifact@v4
