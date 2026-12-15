@@ -33,6 +33,9 @@ Work in progress.
 - `spike/`: end-to-end check of W-addresses on testnet. **Passed**: two payments to two W-addresses on one contract, each transfer event carried the right `to_muxed_id`, and both landed in the one contract balance.
 - `contracts/vault`: the Cubby vault contract (Soroban, SDK 30). Refunds, payouts and sweeps with a per-token approval threshold and daily outflow limit; every outflow emits an event tagged with the customer id. 9 tests passing (`cd contracts && cargo test`). GitHub Actions runs the tests, builds the WASM with `stellar contract build` and publishes it to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest).
 
+- `packages/sdk`: the `cubby-sdk` TypeScript package. W-addresses for customers, an event decoder, the `Books` reconciliation engine (exact, partial and overpayments, credit carried to the next invoice, refunds, payouts, sweeps, unattributed deposits, idempotent replay) and a `Watcher` that polls Stellar RPC. 19 tests passing, checked against W-addresses produced on testnet.
+- **Testnet vault:** [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ) (see `deployments/testnet.json`).
+
 ### Deploy the vault to testnet
 
 No Rust or Stellar CLI needed, only Node.js:
