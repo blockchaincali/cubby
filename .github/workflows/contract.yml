@@ -1,0 +1,46 @@
+name: Vault contract
+
+on:
+  push:
+    branches: [main]
+    paths: ["contracts/**", ".github/workflows/contract.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain with the Soroban target
+        run: |
+          rustup update stable
+          rustup target add wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: contracts
+      - name: Test
+        working-directory: contracts
+        run: cargo test
+      - name: Build WASM
+        working-directory: contracts
+        run: |
+          cargo build --release --target wasm32v1-none -p cubby-vault
+          cp target/wasm32v1-none/release/cubby_vault.wasm ../cubby_vault.wasm
+          sha256sum ../cubby_vault.wasm | tee ../cubby_vault.wasm.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cubby_vault
+          path: |
+            cubby_vault.wasm
+            cubby_vault.wasm.sha256
+      - name: Publish to the "vault-latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view vault-latest >/dev/null 2>&1 || \
+            gh release create vault-latest --title "Cubby vault (latest build)" \
+              --notes "WASM built by CI from contracts/vault. Deploy with: cd scripts && npm run deploy:vault"
+          gh release upload vault-latest cubby_vault.wasm cubby_vault.wasm.sha256 --clobber

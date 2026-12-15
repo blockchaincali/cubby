@@ -1,0 +1,11 @@
+{
+  "name": "cubby-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy:vault": "node deploy-vault.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}
