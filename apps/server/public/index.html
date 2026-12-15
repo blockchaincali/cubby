@@ -393,7 +393,7 @@ async function refresh() {
   const main = overview.balances[0], t0 = overview.totals[0];
   if (main && main.vault !== null) { countTo($("kVault"), num(main.vault)); $("kVaultSym").textContent = main.token; }
   else { $("kVault").textContent = "–"; $("kVaultSym").textContent = main?.token || ""; }
-  $("kVault2").textContent = overview.balances.slice(1).filter((b) => b.vault !== null).map((b) => `+ ${fmt(b.vault)} ${b.token}`).join(" · ");
+  $("kVault2").textContent = overview.balances.slice(1).filter((b) => b.vault !== null && b.vault !== "0").map((b) => `+ ${fmt(b.vault)} ${b.token}`).join(" · ");
   countTo($("kIn"), num(t0.received, t0.decimals)); $("kInSym").textContent = t0.token;
   countTo($("kDue"), num(t0.outstanding, t0.decimals)); $("kDueSym").textContent = t0.token;
   const iv = overview.invoices, total = iv.open + iv.partial + iv.paid;
