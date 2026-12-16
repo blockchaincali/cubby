@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cubby · Virtual accounts for stablecoins on Stellar</title>
+<meta name="description" content="One vault, a deposit address for every customer. Stablecoin payments on Stellar that reconcile themselves.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared.css">
+<style>
+  header{position:sticky;top:0;z-index:30;background:rgba(245,245,241,.82);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+  header .in{max-width:1280px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;gap:16px}
+  header nav{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13.5px}
+  header nav a{color:var(--mute);text-decoration:none;padding:7px 10px;border-radius:9px}
+  header nav a:hover{color:var(--ink);background:var(--sunk)}
+  kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--mute);background:#fff}
+  main{max-width:1280px;margin:0 auto;padding:24px 24px 70px}
+  @media (max-width:640px){header nav{display:none}main{padding:16px 14px 60px}.hero{padding:20px;border-radius:18px}.hero h1{font-size:26px}}
+
+  /* hero */
+  .hero{position:relative;overflow:hidden;border-radius:22px;background:radial-gradient(120% 140% at 85% 0%,#17392D 0%,var(--night) 55%);color:#E9F1ED;padding:28px;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;box-shadow:0 30px 60px -40px rgba(11,19,16,.8)}
+  .hero::after{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--nightline) 1px,transparent 1px),linear-gradient(90deg,var(--nightline) 1px,transparent 1px);background-size:36px 36px;mask-image:radial-gradient(80% 90% at 80% 40%,#000 0%,transparent 75%);pointer-events:none;opacity:.6}
+  @media (max-width:980px){.hero{grid-template-columns:1fr}}
+  .hero>*{position:relative;z-index:1}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8FB9A6;font-weight:600}
+  .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--glow);box-shadow:0 0 12px var(--glow)}
+  .hero h1{font-size:30px;margin:10px 0 12px;color:#fff;font-weight:800}
+  .brief{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.05);border:1px solid var(--nightline);border-radius:16px;padding:14px 16px;min-height:128px}
+  .brief .av{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,#3DDC97,#14936F);color:#06231A;font-weight:800;font-family:var(--display);font-size:14px}
+  .brief .who{font-size:12px;color:#8FB9A6;font-weight:600;margin-bottom:2px}
+  .brief .txt{font-size:15px;line-height:1.55;color:#DDE8E3}
+  .brief .txt b{color:#fff;font-weight:600}
+  .hero .acts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .hero .acts button{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#E9F1ED}
+  .hero .acts button:hover:not(:disabled){background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.26)}
+  .hero .acts .primary{background:linear-gradient(180deg,#3DDC97,#22B37E);color:#06231A;border-color:#2BC487;box-shadow:0 10px 26px -12px rgba(61,220,151,.8)}
+  .vaultbox .l{font-size:12.5px;color:#8FB9A6;display:flex;justify-content:space-between;gap:10px}
+  .vaultbox .v{font-family:var(--display);font-weight:800;font-size:44px;letter-spacing:-.03em;color:#fff;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
+  .vaultbox .v small{font-size:18px;color:#8FB9A6;margin-left:6px;font-weight:700}
+  .vaultbox .s{font-size:12.5px;color:#8FB9A6;min-height:18px}
+  .flow{width:100%;height:auto;margin-top:12px;display:block}
+  .flow text{font-family:Inter,sans-serif;font-size:11px;fill:#BFD6CC}
+  .flow .node{fill:rgba(255,255,255,.05);stroke:rgba(255,255,255,.16)}
+  .flow .vault{fill:url(#vg);stroke:#3DDC97;stroke-opacity:.7}
+  .flow .wire{fill:none;stroke:rgba(143,185,166,.35);stroke-width:1.3;stroke-dasharray:3 5;animation:march 1.6s linear infinite}
+  @keyframes march{to{stroke-dashoffset:-16}}
+  .flow .hot{stroke:#3DDC97;stroke-opacity:1;stroke-dasharray:none;filter:url(#gl);transition:stroke .3s}
+  .flow .spark{fill:#3DDC97;filter:url(#gl)}
+
+  /* kpis */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+  @media (max-width:980px){.kpis{grid-template-columns:1fr 1fr}}
+  .kpi{padding:16px 18px;position:relative;overflow:hidden}
+  .kpi .l{font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:7px}
+  .kpi .l svg{width:15px;height:15px;color:var(--dim)}
+  .kpi .v{font-family:var(--display);font-size:26px;font-weight:800;margin-top:4px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .kpi .v small{font-size:14px;color:var(--dim);font-weight:700;margin-left:4px}
+  .kpi .s{font-size:12.5px;color:var(--dim);margin-top:2px}
+  .seg{display:flex;height:6px;border-radius:99px;overflow:hidden;background:var(--sunk);margin-top:10px;gap:2px}
+  .seg i{display:block;height:100%;transition:width .8s var(--ease)}
+  .kpi.flash{animation:kflash 1.6s}
+  @keyframes kflash{0%{box-shadow:0 0 0 3px rgba(61,220,151,.45),var(--shadow)}100%{box-shadow:var(--shadow)}}
+
+  /* layout */
+  .grid{display:grid;grid-template-columns:1fr 400px;gap:18px;align-items:start}
+  @media (max-width:1060px){.grid{grid-template-columns:1fr}}
+  .sec{padding:18px}
+  .sech{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  .sech h2{font-size:16px}
+  .search{position:relative;flex:1;max-width:280px}
+  .search input{padding-left:34px;min-height:36px;font-size:13.5px}
+  .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--dim)}
+  .search kbd{position:absolute;right:9px;top:50%;transform:translateY(-50%)}
+  .cust{display:grid;grid-template-columns:40px 1fr 150px 130px 16px;gap:14px;align-items:center;padding:12px;border-radius:13px;border:1px solid transparent;cursor:pointer;width:100%;text-align:left;background:none;min-height:0;transition:background .15s,border-color .15s,transform .15s}
+  .cust:hover{background:#FAFAF7;border-color:var(--line)}
+  .cust:hover .chev{transform:translateX(3px);color:var(--ink)}
+  .cust.ping{animation:ping 2s}
+  @keyframes ping{0%{background:#DDF5EA}100%{background:transparent}}
+  @media (max-width:700px){.cust{grid-template-columns:40px 1fr 110px}.cust .inv,.cust .chev{display:none}}
+  .ava{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:14px;color:#fff}
+  .cust .n{font-weight:600}
+  .cust .w{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+  .cust .inv{font-size:12px;color:var(--mute)}
+  .bar{height:5px;border-radius:99px;background:var(--sunk);overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand2),var(--glow));border-radius:99px;transition:width .9s var(--ease)}
+  .bal{font-family:var(--display);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .bal small{display:block;font-family:Inter;font-weight:400;font-size:12px;color:var(--dim)}
+  .chev{color:var(--dim);transition:transform .15s,color .15s}
+  .newrow{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .empty{color:var(--dim);font-size:13.5px;padding:14px 4px}
+
+  /* feed */
+  .feed{display:flex;flex-direction:column;gap:4px;margin:0 -6px;padding:0 6px}
+  .fi+.fi{border-top:1px solid #F0EEE8;border-radius:0}
+  .fi{display:grid;grid-template-columns:30px 1fr;gap:11px;padding:11px 8px;border-radius:12px}
+  .fi.new{animation:slidein .5s var(--ease),glowbg 2.4s}
+  @keyframes slidein{from{opacity:0;transform:translateY(-8px)}}
+  @keyframes glowbg{0%,30%{background:#E6F6EE}100%{background:transparent}}
+  .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px;font-weight:700}
+  .ic.in{background:var(--brand-soft);color:var(--in)}.ic.out{background:var(--out-soft);color:var(--out)}.ic.inv{background:var(--info-soft);color:var(--info)}.ic.warn{background:var(--warn-soft);color:var(--warn)}
+  .fi .t{font-size:13.5px;line-height:1.4}.fi .t b{font-weight:600}
+  .fi .m{font-size:12px;color:var(--dim);margin-top:2px}
+  .trace{list-style:none;margin:8px 0 2px;padding:0 0 0 2px;display:grid;gap:5px}
+  .trace li{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute);animation:slidein .4s var(--ease) both}
+  .trace li::before{content:"✓";width:16px;height:16px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-size:10px;font-weight:800;display:grid;place-items:center;flex:none}
+
+  /* drawer */
+  .scrim{position:fixed;inset:0;background:rgba(11,19,16,.32);backdrop-filter:blur(2px);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);background:var(--bg);z-index:50;transform:translateX(104%);transition:transform .38s var(--ease);display:flex;flex-direction:column;box-shadow:-30px 0 60px -30px rgba(0,0,0,.35)}
+  .drawer.show{transform:none}
+  .dtop{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;background:#fff}
+  .dtop .ava{width:46px;height:46px;border-radius:14px;font-size:16px}
+  .dbody{padding:20px 22px 40px;overflow:auto;flex:1}
+  .cubbycard{display:grid;grid-template-columns:1fr 132px;gap:16px;padding:16px;align-items:center}
+  .cubbycard img{width:132px;height:132px;border-radius:12px;border:1px solid var(--line);background:#FCFBF8;padding:6px}
+  .addr{display:flex;gap:6px;align-items:center;padding:9px 11px;border-radius:11px;background:var(--sunk);word-break:break-all;margin:8px 0 4px;font-size:12px}
+  .explain{font-size:12.5px;color:var(--dim)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .stats div{padding:12px 14px}
+  .stats span{font-size:12px;color:var(--mute)}
+  .stats b{display:block;font-family:var(--display);font-size:19px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .tabs{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--sunk);border:1px solid var(--line);margin:6px 0 12px}
+  .tabs button{min-height:32px;padding:5px 14px;font-size:13px;border:none;background:none;border-radius:9px;color:var(--mute)}
+  .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600}
+  .invrow{display:grid;grid-template-columns:1fr auto;gap:10px;padding:14px;border-radius:13px;border:1px solid var(--line);background:#fff;margin-bottom:8px}
+  .invrow .amt{font-family:var(--mono);font-size:13px;text-align:right}
+  .invrow .acts{display:flex;gap:4px;justify-content:flex-end;margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;font-weight:500;color:var(--dim);font-size:12px;padding:8px 6px;border-bottom:1px solid var(--line)}
+  td{padding:11px 6px;border-bottom:1px solid #EFEDE7;vertical-align:middle}
+  td.amt{font-family:var(--mono);text-align:right;white-space:nowrap}
+  td.amt a{text-decoration:none}td.amt.in a{color:var(--in)}td.amt.out a{color:var(--out)}
+  .form{display:grid;grid-template-columns:1fr 100px 1.3fr auto;gap:8px;align-items:end;margin-top:12px;padding:14px;border-radius:13px;border:1px dashed var(--line2)}
+  @media (max-width:640px){.form{grid-template-columns:1fr 1fr}}
+  .signers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  .signer{padding:12px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:13px}
+  .signer .st{font-size:12px;margin-top:4px;font-weight:600}
+  .signer.ok .st{color:var(--brand)}.signer.need .st{color:var(--warn)}.signer.need{border-color:#EED9A8;background:#FFFBF1}
+  .hook{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:9px 0;border-bottom:1px solid #EFEDE7}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14936F"/><stop offset="1" stop-color="#0B5A43"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
+  <span class="live" title="The latest Stellar ledger this dashboard has seen"><i></i><span id="netText">Connecting to Stellar…</span></span>
+  <nav><a href="/">How it works</a><a id="vaultLink" target="_blank" rel="noopener">Vault ↗</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></nav>
+</div></header>
+
+<main>
+  <section class="hero">
+    <div>
+      <span class="eyebrow"><i></i><span id="eyebrow">Stellar · one vault</span></span>
+      <h1 id="greet">Good day.</h1>
+      <div class="brief" aria-live="polite">
+        <div class="av">C</div>
+        <div><div class="who">Cubby</div><div class="txt" id="brief"><span class="skel">Reading the vault and your books from the chain…</span></div></div>
+      </div>
+      <div class="acts">
+        <button class="primary" id="newInvBtn">New invoice</button>
+        <button id="addCustBtn">Add customer</button>
+        <button id="sweepBtn">Sweep to treasury</button>
+      </div>
+    </div>
+    <div class="vaultbox">
+      <div class="l"><span>Held in the vault</span><span id="vaultTag" class="mono"></span></div>
+      <div class="v"><span id="kVault">–</span><small id="kVaultSym"></small></div>
+      <div class="s" id="kVault2"></div>
+      <svg class="flow" id="flow" viewBox="0 0 520 190" role="img" aria-label="Each customer's address feeds one vault, which feeds your books">
+        <defs>
+          <radialGradient id="vg"><stop offset="0" stop-color="#1E5A45"/><stop offset="1" stop-color="#10251D"/></radialGradient>
+          <filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <g id="flowNodes"></g>
+      </svg>
+    </div>
+  </section>
+
+  <div class="kpis">
+    <div class="card kpi" id="kpiIn"><div class="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Collected</div><div class="v"><span id="kIn">–</span><small id="kInSym"></small></div><div class="s">paid into customer cubbies</div></div>
+    <div class="card kpi" id="kpiOut"><div class="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Outstanding</div><div class="v"><span id="kDue">–</span><small id="kDueSym"></small></div><div class="s" id="kInv2">&nbsp;</div></div>
+    <div class="card kpi" id="kpiInv"><div class="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h10v18l-5-3-5 3z"/></svg>Invoices</div><div class="v"><span id="kInv">–</span></div><div class="seg" id="kSeg"></div></div>
+    <div class="card kpi" id="kpiUn"><div class="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Needs review</div><div class="v"><span id="kUn">–</span></div><div class="s">paid to the plain vault address</div></div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <section class="card sec">
+        <div class="sech">
+          <h2>Customers</h2>
+          <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search customers" aria-label="Search customers"><kbd>/</kbd></label>
+        </div>
+        <div id="custList"><div class="empty skel" style="height:56px"></div></div>
+        <div class="newrow"><input id="newCust" placeholder="New customer, e.g. Orbit Labs or an agent's API key" aria-label="New customer name"><button class="primary" id="addCust">Give them a cubby</button></div>
+      </section>
+
+      <section class="card sec" style="margin-top:18px">
+        <div class="sech"><h2>Webhooks</h2><span class="dim" style="font-size:12.5px">Every event, signed with HMAC-SHA256</span></div>
+        <div style="display:flex;gap:8px"><input id="hookUrl" placeholder="https://your-app.com/cubby/webhook" aria-label="Webhook URL"><button id="addHook">Add endpoint</button></div>
+        <div id="hooks"></div>
+      </section>
+    </div>
+
+    <aside class="card sec">
+      <div class="sech"><h2>Live activity</h2><span class="dim" style="font-size:12.5px" id="feedNote">straight from the chain</span></div>
+      <div class="feed" id="feed"><div class="empty">Waiting for the first payment…</div></div>
+    </aside>
+  </div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Customer" role="dialog">
+  <div class="dtop">
+    <div class="ava" id="dAva"></div>
+    <div style="flex:1;min-width:0"><h2 id="dName" style="font-size:20px"></h2><div class="dim" style="font-size:12.5px" id="dId"></div></div>
+    <button class="ghost" id="close" aria-label="Close">✕</button>
+  </div>
+  <div class="dbody">
+    <div class="card cubbycard">
+      <div>
+        <label>Their cubby: a deposit address only they use</label>
+        <div class="addr mono"><span id="dAddr"></span><button class="copy" id="dCopy">Copy</button></div>
+        <div class="explain">Anything sent here lands in your one vault, already labelled as theirs. No memo needed.</div>
+      </div>
+      <img id="dQr" alt="QR code of this customer's address">
+    </div>
+    <div class="stats" id="dStats"></div>
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="inv">Invoices</button><button data-tab="stmt">Statement</button><button data-tab="refund">Refund</button>
+    </div>
+    <div id="tab-inv">
+      <div id="dInv"></div>
+      <div class="form">
+        <div><label for="invAmt">Amount</label><input id="invAmt" inputmode="decimal" placeholder="250.00"></div>
+        <div><label for="invTok">Token</label><select id="invTok"></select></div>
+        <div><label for="invMemo">What it's for</label><input id="invMemo" placeholder="January retainer"></div>
+        <button class="primary" id="addInv">Create</button>
+      </div>
+    </div>
+    <div id="tab-stmt" hidden>
+      <table><thead><tr><th>When</th><th>What</th><th>Counterparty</th><th style="text-align:right">Amount</th></tr></thead><tbody id="dStmt"></tbody></table>
+    </div>
+    <div id="tab-refund" hidden>
+      <p class="mute" style="margin:2px 0 0">Send money back to the last address that paid this customer. It leaves through the vault contract, which enforces your approval policy on-chain.</p>
+      <div class="form" style="grid-template-columns:1fr 100px auto">
+        <div><label for="refAmt">Amount</label><input id="refAmt" inputmode="decimal" placeholder="10.00"></div>
+        <div><label for="refTok">Token</label><select id="refTok"></select></div>
+        <button class="danger" id="refBtn">Send refund</button>
+      </div>
+      <div id="refPolicy" class="explain" style="margin-top:8px"></div>
+    </div>
+  </div>
+</aside>
+
+<div class="modal" id="modal"><div class="box" role="dialog" aria-modal="true"><h3 id="mTitle"></h3><div id="mBody" class="mute"></div><div class="row" id="mRow"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let cfg, tokens = {}, current = null, customers = [], overview = null, ledgerSeen = null;
+const UNIT = 10_000_000n;
+
+// ---------- formatting
+const fmt = (units, d = 7) => {
+  const neg = String(units).startsWith("-"), s = String(units).replace("-", "").padStart(d + 1, "0");
+  return (neg ? "−" : "") + Number(s.slice(0, -d)).toLocaleString() + "." + s.slice(-d).slice(0, 2);
+};
+const num = (units, d = 7) => Number(BigInt(units)) / 10 ** d;
+const short = (a) => a ? a.slice(0, 5) + "…" + a.slice(-4) : "";
+const tok = (c) => tokens[c] || { symbol: "", decimals: 7 };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const initials = (s) => String(s).replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+const hue = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const avaStyle = (s) => { const h = hue(s); return `background:linear-gradient(135deg,hsl(${h} 55% 46%),hsl(${(h + 40) % 360} 60% 32%))`; };
+const ago = (t) => { const s = (Date.now() - new Date(t)) / 1000; return s < 50 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(t).toLocaleDateString(); };
+
+const api = async (path, body) => {
+  const r = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), j);
+  return j;
+};
+const toast = (m) => { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3800); };
+
+// ---------- animated numbers
+function countTo(el, value, dp = 2) {
+  const from = Number(el.dataset.v ?? 0), to = Number(value);
+  el.dataset.v = to;
+  if (from === to && el.textContent !== "–") return;
+  const t0 = performance.now(), dur = 900;
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = from + (to - from) * e;
+    el.textContent = v.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------- the narrator: plain-English reading of the books, typed out
+let typing = 0;
+function say(html) {
+  const el = $("brief"), id = ++typing;
+  const tmp = document.createElement("div"); tmp.innerHTML = html;
+  const parts = []; // [text, bold]
+  tmp.childNodes.forEach((n) => parts.push([n.textContent, n.nodeName === "B"]));
+  el.innerHTML = "";
+  let pi = 0, ci = 0, node = null;
+  const caret = document.createElement("span"); caret.className = "caret";
+  el.appendChild(caret);
+  const tick = () => {
+    if (id !== typing) return;
+    if (pi >= parts.length) { setTimeout(() => id === typing && caret.remove(), 1800); return; }
+    const [text, bold] = parts[pi];
+    if (!node) { node = document.createElement(bold ? "b" : "span"); el.insertBefore(node, caret); }
+    node.textContent += text.slice(ci, ci + 2); ci += 2;
+    if (ci >= text.length) { pi++; ci = 0; node = null; }
+    setTimeout(tick, 14 + Math.random() * 18);
+  };
+  tick();
+}
+function brief() {
+  if (!overview) return;
+  const main = overview.totals[0], sym = main.token;
+  const open = overview.invoices.open + overview.invoices.partial;
+  const owing = customers.filter((c) => c.openInvoices).map((c) => c.label);
+  const lines = [`I'm watching <b>${customers.length} cubbies</b> on one vault`];
+  if (BigInt(main.received) > 0n) lines[0] += `, with <b>${fmt(main.received)} ${sym}</b> collected so far.`; else lines[0] += ".";
+  if (open) lines.push(` <b>${fmt(main.outstanding)} ${sym}</b> is still due across ${open} open invoice${open > 1 ? "s" : ""}${owing.length ? ` (${owing.slice(0, 2).map(esc).join(", ")}${owing.length > 2 ? " and others" : ""})` : ""}.`);
+  else lines.push(" Every invoice is settled.");
+  if (overview.unattributed) lines.push(` ${overview.unattributed} deposit${overview.unattributed > 1 ? "s" : ""} came to the plain vault address and need${overview.unattributed > 1 ? "" : "s"} a look.`);
+  else lines.push(" Send a pay link and I'll match the payment the moment it lands.");
+  say(lines.join(""));
+}
+function narrate(a) {
+  const t = tok(a.token), amt = a.amount !== undefined && t.symbol ? `${fmt(a.amount, t.decimals)} ${t.symbol}` : "";
+  const who = esc(a.customerLabel || `customer #${a.customerId}`);
+  switch (a.type) {
+    case "payment.received": return a.known === false
+      ? `<b>${amt}</b> arrived for cubby <b>#${a.customerId}</b>, which isn't registered yet. I've kept it on its own line so nothing gets lost.`
+      : `<b>${amt}</b> just landed in <b>${who}</b>'s cubby. I read their id straight off the address, so there was nothing to match by hand.`;
+    case "invoice.paid": return `That clears <b>${esc(a.invoiceId)}</b>, so ${who} is paid up and the books already show it.`;
+    case "invoice.partially_paid": return `${who} paid part of <b>${esc(a.invoiceId)}</b>. <b>${fmt(a.remaining)}</b> is still due, and I'll apply the next payment to it automatically.`;
+    case "credit.added": return `${who} overpaid, so I kept <b>${amt}</b> as credit. It goes toward their next invoice.`;
+    case "refund.sent": return `Refunded <b>${amt}</b> from ${who}'s cubby. The vault checked your approval policy before letting it out.`;
+    case "sweep.sent": return `Swept <b>${amt}</b> to treasury. Customer balances are untouched; only unallocated vault funds moved.`;
+    case "deposit.unattributed": return `<b>${amt}</b> came to the plain vault address with no customer id. It's flagged under Needs review.`;
+    default: return null;
+  }
+}
+
+// ---------- boot + live stream
+async function boot() {
+  const h = new Date().getHours();
+  $("greet").textContent = h < 12 ? "Good morning." : h < 18 ? "Good afternoon." : "Good evening.";
+  cfg = await api("/api/config");
+  cfg.tokens.forEach((t) => (tokens[t.contract] = t));
+  $("eyebrow").textContent = `Stellar ${cfg.network} · one vault`;
+  $("vaultLink").href = cfg.vaultUrl;
+  $("vaultTag").textContent = short(cfg.vault);
+  const opts = cfg.tokens.map((t) => `<option value="${t.symbol}">${t.symbol}</option>`).join("");
+  $("invTok").innerHTML = opts; $("refTok").innerHTML = opts;
+  await Promise.all([refresh(), hooks()]);
+  brief();
+  if (overview.ledger) setLedger(overview.ledger);
+  const es = new EventSource("/api/stream");
+  es.onmessage = (e) => onActivity(JSON.parse(e.data));
+  es.addEventListener("ledger", (e) => setLedger(Number(e.data)));
+  es.onerror = () => { $("netText").textContent = "Reconnecting…"; };
+  setInterval(refresh, 15000);
+}
+function setLedger(n) {
+  if (!n || n === ledgerSeen) return;
+  ledgerSeen = n;
+  $("netText").innerHTML = `Live · ledger <b class="tick">${n.toLocaleString()}</b>`;
+}
+let refreshTimer, sayTimer, sayQueue = [];
+function onActivity(a) {
+  const merged = addFeed(a, true);
+  if (a.type === "payment.received") { spark(a.customerId); bump("kpiIn"); pingRow(a.customerId); }
+  if (a.type === "invoice.paid" || a.type === "invoice.partially_paid") bump("kpiOut");
+  const line = narrate(a);
+  if (line) { sayQueue.push(line); clearTimeout(sayTimer); sayTimer = setTimeout(() => { say(sayQueue.join(" ")); sayQueue = []; }, 450); }
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(async () => { await refresh(); if (current) openCustomer(current, true); }, 400);
+  return merged;
+}
+const bump = (id) => { const el = $(id); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); };
+const pingRow = (id) => { const el = document.querySelector(`.cust[data-id="${id}"]`); if (el) { el.classList.remove("ping"); void el.offsetWidth; el.classList.add("ping"); } };
+
+async function refresh() {
+  [overview, customers] = await Promise.all([api("/api/overview"), api("/api/customers")]);
+  const main = overview.balances[0], t0 = overview.totals[0];
+  if (main && main.vault !== null) { countTo($("kVault"), num(main.vault)); $("kVaultSym").textContent = main.token; }
+  else { $("kVault").textContent = "–"; $("kVaultSym").textContent = main?.token || ""; }
+  $("kVault2").textContent = overview.balances.slice(1).filter((b) => b.vault !== null && b.vault !== "0").map((b) => `+ ${fmt(b.vault)} ${b.token}`).join(" · ");
+  countTo($("kIn"), num(t0.received, t0.decimals)); $("kInSym").textContent = t0.token;
+  countTo($("kDue"), num(t0.outstanding, t0.decimals)); $("kDueSym").textContent = t0.token;
+  const iv = overview.invoices, total = iv.open + iv.partial + iv.paid;
+  countTo($("kInv"), total, 0);
+  $("kInv2").textContent = total ? `${iv.paid} paid · ${iv.partial} partly · ${iv.open} open` : "no invoices yet";
+  const pct = (n) => total ? (n / total) * 100 : 0;
+  $("kSeg").innerHTML = `<i style="width:${pct(iv.paid)}%;background:var(--brand2)"></i><i style="width:${pct(iv.partial)}%;background:#E0A93B"></i><i style="width:${pct(iv.open)}%;background:#9DB0E3"></i>`;
+  countTo($("kUn"), overview.unattributed, 0);
+  renderCustomers();
+  drawFlow();
+  if (!$("feed").dataset.loaded) {
+    $("feed").dataset.loaded = 1; $("feed").innerHTML = "";
+    overview.activity.slice().reverse().forEach((a) => addFeed(a, false));
+    if (!overview.activity.length) $("feed").innerHTML = `<div class="empty">Waiting for the first payment. Open an invoice's pay link and pay it from a Stellar wallet to watch it reconcile here.</div>`;
+  }
+}
+
+function renderCustomers() {
+  const q = $("q").value.trim().toLowerCase();
+  const list = customers.filter((c) => !q || c.label.toLowerCase().includes(q) || c.cubby.toLowerCase().includes(q) || String(c.id) === q);
+  $("custList").innerHTML = list.length ? list.map((c) => {
+    const b = c.balances.find((x) => x.held !== "0") || c.balances[0];
+    const recv = BigInt(b.received || 0);
+    return `<button class="cust" data-id="${c.id}">
+      <div class="ava" style="${avaStyle(c.label)}">${esc(initials(c.label))}</div>
+      <div style="min-width:0"><div class="n">${esc(c.label)}</div><div class="w">${short(c.cubby)} · id ${c.id}</div></div>
+      <div class="inv">${c.openInvoices ? `<span class="pill open">${c.openInvoices} open</span>` : recv > 0n ? `<span class="pill paid">all paid</span>` : `<span class="dim">no invoices due</span>`}</div>
+      <div class="bal">${fmt(b.held)} <span class="dim" style="font-weight:600">${b.token}</span><small>${recv > 0n ? `${fmt(recv)} received` : "nothing received yet"}</small></div>
+      <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></button>`;
+  }).join("") : `<div class="empty">${q ? "No customer matches that." : "No customers yet."}</div>`;
+  document.querySelectorAll(".cust").forEach((el) => (el.onclick = () => openCustomer(el.dataset.id)));
+}
+$("q").oninput = renderCustomers;
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $("q").focus(); }
+  if (e.key === "Escape") { closeDrawer(); closeModal(); }
+});
+
+// ---------- flow diagram: cubbies → vault → books
+function drawFlow() {
+  const show = customers.slice(0, 4), n = show.length || 1;
+  const ys = show.map((_, i) => 26 + (i * 138) / Math.max(n - 1, 1) + (n === 1 ? 69 : 0));
+  let g = "";
+  show.forEach((c, i) => {
+    const y = ys[i];
+    g += `<path class="wire" id="w${c.id}" d="M150 ${y} C 205 ${y}, 205 95, 250 95"/>`;
+    g += `<rect class="node" x="6" y="${y - 15}" width="144" height="30" rx="9"/><text x="18" y="${y + 4}">${esc(c.label.length > 20 ? c.label.slice(0, 19) + "…" : c.label)}</text>`;
+  });
+  g += `<path class="wire" id="wBooks" d="M330 95 L 384 95"/>`;
+  g += `<rect class="vault" x="250" y="62" width="80" height="66" rx="16"/><text x="290" y="92" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:12px">Vault</text><text x="290" y="108" text-anchor="middle" style="font-size:10px">one contract</text>`;
+  g += `<rect class="node" x="384" y="70" width="130" height="50" rx="12"/><text x="400" y="92" style="fill:#fff;font-weight:600;font-size:12px">Your books</text><text x="400" y="107" style="font-size:10px">reconciled live</text>`;
+  $("flowNodes").innerHTML = g;
+}
+function spark(customerId) {
+  const wire = document.getElementById("w" + customerId), books = $("wBooks");
+  if (!wire) return;
+  const svg = $("flow"), ns = "http://www.w3.org/2000/svg";
+  const dot = document.createElementNS(ns, "circle"); dot.setAttribute("r", "5"); dot.setAttribute("class", "spark");
+  svg.appendChild(dot); wire.classList.add("hot");
+  const run = (path, dur, done) => {
+    const L = path.getTotalLength(), t0 = performance.now();
+    const f = (t) => { const k = Math.min(1, (t - t0) / dur), p = path.getPointAtLength(L * (1 - Math.pow(1 - k, 2))); dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y); k < 1 ? requestAnimationFrame(f) : done(); };
+    requestAnimationFrame(f);
+  };
+  run(wire, 900, () => { books.classList.add("hot"); run(books, 450, () => { setTimeout(() => { dot.remove(); wire.classList.remove("hot"); books.classList.remove("hot"); }, 600); }); });
+}
+
+// ---------- activity feed
+function describe(a) {
+  const t = tok(a.token), amt = a.amount !== undefined && t.symbol ? `${fmt(a.amount, t.decimals)} ${t.symbol}` : "";
+  const who = `<b>${esc(a.customerLabel || `cubby #${a.customerId}`)}</b>`;
+  switch (a.type) {
+    case "payment.received": return ["in", "↓", `${amt} landed in ${who}'s cubby`, a.known === false ? "Unregistered id, kept on its own line" : `from ${short(a.from)}`];
+    case "invoice.paid": return ["in", "✓", `${esc(a.invoiceId)} paid in full`, esc(a.customerLabel || "")];
+    case "invoice.partially_paid": return ["warn", "½", `${esc(a.invoiceId)} partly paid`, `${fmt(a.remaining)} still due`];
+    case "credit.added": return ["inv", "+", `Overpayment kept as credit: ${amt}`, `${esc(a.customerLabel || "")}, applied to their next invoice`];
+    case "invoice.created": return ["inv", "≡", `Invoice ${esc(a.invoiceId)} for ${amt}`, `billed to ${esc(a.customerLabel || "")}`];
+    case "invoice.voided": return ["inv", "×", `Invoice ${esc(a.invoiceId)} voided`, ""];
+    case "refund.sent": return ["out", "↑", `Refunded ${amt} to ${short(a.to)}`, `from ${who}'s cubby`];
+    case "payout.sent": return ["out", "↑", `Paid out ${amt} to ${short(a.to)}`, `from ${who}'s cubby`];
+    case "sweep.sent": return ["out", "⇢", `Swept ${amt} to treasury`, short(a.to)];
+    case "deposit.unattributed": return ["warn", "?", `${amt} sent to the plain vault address`, "no customer id · needs review"];
+    case "balance.negative": return ["warn", "!", `Cubby #${a.customerId} has paid out more than it took in`, ""];
+    default: return ["inv", "•", esc(a.type), ""];
+  }
+}
+let lastPayment = null; // {el, customerId, at}
+function addFeed(a, isNew) {
+  const feed = $("feed"); if (feed.querySelector(".empty")) feed.innerHTML = "";
+  // Effects that follow a payment (invoice paid, credit) become steps in its trace instead of new rows.
+  const follow = { "invoice.paid": (x) => `Matched to ${esc(x.invoiceId)} · paid in full`, "invoice.partially_paid": (x) => `Applied to ${esc(x.invoiceId)} · ${fmt(x.remaining)} left`, "credit.added": (x) => `Overpayment kept as credit` };
+  if (follow[a.type] && lastPayment && String(lastPayment.customerId) === String(a.customerId) && Math.abs(new Date(a.at) - lastPayment.at) < 15000) {
+    const li = document.createElement("li"); li.textContent = follow[a.type](a);
+    li.style.animationDelay = isNew ? "0.9s" : "0s";
+    lastPayment.trace.appendChild(li);
+    return true;
+  }
+  const [cls, icon, title, meta] = describe(a);
+  const d = document.createElement("div");
+  d.className = "fi" + (isNew ? " new" : "");
+  d.innerHTML = `<div class="ic ${cls}">${icon}</div><div><div class="t">${title}</div><div class="m">${meta ? meta + " · " : ""}<span data-at="${a.at}">${ago(a.at)}</span>${a.explorer ? ` · <a href="${a.explorer}" target="_blank" rel="noopener">tx ↗</a>` : ""}</div></div>`;
+  if (a.type === "payment.received" && a.known !== false) {
+    const ul = document.createElement("ul"); ul.className = "trace";
+    const steps = ["Seen on Stellar", `Attributed by address · id ${a.customerId}`];
+    if (isNew && cfg && document.querySelectorAll("#hooks .hook").length) steps.push("Webhook delivered");
+    steps.forEach((s, i) => { const li = document.createElement("li"); li.textContent = s; li.style.animationDelay = isNew ? `${0.25 + i * 0.35}s` : "0s"; ul.appendChild(li); });
+    d.children[1].appendChild(ul);
+    lastPayment = { customerId: a.customerId, at: new Date(a.at), trace: ul };
+  }
+  feed.prepend(d);
+  while (feed.children.length > 14) feed.lastElementChild.remove();
+  return false;
+}
+setInterval(() => document.querySelectorAll("[data-at]").forEach((s) => (s.textContent = ago(s.dataset.at))), 30000);
+
+// ---------- customer drawer
+async function openCustomer(id, quiet) {
+  current = id;
+  const c = await api(`/api/customers/${id}`);
+  $("dAva").textContent = initials(c.label); $("dAva").style.cssText = avaStyle(c.label);
+  $("dName").textContent = c.label;
+  $("dId").textContent = `Customer id ${c.id} · cubby on vault ${short(cfg.vault)}`;
+  $("dAddr").textContent = c.cubby;
+  if ($("dQr").dataset.for !== c.cubby) { $("dQr").src = `/qr.svg?d=${encodeURIComponent(c.cubby)}`; $("dQr").dataset.for = c.cubby; }
+  const b = c.balances.find((x) => x.held !== "0") || c.balances[0];
+  $("dStats").innerHTML = `<div class="card"><span>Received</span><b>${fmt(b.received)} ${b.token}</b></div><div class="card"><span>Held for them</span><b>${fmt(b.held)} ${b.token}</b></div><div class="card"><span>Credit</span><b>${fmt(b.unapplied)} ${b.token}</b></div>`;
+  $("dInv").innerHTML = c.invoices.length ? c.invoices.slice().reverse().map((i) => {
+    const p = Number((BigInt(i.paid) * 1000n) / BigInt(i.amount)) / 10, live = i.status === "open" || i.status === "partial";
+    return `<div class="invrow"><div><b>${esc(i.id)}</b> <span class="pill ${i.status}" style="margin-left:6px">${{ open: "awaiting payment", partial: "partly paid", paid: "paid", void: "void" }[i.status]}</span>
+      <div class="dim" style="font-size:12.5px;margin-top:3px">${esc(i.memo || "No memo")}</div><div class="bar" style="max-width:260px"><i style="width:${p}%"></i></div></div>
+      <div><div class="amt">${fmt(i.paid, i.decimals)} / <b>${fmt(i.amount, i.decimals)}</b> ${i.tokenSymbol}</div>
+      <div class="acts">${live ? `<button class="copy" data-link="${location.origin}/pay/${i.id}">Copy pay link</button><a class="copy" href="/pay/${i.id}" target="_blank" rel="noopener">Open ↗</a>` : ""}</div></div></div>`;
+  }).join("") : `<div class="empty">No invoices yet. Create one below and send the pay link.</div>`;
+  document.querySelectorAll("[data-link]").forEach((x) => (x.onclick = async () => { await navigator.clipboard.writeText(x.dataset.link).catch(() => {}); toast("Pay link copied"); }));
+  $("dStmt").innerHTML = c.statement.length ? c.statement.slice().reverse().map((l) => `<tr><td>${new Date(l.at).toLocaleString()}</td><td>${esc(l.kind)}</td><td class="mono">${short(l.counterparty)}</td>
+    <td class="amt ${String(l.amount).startsWith("-") ? "out" : "in"}"><a href="${l.explorer}" target="_blank" rel="noopener">${fmt(l.amount)} ${l.tokenSymbol || ""} ↗</a></td></tr>`).join("")
+    : `<tr><td colspan="4" class="empty">No payments yet.</td></tr>`;
+  $("refPolicy").textContent = "Small refunds need only the admin key. Above the policy threshold the vault also demands the approver's signature, and a daily cap applies.";
+  if (!quiet) { $("drawer").classList.add("show"); $("scrim").classList.add("show"); }
+}
+function closeDrawer() { current = null; $("drawer").classList.remove("show"); $("scrim").classList.remove("show"); }
+$("close").onclick = closeDrawer; $("scrim").onclick = closeDrawer;
+$("dCopy").onclick = async () => { await navigator.clipboard.writeText($("dAddr").textContent).catch(() => {}); toast("Address copied"); };
+document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  ["inv", "stmt", "refund"].forEach((t) => ($("tab-" + t).hidden = t !== b.dataset.tab));
+}));
+
+// ---------- modal
+function modal(title, body, buttons) {
+  $("mTitle").textContent = title; $("mBody").innerHTML = body;
+  $("mRow").innerHTML = "";
+  buttons.forEach(([label, cls, fn]) => { const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; b.onclick = () => fn(b); $("mRow").appendChild(b); });
+  $("modal").classList.add("show");
+  setTimeout(() => $("modal").querySelector("input,button.primary")?.focus(), 50);
+}
+const closeModal = () => $("modal").classList.remove("show");
+$("modal").onclick = (e) => { if (e.target === $("modal")) closeModal(); };
+$("modal").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") $("mRow").querySelector(".primary")?.click(); });
+
+const approvalBody = (what) => `<p style="margin:0 0 4px">${what} is above the vault's approval threshold, so the contract wants two signatures.</p>
+  <div class="signers"><div class="signer ok">Admin<div class="mono dim">${short(cfg.admin)}</div><div class="st">✓ signs automatically</div></div>
+  <div class="signer need">Approver<div class="mono dim">${short(cfg.approver)}</div><div class="st">Needs your approval</div></div></div>`;
+
+async function outflow(path, body, label) {
+  try { await api(path, body); toast(`${label} sent through the vault`); closeModal(); return true; }
+  catch (e) {
+    if (e.needsApproval) {
+      modal("Second signature needed", approvalBody(label), [["Cancel", "ghost", closeModal], ["Approve and send", "primary", async (b) => {
+        b.disabled = true; b.textContent = "Signing on Stellar…";
+        try { await api(path, { ...body, approve: true }); toast(`${label} approved and sent`); closeModal(); } catch (e2) { $("mBody").insertAdjacentHTML("beforeend", `<p style="color:var(--out)">${esc(e2.message)}</p>`); b.disabled = false; b.textContent = "Approve and send"; }
+      }]]);
+    } else toast(e.message);
+    return false;
+  }
+}
+
+// ---------- actions
+$("addCust").onclick = async () => {
+  const label = $("newCust").value.trim(); if (!label) return $("newCust").focus();
+  try { const c = await api("/api/customers", { label }); $("newCust").value = ""; toast(`${c.label} has a cubby now`); say(`<b>${esc(c.label)}</b> now has their own deposit address. Anything sent to it is theirs, on your one vault.`); await refresh(); openCustomer(c.id); }
+  catch (e) { toast(e.message); }
+};
+$("newCust").addEventListener("keydown", (e) => { if (e.key === "Enter") $("addCust").click(); });
+$("addCustBtn").onclick = () => modal("Add a customer", `<p style="margin:0 0 12px">They get their own deposit address on your vault straight away.</p><label for="mName">Name</label><input id="mName" placeholder="Orbit Labs, or an agent's API key">`,
+  [["Cancel", "ghost", closeModal], ["Give them a cubby", "primary", async (b) => {
+    const label = $("mName").value.trim(); if (!label) return $("mName").focus();
+    b.disabled = true;
+    try { const c = await api("/api/customers", { label }); closeModal(); toast(`${c.label} has a cubby now`); say(`<b>${esc(c.label)}</b> now has their own deposit address. Anything sent to it is theirs, on your one vault.`); await refresh(); openCustomer(c.id); }
+    catch (e) { toast(e.message); b.disabled = false; }
+  }]]);
+$("newInvBtn").onclick = () => {
+  if (!customers.length) return $("addCustBtn").click();
+  modal("New invoice", `<label for="mCust">Customer</label><select id="mCust">${customers.map((c) => `<option value="${c.id}">${esc(c.label)}</option>`).join("")}</select>
+    <div style="display:grid;grid-template-columns:1fr 100px;gap:8px;margin-top:10px"><div><label for="mAmt">Amount</label><input id="mAmt" inputmode="decimal" placeholder="250.00"></div><div><label for="mTok">Token</label><select id="mTok">${$("invTok").innerHTML}</select></div></div>
+    <label for="mMemo" style="margin-top:10px">What it's for</label><input id="mMemo" placeholder="January retainer">`,
+    [["Cancel", "ghost", closeModal], ["Create and copy link", "primary", async () => {
+      try { const i = await api("/api/invoices", { customerId: $("mCust").value, token: $("mTok").value, amount: $("mAmt").value, memo: $("mMemo").value });
+        await navigator.clipboard.writeText(location.origin + "/pay/" + i.id).catch(() => {}); closeModal(); toast(`${i.id} created · pay link copied`); refresh(); }
+      catch (e) { toast(e.message); }
+    }]]);
+};
+$("addInv").onclick = async () => {
+  try {
+    const i = await api("/api/invoices", { customerId: current, token: $("invTok").value, amount: $("invAmt").value, memo: $("invMemo").value });
+    $("invAmt").value = ""; $("invMemo").value = "";
+    await navigator.clipboard.writeText(location.origin + "/pay/" + i.id).catch(() => {});
+    toast(`${i.id} created · pay link copied`); openCustomer(current, true);
+  } catch (e) { toast(e.message); }
+};
+$("refBtn").onclick = async () => {
+  $("refBtn").disabled = true;
+  const ok = await outflow(`/api/customers/${current}/refund`, { token: $("refTok").value, amount: $("refAmt").value }, "Refund");
+  if (ok) $("refAmt").value = "";
+  $("refBtn").disabled = false;
+};
+$("sweepBtn").onclick = () => {
+  const t = cfg.tokens[0];
+  modal("Sweep to treasury", `<p style="margin:0 0 12px">Move unallocated funds out of the vault to your treasury. The contract applies the same approval policy as refunds.</p><label for="swAmt">Amount (${t.symbol})</label><input id="swAmt" inputmode="decimal" value="10">`,
+    [["Cancel", "ghost", closeModal], ["Sweep", "primary", async (b) => { b.disabled = true; await outflow("/api/sweep", { token: t.symbol, amount: $("swAmt").value }, "Sweep"); b.disabled = false; }]]);
+};
+
+async function hooks() {
+  const list = await api("/api/webhooks");
+  $("hooks").innerHTML = list.map((h) => `<div class="hook"><span class="mono">${esc(h.url)}</span><span class="dim">${h.lastStatus ? "last delivery " + h.lastStatus : "no deliveries yet"}</span></div>`).join("");
+}
+$("addHook").onclick = async () => {
+  try {
+    const h = await api("/api/webhooks", { url: $("hookUrl").value }); $("hookUrl").value = ""; hooks();
+    modal("Webhook added", `<p style="margin:0 0 10px">Copy the signing secret now. It's shown once. Verify each delivery's <span class="mono">X-Cubby-Signature</span> header with it.</p><div class="addr mono">${esc(h.secret)}</div>`,
+      [["Copy secret", "primary", async () => { await navigator.clipboard.writeText(h.secret).catch(() => {}); toast("Secret copied"); closeModal(); }]]);
+  } catch (e) { toast(e.message); }
+};
+
+boot().catch((e) => { $("brief").textContent = "Couldn't reach the Cubby server. Is it running?"; console.error(e); });
+</script>
+</body>
+</html>
