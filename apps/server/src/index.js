@@ -14,10 +14,13 @@ import { openStore } from "./store.js";
 import { deliver } from "./webhooks.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-loadDotEnv(path.join(here, "..", ".env"));
+if (process.argv.includes("--mainnet")) process.env.CUBBY_ENV ||= "mainnet";
+if (process.env.CUBBY_ENV === "mainnet") process.env.CUBBY_DEPLOYMENT ||= "deployments/mainnet.json";
+// CUBBY_ENV=mainnet loads apps/server/.env.mainnet instead of .env.
+loadDotEnv(path.join(here, "..", process.env.CUBBY_ENV ? `.env.${process.env.CUBBY_ENV}` : ".env"));
 
 const ROOT = path.join(here, "..", "..", "..");
-const DEPLOYMENT = JSON.parse(fs.readFileSync(process.env.CUBBY_DEPLOYMENT || path.join(ROOT, "deployments", "testnet.json"), "utf8"));
+const DEPLOYMENT = JSON.parse(fs.readFileSync(path.resolve(ROOT, process.env.CUBBY_DEPLOYMENT || "deployments/testnet.json"), "utf8"));
 const NETWORK = DEPLOYMENT.network === "mainnet" ? Networks.PUBLIC : Networks.TESTNET;
 const RPC_URL = process.env.RPC_URL || "https://soroban-testnet.stellar.org";
 const EXPLORER = DEPLOYMENT.network === "mainnet" ? "https://stellar.expert/explorer/public" : "https://stellar.expert/explorer/testnet";
@@ -32,7 +35,7 @@ const demoPayer = process.env.CUBBY_DEMO_PAYER_SECRET ? Keypair.fromSecret(proce
 const PUBLIC_URL = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
 
 const net = chain({ rpcUrl: RPC_URL, passphrase: NETWORK });
-const store = openStore(process.env.DATA_DIR || path.join(here, "..", "data"));
+const store = openStore(process.env.DATA_DIR || path.join(here, "..", DEPLOYMENT.network === "mainnet" ? "data-mainnet" : "data"));
 const books = store.books;
 const sseClients = new Set();
 let latestLedger = null;

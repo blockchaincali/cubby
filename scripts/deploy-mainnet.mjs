@@ -1,0 +1,163 @@
+// Deploy a Cubby vault to Stellar MAINNET, with real USDC and XLM.
+//
+// It never asks for your personal wallet's secret. Instead:
+//   1. First run: generates an admin and an approver key, saves them to scripts/.env.mainnet,
+//      and prints the admin address. Send about 25 XLM to it from your own wallet.
+//   2. Second run: creates the approver account, uploads the CI-built WASM (hash checked),
+//      creates the vault, sets small outflow limits for USDC and XLM, and writes
+//      deployments/mainnet.json plus apps/server/.env.mainnet.
+//
+// Run:  cd scripts && npm run deploy:mainnet        (run it again after funding)
+// RPC:  MAINNET_RPC_URL, default https://soroban-rpc.mainnet.stellar.gateway.fm
+//
+// Real money. The vault is unaudited: keep only small amounts in it.
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
+import {
+  Address, Asset, Contract, Keypair, Networks, Operation, BASE_FEE, TransactionBuilder,
+  nativeToScVal, scValToNative,
+} from "@stellar/stellar-sdk";
+import { chain } from "./lib.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const ENV_FILE = path.join(here, ".env.mainnet");
+const OUT_FILE = path.join(here, "..", "deployments", "mainnet.json");
+const SERVER_ENV = path.join(here, "..", "apps", "server", ".env.mainnet");
+const RELEASE = "https://github.com/blockchaincali/cubby/releases/download/vault-latest";
+const RPC_URL = process.env.MAINNET_RPC_URL || "https://soroban-rpc.mainnet.stellar.gateway.fm";
+const NETWORK = Networks.PUBLIC;
+const { server, send, classic, invoke, read } = chain({ rpcUrl: RPC_URL, passphrase: NETWORK });
+const tx = (h) => `https://stellar.expert/explorer/public/tx/${h}`;
+const UNIT = 10_000_000n;
+const NEEDED_XLM = 20; // what the admin must hold before the second run
+
+// Circle's USDC on Stellar mainnet.
+const USDC = new Asset("USDC", "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN");
+
+function loadEnv() {
+  const env = {};
+  if (fs.existsSync(ENV_FILE)) for (const line of fs.readFileSync(ENV_FILE, "utf8").split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (m) env[m[1]] = m[2];
+  }
+  return env;
+}
+const saveEnv = (env) => fs.writeFileSync(ENV_FILE, `# Cubby MAINNET keys. Real money. Never commit or share this file.\n${Object.entries(env).map(([k, v]) => `${k}=${v}`).join("\n")}\n`);
+
+async function xlmBalance(pub) {
+  const r = await fetch(`https://horizon.stellar.org/accounts/${pub}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`Horizon returned ${r.status} for ${pub}`);
+  const a = await r.json();
+  return Number(a.balances.find((b) => b.asset_type === "native")?.balance ?? 0);
+}
+
+async function soroban(kp, op) {
+  let t = new TransactionBuilder(await server.getAccount(kp.publicKey()), { fee: String(Number(BASE_FEE) * 10), networkPassphrase: NETWORK })
+    .addOperation(op).setTimeout(180).build();
+  t = await server.prepareTransaction(t);
+  t.sign(kp);
+  return send(t);
+}
+
+async function getWasm() {
+  console.log("Downloading the vault WASM built by GitHub Actions…");
+  const [w, s] = await Promise.all([fetch(`${RELEASE}/cubby_vault.wasm`), fetch(`${RELEASE}/cubby_vault.wasm.sha256`)]);
+  if (!w.ok || !s.ok) throw new Error("Could not download the WASM and its hash from the vault-latest release");
+  const wasm = Buffer.from(await w.arrayBuffer());
+  const expected = (await s.text()).trim().split(/\s+/)[0];
+  const actual = crypto.createHash("sha256").update(wasm).digest("hex");
+  if (expected !== actual) throw new Error(`WASM hash mismatch: expected ${expected}, got ${actual}`);
+  console.log(`  ✔ WASM hash verified (${actual.slice(0, 16)}…)`);
+  return wasm;
+}
+
+async function main() {
+  const env = loadEnv();
+  env.VAULT_ADMIN_SECRET ||= Keypair.random().secret();
+  env.VAULT_APPROVER_SECRET ||= Keypair.random().secret();
+  saveEnv(env);
+  const admin = Keypair.fromSecret(env.VAULT_ADMIN_SECRET);
+  const approver = Keypair.fromSecret(env.VAULT_APPROVER_SECRET);
+
+  const deployment = fs.existsSync(OUT_FILE) ? JSON.parse(fs.readFileSync(OUT_FILE, "utf8")) : null;
+  if (deployment?.vault && deployment.admin === admin.publicKey()) {
+    console.log(`Already deployed: ${deployment.vault}. Delete deployments/mainnet.json to deploy again.`);
+    return;
+  }
+
+  // Step 1: wait for funding.
+  const bal = await xlmBalance(admin.publicKey());
+  if (bal === null || bal < NEEDED_XLM) {
+    console.log(`\nSend about 25 XLM (at least ${NEEDED_XLM}) to the vault admin, from your own wallet:\n\n    ${admin.publicKey()}\n`);
+    console.log(bal === null ? "The account doesn't exist yet; your payment creates it." : `It holds ${bal} XLM so far.`);
+    console.log("Then run `npm run deploy:mainnet` again.\n");
+    return;
+  }
+  const latest = await server.getLatestLedger();
+  if (latest.protocolVersion < 30) throw new Error(`Mainnet RPC reports protocol ${latest.protocolVersion}; Cubby needs 30+`);
+  console.log(`  ✔ admin    ${admin.publicKey()} (${bal} XLM)`);
+
+  // Step 2: approver account (it only signs, so the minimum reserve plus a little is enough).
+  if ((await xlmBalance(approver.publicKey())) === null) {
+    const r = await classic(admin, [Operation.createAccount({ destination: approver.publicKey(), startingBalance: "2" })]);
+    console.log(`  ✔ approver ${approver.publicKey()}\n    ${tx(r.hash)}`);
+  } else console.log(`  ✔ approver ${approver.publicKey()}`);
+
+  // Step 3: upload and create the vault.
+  const wasm = await getWasm();
+  const wasmHash = crypto.createHash("sha256").update(wasm).digest();
+  let uploadHash = null;
+  try {
+    uploadHash = (await soroban(admin, Operation.uploadContractWasm({ wasm }))).hash;
+    console.log(`  ✔ WASM uploaded\n    ${tx(uploadHash)}`);
+  } catch (e) {
+    if (!/exist/i.test(String(e.message))) throw e;
+    console.log("  ✔ WASM already on mainnet");
+  }
+  const create = await soroban(admin, Operation.createCustomContract({
+    address: new Address(admin.publicKey()), wasmHash,
+    constructorArgs: [nativeToScVal(admin.publicKey(), { type: "address" }), nativeToScVal(approver.publicKey(), { type: "address" })],
+  }));
+  const vault = scValToNative(create.result.returnValue);
+  console.log(`  ✔ vault created ${vault}\n    ${tx(create.hash)}`);
+  const onChainAdmin = scValToNative(await read({ source: admin.publicKey(), contractId: vault, method: "admin" }));
+  if (onChainAdmin !== admin.publicKey()) throw new Error(`admin() returned ${onChainAdmin}`);
+  console.log(`  ✔ vault.admin() = ${onChainAdmin}`);
+
+  // Step 4: small limits, because this is real money in an unaudited contract.
+  const usdcContract = USDC.contractId(NETWORK);
+  const xlmContract = Asset.native().contractId(NETWORK);
+  const policies = [["USDC", usdcContract, 5n, 50n], ["XLM", xlmContract, 20n, 100n]];
+  for (const [sym, contractId, threshold, daily] of policies) {
+    const r = await invoke({
+      source: admin, signers: [approver], contractId: vault, method: "set_policy",
+      args: [nativeToScVal(contractId, { type: "address" }), nativeToScVal(threshold * UNIT, { type: "i128" }), nativeToScVal(daily * UNIT, { type: "i128" })],
+    });
+    console.log(`  ✔ ${sym} policy: approver above ${threshold}, ${daily} a day\n    ${tx(r.hash)}`);
+  }
+
+  const out = {
+    network: "mainnet", vault, admin: admin.publicKey(), approver: approver.publicKey(),
+    wasmHash: wasmHash.toString("hex"), uploadTx: uploadHash, createTx: create.hash, deployedAt: new Date().toISOString(),
+    tokens: [
+      { symbol: "USDC", name: "USD Coin", contract: usdcContract, decimals: 7 },
+      { symbol: "XLM", name: "Stellar Lumens", contract: xlmContract, decimals: 7 },
+    ],
+  };
+  fs.writeFileSync(OUT_FILE, JSON.stringify(out, null, 2) + "\n");
+  fs.writeFileSync(SERVER_ENV, [
+    "# Cubby server, MAINNET. Real money. Never commit this file.",
+    "CUBBY_DEPLOYMENT=deployments/mainnet.json",
+    `RPC_URL=${RPC_URL}`,
+    `CUBBY_ADMIN_SECRET=${env.VAULT_ADMIN_SECRET}`,
+    `CUBBY_APPROVER_SECRET=${env.VAULT_APPROVER_SECRET}`,
+    "",
+  ].join("\n"));
+  console.log(`\nVault live on MAINNET: https://stellar.expert/explorer/public/contract/${vault}`);
+  console.log("Saved deployments/mainnet.json (commit it) and apps/server/.env.mainnet (never commit it).");
+}
+
+main().catch((e) => { console.error("\nMainnet deploy failed:", e.message || e); process.exit(1); });

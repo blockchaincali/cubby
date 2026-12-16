@@ -5,7 +5,10 @@
   "scripts": {
     "postinstall": "npm --prefix apps/server install --no-audit --no-fund",
     "start": "npm --prefix apps/server start",
-    "test": "npm --prefix packages/sdk test && cd contracts && cargo test"
+    "test": "npm --prefix packages/sdk test && cd contracts && cargo test",
+    "start:mainnet": "npm --prefix apps/server run start:mainnet"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

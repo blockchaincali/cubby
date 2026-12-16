@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "deploy:vault": "node deploy-vault.mjs",
-    "setup:demo": "node setup-demo.mjs"
+    "setup:demo": "node setup-demo.mjs",
+    "deploy:mainnet": "node deploy-mainnet.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"

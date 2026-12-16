@@ -5,7 +5,8 @@
   "description": "Cubby API, watcher, webhooks, merchant dashboard and hosted pay page.",
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "start:mainnet": "node src/index.js --mainnet"
   },
   "engines": {
     "node": ">=20"
