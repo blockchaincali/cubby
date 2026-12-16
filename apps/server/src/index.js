@@ -148,7 +148,7 @@ app.use(express.json());
 
 app.get("/api/config", (_req, res) => send(res, {
   network: DEPLOYMENT.network, vault: VAULT, explorer: EXPLORER, tokens: TOKENS,
-  readOnly: !admin, admin: ADMIN_ADDRESS, approver: approver?.publicKey() ?? DEPLOYMENT.approver,
+  readOnly: !admin, faucet: DEPLOYMENT.network !== "mainnet" ? { xlm: true, tokens: demoPayer ? TOKENS.filter((t) => t.issuer).map((t) => t.symbol) : [] } : null, admin: ADMIN_ADDRESS, approver: approver?.publicKey() ?? DEPLOYMENT.approver,
   demoPayer: demoPayer?.publicKey() ?? null, vaultUrl: `${EXPLORER}/contract/${VAULT}`,
 }));
 
@@ -262,6 +262,19 @@ app.post("/api/pay/build", wrap(async (req, res) => {
  * demo payer send them some, so judges can pay from their own wallet. The demo payer signs here;
  * the wallet adds its own signature.
  */
+/** Testnet only: fund a new wallet with test XLM through Friendbot. */
+app.post("/api/faucet/xlm", wrap(async (req, res) => {
+  if (DEPLOYMENT.network === "mainnet") throw httpError(400, "No faucet on mainnet");
+  const address = String(req.body?.address || "").trim();
+  if (!StrKey.isValidEd25519PublicKey(address)) throw httpError(400, "That doesn't look like a Stellar address (it should start with G)");
+  const funded = await net.server.getAccount(address).then(() => true, () => false);
+  if (funded) return send(res, { already: true });
+  const r = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw httpError(502, `Friendbot said no: ${body.detail || r.statusText}`);
+  send(res, { hash: body.hash || body.id, explorer: body.hash ? txUrl(body.hash) : null });
+}));
+
 app.post("/api/faucet/build", wrap(async (req, res) => {
   if (DEPLOYMENT.network === "mainnet") throw httpError(400, "No faucet on mainnet");
   if (!demoPayer) throw httpError(400, "No demo payer configured");

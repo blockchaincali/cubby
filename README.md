@@ -4,7 +4,7 @@
 
 Built during Stellar Hacks: Full Orbit (14 to 29 December 2026). Runs on Stellar **testnet**.
 
-- **Live app:** _add the Railway URL here_
+- **Live app:** https://cubby.up.railway.app (product page) · [dashboard](https://cubby.up.railway.app/app) · [testnet faucet](https://cubby.up.railway.app/faucet)
 - **Vault contract (testnet):** [`CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ)
 
 ## What it does
@@ -32,9 +32,11 @@ git clone https://github.com/blockchaincali/cubby && cd cubby
 npm install && npm start
 ```
 
+Or skip the install and use the live app at https://cubby.up.railway.app.
+
 Open http://localhost:3000. That's the product page (with an interactive before-and-after demo), and the merchant dashboard is at http://localhost:3000/app.
 
-Without any keys, the server runs **read-only** against the deployed testnet vault. It watches the chain and reconciles payments live, and you can add customers, create invoices and pay them from your own testnet wallet (Freighter or a compatible wallet, set to Testnet). XLM invoices work with any funded testnet account. Refunds, sweeps and the TUSD test-token faucet are switched off until you add keys.
+Without any keys, the server runs **read-only** against the deployed testnet vault. It watches the chain and reconciles payments live, and you can add customers, create invoices and pay them from your own testnet wallet (Freighter or a compatible wallet, set to Testnet). The `/faucet` page funds a new wallet with test XLM through Friendbot. XLM invoices work with any funded testnet account. Refunds, sweeps and the TUSD test-token faucet are switched off until you add keys.
 
 ### Run with your own vault (full mode)
 
@@ -73,7 +75,8 @@ GitHub Actions runs both on every push, builds the contract with `stellar contra
 | Vault deployment | [`796a967e…1592`](https://stellar.expert/explorer/testnet/tx/796a967e8ab08a21f4dd9dd02ee78f361d9e0b773d15af29c2277e22503a1592) |
 | TUSD test token (SAC) | [`CDLIHHXL…ZBXK`](https://stellar.expert/explorer/testnet/contract/CDLIHHXLB7ND5L6LBDXFNGL7KXEJRFRGS7EUUCSHPEBNQU3PLX4DZBXK) |
 | TUSD token deployment | [`09aa3cee…8e89`](https://stellar.expert/explorer/testnet/tx/09aa3cee2eeddc6cb9f0d59e3b1939cacb58b2298054d04ab7f314191a4a8e89) |
-| Customer payments into W-addresses | listed with explorer links on the vault page above, under “Live proof” on the product page, and in the dashboard's activity feed |
+| A customer paying an invoice into their own W-address, from a wallet | [`1fce6a92…1f72`](https://stellar.expert/explorer/testnet/tx/1fce6a927b22a9716774aeb7de8420b5a63370e4da14e7328509bcd9d5ac1f72) |
+| Every other payment | listed with explorer links on the vault page above, under “Live proof” on the product page, and in the dashboard's activity feed |
 
 ## Repository layout
 

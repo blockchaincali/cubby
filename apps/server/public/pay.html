@@ -95,6 +95,7 @@
           <div class="fund" id="fund" hidden><div id="fundText"></div><button class="primary" id="fundBtn">Get test funds and pay</button></div>
         </div>
         <div class="err" id="err"></div>
+        <div class="why" id="faucetLink" style="text-align:center;margin-top:12px">New to testnet? <a href="/faucet" target="_blank" rel="noopener">Get free test XLM and TUSD</a></div>
       </div>
 
       <div class="done" id="done">
@@ -242,6 +243,7 @@ $("fundBtn").onclick = async () => {
 };
 
 cfg = await (await fetch("/api/config")).json();
+if (!cfg.faucet) $("faucetLink").hidden = true;
 $("net").querySelector("span").textContent = `Stellar ${cfg.network}`;
 await load();
 setInterval(() => { if (inv && inv.status !== "paid") load(); }, 4000);

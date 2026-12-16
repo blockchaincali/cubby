@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get test funds · Cubby</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared.css">
+<style>
+  body{min-height:100vh;background:radial-gradient(90% 60% at 50% -10%,#DDEFE6 0%,var(--bg) 60%)}
+  .wrap{max-width:560px;margin:0 auto;padding:28px 16px 60px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+  .top a.back{font-size:13.5px;color:var(--mute);text-decoration:none}
+  .top a.back:hover{color:var(--ink)}
+  .head{background:radial-gradient(120% 140% at 90% 0%,#17392D 0%,var(--night) 60%);color:#E9F1ED;border-radius:22px 22px 0 0;padding:24px 26px}
+  .head h1{font-size:26px;color:#fff;margin:8px 0 6px}
+  .head p{margin:0;color:#BFD6CC;font-size:14.5px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8FB9A6;font-weight:600}
+  .eyebrow i{width:6px;height:6px;border-radius:50%;background:#3DDC97;box-shadow:0 0 10px #3DDC97}
+  .sheet{border-radius:22px;overflow:hidden}
+  .body{padding:8px 26px 24px}
+  .st{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:18px 0;border-bottom:1px solid #F0EEE8}
+  .st:last-child{border:none}
+  .num{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-family:var(--display);background:var(--sunk);color:var(--mute);transition:all .3s}
+  .st.done .num{background:var(--brand2);color:#fff}
+  .st.done .num::after{content:"✓"}.st.done .num span{display:none}
+  .st h3{font-size:16px;margin:5px 0 4px}
+  .st p{margin:0 0 10px;color:var(--mute);font-size:13.5px}
+  .st.off{opacity:.5}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row input{flex:1;min-width:200px;font-family:var(--mono);font-size:12.5px}
+  .who{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;padding:9px 12px;border-radius:11px;background:var(--brand-soft);color:var(--brand)}
+  .who i{width:8px;height:8px;border-radius:50%;background:var(--brand2)}
+  .res{font-size:13px;margin-top:8px;min-height:1em}
+  .res.ok{color:var(--brand)}.res.bad{color:var(--out)}
+  .res a{font-family:var(--mono);font-size:12px}
+  .next{display:none;margin-top:6px;padding:16px;border-radius:14px;background:var(--brand-soft);border:1px solid #BFE0D1;font-size:14px}
+  .next.show{display:block;animation:pop .35s var(--ease)}
+  .next .row{margin-top:10px}
+  .btnlink{display:inline-flex;align-items:center;text-decoration:none;font-weight:600;padding:9px 15px;border-radius:11px;min-height:40px}
+  [hidden]{display:none!important}
+  .note{margin-top:16px;font-size:12.5px;color:var(--dim);text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="9" fill="#0F6E54"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
+    <a class="back" href="/app">Dashboard →</a>
+  </div>
+
+  <div class="card sheet">
+    <div class="head">
+      <span class="eyebrow"><i></i><span id="net">Stellar testnet</span></span>
+      <h1>Get test funds</h1>
+      <p>Everything you need to pay a Cubby invoice from your own wallet. Testnet money only, so it's free and worth nothing.</p>
+    </div>
+    <div class="body">
+      <div class="st" id="s1">
+        <div class="num"><span>1</span></div>
+        <div>
+          <h3>Pick your wallet</h3>
+          <p>Connect Freighter or a compatible wallet (set it to Testnet), or paste an address.</p>
+          <div class="row" id="pick">
+            <button class="primary" id="connect">Connect wallet</button>
+            <input id="addr" placeholder="or paste a G… address" aria-label="Stellar address">
+            <button id="useAddr">Use it</button>
+          </div>
+          <div class="who" id="who" hidden><i></i><span id="whoTxt"></span></div>
+          <div class="res" id="r1"></div>
+        </div>
+      </div>
+      <div class="st off" id="s2">
+        <div class="num"><span>2</span></div>
+        <div>
+          <h3>Get 10,000 test XLM</h3>
+          <p>Creates and funds the account through Stellar's Friendbot. Needed for fees, and enough to pay XLM invoices.</p>
+          <button id="xlm" disabled>Get test XLM</button>
+          <div class="res" id="r2"></div>
+        </div>
+      </div>
+      <div class="st off" id="s3">
+        <div class="num"><span>3</span></div>
+        <div>
+          <h3>Get 1,000 <span class="tsym">TUSD</span></h3>
+          <p>One transaction lets your wallet hold <span class="tsym">TUSD</span> and sends you 1,000 of it. Your wallet asks you to sign.</p>
+          <button id="tusd" disabled>Get <span class="tsym">TUSD</span></button>
+          <div class="res" id="r3"></div>
+        </div>
+      </div>
+      <div class="next" id="next">
+        <b>You're set.</b> Now create an invoice in the dashboard and pay it from this wallet, or pay one that's already open.
+        <div class="row"><a class="btnlink primary" href="/app">Open the dashboard</a></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Your wallet never shares keys with Cubby. It only signs the one transaction you approve.</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-5);
+const toast = (m) => { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3500); };
+const post = async (path, body) => { const r = await (await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json(); if (r.error) throw new Error(r.error); return r; };
+const res = (id, html, ok = true) => { $(id).className = "res " + (ok ? "ok" : "bad"); $(id).innerHTML = html; };
+let cfg, address = null, wallet = null, token = null;
+
+cfg = await (await fetch("/api/config")).json();
+$("net").textContent = `Stellar ${cfg.network}`;
+token = cfg.faucet?.tokens?.[0] || null;
+document.querySelectorAll(".tsym").forEach((s) => (s.textContent = token || "TUSD"));
+if (!cfg.faucet) { document.querySelector(".head p").textContent = "There's no faucet on mainnet."; $("pick").hidden = true; }
+if (cfg.faucet && !token) { $("s3").querySelector("p").textContent = "The test-token faucet is off on this server (it needs CUBBY_DEMO_PAYER_SECRET). You can still pay XLM invoices."; }
+
+function choose(a, viaWallet) {
+  address = a;
+  $("pick").hidden = true; $("who").hidden = false;
+  $("whoTxt").textContent = `${short(a)}${viaWallet ? " · connected" : ""}`;
+  $("s1").classList.add("done");
+  $("s2").classList.remove("off"); $("xlm").disabled = false; $("xlm").classList.add("primary");
+  if (token) { $("s3").classList.remove("off"); $("tusd").disabled = false; }
+  res("r1", "");
+}
+$("connect").onclick = async () => {
+  try {
+    const f = await import("https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6/+esm");
+    const api = f.default || f;
+    const c = await api.isConnected();
+    if (!c || c.isConnected === false) throw new Error("No Stellar wallet found. Install Freighter, or paste an address instead.");
+    const a = await api.requestAccess();
+    if (a.error) throw new Error(a.error.message || a.error);
+    wallet = api; choose(a.address, true);
+  } catch (e) { res("r1", e.message, false); }
+};
+$("useAddr").onclick = () => {
+  const a = $("addr").value.trim();
+  if (!/^G[A-Z2-7]{55}$/.test(a)) return res("r1", "That doesn't look like a Stellar address. It should start with G and be 56 characters.", false);
+  choose(a, false);
+};
+$("addr").addEventListener("keydown", (e) => { if (e.key === "Enter") $("useAddr").click(); });
+
+$("xlm").onclick = async () => {
+  $("xlm").disabled = true; $("xlm").textContent = "Asking Friendbot…";
+  try {
+    const r = await post("/api/faucet/xlm", { address });
+    res("r2", r.already ? "This account is already funded. Nothing to do." : `10,000 test XLM sent${r.explorer ? ` · <a href="${r.explorer}" target="_blank" rel="noopener">tx ↗</a>` : ""}`);
+    $("s2").classList.add("done"); $("xlm").textContent = "Done"; $("xlm").classList.remove("primary");
+    if (token) $("tusd").classList.add("primary"); else $("next").classList.add("show");
+  } catch (e) { res("r2", e.message, false); $("xlm").disabled = false; $("xlm").textContent = "Try again"; }
+};
+
+$("tusd").onclick = async () => {
+  if (!wallet) return res("r3", "This step needs your wallet's signature. Connect a wallet in step 1.", false);
+  $("tusd").disabled = true; $("tusd").textContent = "Confirm in your wallet…";
+  try {
+    const f = await post("/api/faucet/build", { from: address, token });
+    const s = await wallet.signTransaction(f.xdr, { networkPassphrase: f.networkPassphrase, address });
+    if (s.error) throw new Error(s.error.message || s.error);
+    $("tusd").textContent = "Sending…";
+    const r = await post("/api/pay/submit", { xdr: s.signedTxXdr });
+    res("r3", `1,000 ${token} added · <a href="${r.explorer}" target="_blank" rel="noopener">tx ↗</a>`);
+    $("s3").classList.add("done"); $("tusd").textContent = "Done"; $("tusd").classList.remove("primary");
+    $("next").classList.add("show"); toast(`1,000 ${token} is in your wallet`);
+  } catch (e) {
+    const m = /not funded/.test(e.message) ? "Do step 2 first: the account needs test XLM." : e.message;
+    res("r3", m, false); $("tusd").disabled = false; $("tusd").textContent = `Get ${token}`;
+  }
+};
+</script>
+</body>
+</html>
