@@ -1,76 +1,107 @@
 # Cubby
 
-**One vault. A cubby for every customer.**
+**Virtual accounts for stablecoins on Stellar.** Every customer gets their own deposit address. Every payment lands in one vault, already labelled with who paid. No memos, no spreadsheets.
 
-Cubby gives businesses virtual accounts for stablecoins on Stellar. Every customer, invoice or AI agent gets its own deposit address on a single vault contract, and every payment reconciles itself: per-customer balances, statements, refunds and webhooks.
+Built during Stellar Hacks: Full Orbit (14 to 29 December 2026). Runs on Stellar **testnet**.
 
-Built for Stellar Hacks: Full Orbit (December 2026).
+- **Live app:** _add the Railway URL here_
+- **Vault contract (testnet):** [`CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ)
 
-## The problem
+## What it does
 
-A business that holds money for many customers on Stellar smart accounts has two bad options today:
+Today a business that takes stablecoins on Stellar shares one deposit address with every customer and asks each of them to type a memo. When a memo is forgotten, mistyped or stripped by an exchange, the payment arrives with no name on it and someone has to chase it by hand.
 
-- **One shared contract address.** Every payment lands in the same pile, and someone matches them to customers by hand.
-- **One contract per customer.** Clean books, but a deployment and storage cost for every single customer.
+Banks solved this long ago with virtual accounts: a unique account number per customer, all landing in one pool. Cubby does the same on Stellar using a primitive that arrived in Protocol 30: **muxed contract addresses (CAP-84)**. A `W…` address is a contract address plus a 64-bit id. Tokens sent to it land in the one contract, and the transfer event carries the id as `to_muxed_id`.
 
-## The idea
+Cubby turns that id into a customer:
 
-Protocol 30 (Bell) added muxed contract addresses (CAP-84): a `W...` address is a contract address plus a 64-bit id. Tokens sent to a W-address land in the one contract, and the transfer event carries the id as `to_muxed_id`.
+1. **One vault contract** (Soroban) holds every customer's money. Refunds, payouts and sweeps leave through it, and it enforces an approval policy on-chain: a second signer above a threshold, plus a daily outflow cap.
+2. **A cubby per customer:** `cubbyAddress(vault, customerId)` gives each customer, invoice payer or API key their own W-address.
+3. **Books that update themselves:** a watcher reads transfer events, credits the right customer, pays their oldest invoice (partial payments and overpayments included), keeps credit, and sends signed webhooks.
 
-Cubby is the product layer on top of that primitive:
+## Who it's for
 
-- **Vault:** one smart account holds USDC, EURC or USDT0 for all customers.
-- **Cubbies:** a W-address per customer, invoice or API key, with QR codes and pay links.
-- **Reconciliation:** exact, partial and overpayments matched automatically into per-customer statements.
-- **Refunds:** back to the original payer in one click.
-- **Developers:** an npm SDK and webhooks, so any marketplace, payroll tool or API business can add virtual accounts.
-- **Agents:** x402 sellers give each customer's API key its own cubby, so every machine payment is attributed.
+Businesses that get paid by many people in stablecoins: B2B and SaaS invoicing, marketplaces collecting for many sellers, exchanges and wallets that want a deposit address per user without creating and funding thousands of accounts, and API or AI-agent businesses that bill per key.
 
-## Status
+## How to run
 
-Work in progress.
+You need Node.js 20 or newer. No Rust, Stellar CLI or secrets are needed to run the demo.
 
-- `spike/`: end-to-end check of W-addresses on testnet. **Passed**: two payments to two W-addresses on one contract, each transfer event carried the right `to_muxed_id`, and both landed in the one contract balance.
-- `contracts/vault`: the Cubby vault contract (Soroban, SDK 30). Refunds, payouts and sweeps with a per-token approval threshold and daily outflow limit; every outflow emits an event tagged with the customer id. 9 tests passing (`cd contracts && cargo test`). GitHub Actions runs the tests, builds the WASM with `stellar contract build` and publishes it to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest).
+```bash
+git clone https://github.com/blockchaincali/cubby && cd cubby
+npm install && npm start
+```
 
-- `packages/sdk`: the `cubby-sdk` TypeScript package. W-addresses for customers, an event decoder, the `Books` reconciliation engine (exact, partial and overpayments, credit carried to the next invoice, refunds, payouts, sweeps, unattributed deposits, idempotent replay) and a `Watcher` that polls Stellar RPC. 19 tests passing, checked against W-addresses produced on testnet.
-- **Testnet vault:** [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ) (see `deployments/testnet.json`).
+Open http://localhost:3000. That's the product page (with an interactive before-and-after demo), and the merchant dashboard is at http://localhost:3000/app.
 
-- `apps/server`: the Cubby app. REST API (customers, invoices, refunds, payouts, sweeps), the live Watcher on the vault, signed webhooks, a merchant dashboard and a hosted pay page (Freighter, or a demo payer for people without a wallet).
+Without any keys, the server runs **read-only** against the deployed testnet vault. It watches the chain and reconciles payments live, and you can add customers, create invoices and pay them from your own testnet wallet (Freighter or a compatible wallet, set to Testnet). XLM invoices work with any funded testnet account. Refunds, sweeps and the TUSD test-token faucet are switched off until you add keys.
 
-### Run the app locally
+### Run with your own vault (full mode)
 
 ```bash
 cd scripts && npm install
-npm run deploy:vault      # once: deploys the vault
-npm run setup:demo        # once: TUSD test dollar, demo payer, vault policy, server keys
-cd ../apps/server && npm install
-npm start                 # http://localhost:3000
+npm run deploy:vault     # deploys your own vault; writes keys to scripts/.env and the address to deployments/testnet.json
+npm run setup:demo       # issues a TUSD test token, funds a demo payer, sets the vault policy, writes apps/server/.env
+cd .. && npm start
 ```
 
-### Deploy the vault to testnet
+### Environment variables (`apps/server/.env`, written by `setup:demo`)
 
-No Rust or Stellar CLI needed, only Node.js:
+| Variable | Needed for | Notes |
+| --- | --- | --- |
+| `CUBBY_ADMIN_SECRET` | refunds, payouts, sweeps | testnet key of the vault admin; without it the server is read-only |
+| `CUBBY_APPROVER_SECRET` | outflows above the policy threshold | the vault's second signer |
+| `CUBBY_DEMO_PAYER_SECRET` | the testnet faucet on the pay page | sends test tokens to a visitor's wallet |
+| `RPC_URL` | optional | defaults to `https://soroban-testnet.stellar.org` |
+| `PORT`, `DATA_DIR`, `PUBLIC_URL` | optional | server port, where state is stored, public base URL |
+
+### Tests
 
 ```bash
-cd scripts
-npm install
-npm run deploy:vault
+cd packages/sdk && npm install && npm test      # 19 SDK tests
+cd contracts && cargo test                      # 9 vault contract tests (needs Rust)
 ```
 
-It creates and funds testnet admin and approver keys (saved to `scripts/.env`), downloads the CI-built WASM, checks its hash, deploys the vault and writes the address to `deployments/testnet.json`.
+GitHub Actions runs both on every push, builds the contract with `stellar contract build`, and publishes the WASM and its SHA-256 to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest). `deploy:vault` checks that hash before deploying.
 
-### Run the spike
+## Verify it on Stellar (testnet)
 
-```bash
-cd spike
-npm install
-npm run spike
-```
+| What | ID |
+| --- | --- |
+| Vault contract | [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ) |
+| Vault WASM upload | [`20878968…b2d9`](https://stellar.expert/explorer/testnet/tx/20878968305b9d1d189f3ae082b3ba5b66e00df97c7c007937ac26368fe8b2d9) |
+| Vault deployment | [`796a967e…1592`](https://stellar.expert/explorer/testnet/tx/796a967e8ab08a21f4dd9dd02ee78f361d9e0b773d15af29c2277e22503a1592) |
+| TUSD test token (SAC) | [`CDLIHHXL…ZBXK`](https://stellar.expert/explorer/testnet/contract/CDLIHHXLB7ND5L6LBDXFNGL7KXEJRFRGS7EUUCSHPEBNQU3PLX4DZBXK) |
+| TUSD token deployment | [`09aa3cee…8e89`](https://stellar.expert/explorer/testnet/tx/09aa3cee2eeddc6cb9f0d59e3b1939cacb58b2298054d04ab7f314191a4a8e89) |
+| Customer payments into W-addresses | listed with explorer links on the vault page above, under “Live proof” on the product page, and in the dashboard's activity feed |
 
-It funds two throwaway testnet accounts, deploys a stand-in vault contract, pays two different W-addresses on it, and checks that each transfer event carries the right `to_muxed_id` and that both payments land in the one contract balance.
+## Repository layout
 
-## Findings so far
+| Path | What |
+| --- | --- |
+| `contracts/vault` | The vault contract (Rust, soroban-sdk 30): refunds, payouts and sweeps with an approval threshold and a daily limit, each emitting an event tagged with the customer id |
+| `packages/sdk` | `cubby-sdk` (TypeScript): W-address helpers, event decoder, `Books` reconciliation engine, `Watcher` for Stellar RPC |
+| `apps/server` | Express server: REST API, live watcher, event stream, HMAC-signed webhooks, product page, dashboard (`/app`) and hosted checkout (`/pay/:invoice`) |
+| `scripts` | `deploy:vault` and `setup:demo`, Node only |
+| `spike` | The first end-to-end check that W-addresses work on testnet |
 
-- `@stellar/stellar-sdk` 17.5 encodes, decodes and round-trips W-addresses (`Address.muxedContract`).
-- `@x402/stellar` does not yet accept W-addresses as `payTo`: its destination check allows G, C and M addresses only. The facilitator compares the transfer recipient with `payTo`, so supporting W is a one-line change to that check.
+## What's finished, and what isn't
+
+Finished and running on testnet:
+- Vault contract with on-chain approval policy and daily limit (9 tests).
+- Payments to per-customer W-addresses, attributed from the transfer event and reconciled against invoices: exact, partial and overpayments, with credit (19 SDK tests).
+- Dashboard with a live activity feed, invoices, statements, refunds with the two-signer flow, sweeps and webhooks.
+- Hosted checkout that builds the payment for Freighter-compatible wallets, with a testnet funding step.
+
+Honest limits:
+- **Testnet only.** There is no mainnet deployment yet.
+- **Wallet support for W-addresses is new.** Protocol 30 addresses only recently went live, so not every wallet or exchange can send to a `W…` address from its own send screen yet. Cubby's checkout builds the transaction itself, so Freighter-compatible wallets work today.
+- **x402 is not integrated yet.** `@x402/stellar` rejects W-addresses as `payTo`: its destination check allows G, C and M addresses only. The facilitator already compares the recipient with `payTo`, so support needs a one-line change upstream. Per-API-key billing is shown as a use case, not as a finished feature.
+- **The "Try it" section on the product page is an in-page simulation** that explains the idea. The live behaviour is in the dashboard and on-chain.
+- **State is a JSON file** (`DATA_DIR/state.json`). That's fine for a demo; a real deployment would use a database.
+- The `TUSD` token is a test dollar issued for the demo, not real USDC.
+
+## Findings
+
+- `@stellar/stellar-sdk` 17.5 encodes, decodes and round-trips W-addresses (`Address.muxedContract`), and exposes XDR fields as properties rather than methods.
+- A token transfer to a W-address emits `[transfer, from, to(C), asset]` with data `{amount, to_muxed_id}`, so attribution needs no off-chain mapping beyond the id.

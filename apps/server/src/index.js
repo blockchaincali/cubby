@@ -23,7 +23,10 @@ const RPC_URL = process.env.RPC_URL || "https://soroban-testnet.stellar.org";
 const EXPLORER = DEPLOYMENT.network === "mainnet" ? "https://stellar.expert/explorer/public" : "https://stellar.expert/explorer/testnet";
 const VAULT = DEPLOYMENT.vault;
 const TOKENS = DEPLOYMENT.tokens || [{ symbol: "XLM", name: "Stellar Lumens", contract: Asset.native().contractId(NETWORK), decimals: 7 }];
-const admin = Keypair.fromSecret(must("CUBBY_ADMIN_SECRET"));
+// Without the admin key the server runs read-only: it watches the vault and reconciles payments,
+// but refunds, payouts and sweeps are switched off. That is enough for anyone to clone and run it.
+const admin = process.env.CUBBY_ADMIN_SECRET ? Keypair.fromSecret(process.env.CUBBY_ADMIN_SECRET) : null;
+const ADMIN_ADDRESS = admin?.publicKey() ?? DEPLOYMENT.admin;
 const approver = process.env.CUBBY_APPROVER_SECRET ? Keypair.fromSecret(process.env.CUBBY_APPROVER_SECRET) : null;
 const demoPayer = process.env.CUBBY_DEMO_PAYER_SECRET ? Keypair.fromSecret(process.env.CUBBY_DEMO_PAYER_SECRET) : null;
 const PUBLIC_URL = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
@@ -35,10 +38,6 @@ const sseClients = new Set();
 let latestLedger = null;
 
 // ------------------------------------------------------------------ helpers
-function must(name) {
-  if (!process.env[name]) throw new Error(`Missing ${name}. Run scripts/setup-demo.mjs or set it in the environment.`);
-  return process.env[name];
-}
 function loadDotEnv(file) {
   if (!fs.existsSync(file)) return;
   for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
@@ -119,7 +118,7 @@ const watcher = new Watcher({
 // ------------------------------------------------------------------ chain actions
 async function vaultBalance(token) {
   try {
-    return scValToNative(await net.read({ source: admin.publicKey(), contractId: VAULT, method: "balance", args: [nativeToScVal(token, { type: "address" })] }));
+    return scValToNative(await net.read({ source: ADMIN_ADDRESS, contractId: VAULT, method: "balance", args: [nativeToScVal(token, { type: "address" })] }));
   } catch {
     return null;
   }
@@ -127,6 +126,7 @@ async function vaultBalance(token) {
 
 /** Refund, payout or sweep through the vault. Needs the approver above the policy threshold. */
 async function outflow({ method, token, customerId, to, amount, approve }) {
+  if (!admin) throw httpError(503, "This copy runs read-only. Set CUBBY_ADMIN_SECRET to send refunds, payouts or sweeps.");
   const args = [nativeToScVal(token, { type: "address" })];
   if (customerId !== undefined) args.push(nativeToScVal(BigInt(customerId), { type: "u64" }));
   args.push(nativeToScVal(to, { type: "address" }), nativeToScVal(amount, { type: "i128" }));
@@ -148,7 +148,7 @@ app.use(express.json());
 
 app.get("/api/config", (_req, res) => send(res, {
   network: DEPLOYMENT.network, vault: VAULT, explorer: EXPLORER, tokens: TOKENS,
-  admin: admin.publicKey(), approver: approver?.publicKey() ?? DEPLOYMENT.approver,
+  readOnly: !admin, admin: ADMIN_ADDRESS, approver: approver?.publicKey() ?? DEPLOYMENT.approver,
   demoPayer: demoPayer?.publicKey() ?? null, vaultUrl: `${EXPLORER}/contract/${VAULT}`,
 }));
 
@@ -306,7 +306,7 @@ app.post("/api/customers/:id/payout", wrap(async (req, res) => {
 
 app.post("/api/sweep", wrap(async (req, res) => {
   const t = tokenBy(req.body?.token || TOKENS[0].symbol);
-  const to = req.body?.to || admin.publicKey();
+  const to = req.body?.to || ADMIN_ADDRESS;
   send(res, await outflow({ method: "sweep", token: t.contract, to, amount: toUnits(req.body?.amount, t.decimals), approve: !!req.body?.approve }));
 }));
 
@@ -364,7 +364,7 @@ async function pulse() {
 app.get("/api/status", (_req, res) => send(res, { ledger: latestLedger, network: DEPLOYMENT.network }));
 
 app.listen(port, () => {
-  console.log(`Cubby on :${port} · vault ${VAULT} · ${DEPLOYMENT.network}`);
+  console.log(`Cubby on :${port} · vault ${VAULT} · ${DEPLOYMENT.network}${admin ? "" : " · read-only (no CUBBY_ADMIN_SECRET)"}`);
   watcher.start();
   pulse();
   setInterval(pulse, 5000);

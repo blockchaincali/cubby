@@ -357,6 +357,10 @@ async function boot() {
   cfg.tokens.forEach((t) => (tokens[t.contract] = t));
   $("eyebrow").textContent = `Stellar ${cfg.network} · one vault`;
   $("vaultLink").href = cfg.vaultUrl;
+  if (cfg.readOnly) {
+    for (const id of ["sweepBtn", "refBtn"]) { $(id).disabled = true; $(id).title = "Read-only: set CUBBY_ADMIN_SECRET to enable"; }
+    $("eyebrow").textContent += " · read-only";
+  }
   $("vaultTag").textContent = short(cfg.vault);
   const opts = cfg.tokens.map((t) => `<option value="${t.symbol}">${t.symbol}</option>`).join("");
   $("invTok").innerHTML = opts; $("refTok").innerHTML = opts;

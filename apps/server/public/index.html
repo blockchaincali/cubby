@@ -293,7 +293,7 @@
     </div>
     <div class="steps">
       <div class="card step reveal"><div class="k">01 · Soroban</div><h3>Deploy one vault</h3><p>A small contract holds every customer's money. Refunds and payouts leave through it, and it enforces your approval rules on-chain: a second signer above a threshold, and a daily cap.</p></div>
-      <div class="card step reveal"><div class="k">02 · CAP-84</div><h3>Give each customer a cubby</h3><p><code>cubbyAddress(vault, 42)</code> returns a W-address that's theirs forever. Any Stellar wallet or exchange can send to it. The funds land in the vault.</p></div>
+      <div class="card step reveal"><div class="k">02 · CAP-84</div><h3>Give each customer a cubby</h3><p><code>cubbyAddress(vault, 42)</code> returns a W-address that's theirs forever. Whatever is sent to it lands in the vault. The hosted checkout lets customers pay from Freighter today.</p></div>
       <div class="card step reveal"><div class="k">03 · SDK + webhooks</div><h3>Books update themselves</h3><p>Every transfer event carries the customer id. The SDK credits that customer, pays their oldest invoice, keeps overpayments as credit, and fires a signed webhook.</p></div>
     </div>
     <div class="card anatomy reveal">
@@ -316,10 +316,10 @@
     </div>
     <div class="map reveal">
       <div class="col">
-        <div class="tile">Wallets<small>Freighter, LOBSTR, xBull and others</small></div>
-        <div class="tile">Exchanges and anchors<small>withdraw straight to a customer's cubby</small></div>
+        <div class="tile">Wallets<small>Freighter-compatible wallets, through the hosted checkout</small></div>
+        <div class="tile">Exchanges and anchors<small>send straight to a cubby once they support Protocol 30 addresses</small></div>
         <div class="tile">Payroll and payouts<small>USDC, EURC or any Stellar asset</small></div>
-        <div class="tile hl">AI agents<small>x402 pay-per-call, one cubby per API key</small></div>
+        <div class="tile hl">AI agents<small>one cubby per API key · x402 support is next</small></div>
       </div>
       <div class="arrow"></div>
       <div class="core"><b>Cubby vault</b><small>one Soroban contract</small><ul><li>a W-address per customer</li><li>policy-checked refunds</li><li>daily outflow cap</li></ul></div>
@@ -587,7 +587,8 @@ showCode(0);
     if (cs.length) {
       const pick = cs[1] || cs[0];
       $("anId").textContent = pick.id; $("anW").textContent = short(pick.cubby);
-      heroSamples = heroSamples.map((s, i) => cs[i] ? { ...s, w: cs[i].cubby, id: cs[i].id, who: cs[i].label.length > 22 ? cs[i].label.slice(0, 21) + "…" : cs[i].label } : s);
+      const sym = cfg.tokens[0]?.symbol || "USDC";
+      heroSamples = heroSamples.map((s, i) => cs[i] ? { ...s, amt: s.amt.replace("USDC", sym), w: cs[i].cubby, id: cs[i].id, who: cs[i].label.length > 22 ? cs[i].label.slice(0, 21) + "…" : cs[i].label } : s);
     }
     const es = new EventSource("/api/stream");
     es.addEventListener("ledger", (e) => ($("pLedger").textContent = Number(e.data).toLocaleString()));
