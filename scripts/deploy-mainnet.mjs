@@ -2,7 +2,7 @@
 //
 // It never asks for your personal wallet's secret. Instead:
 //   1. First run: generates an admin and an approver key, saves them to scripts/.env.mainnet,
-//      and prints the admin address. Send about 25 XLM to it from your own wallet.
+//      and prints the admin address. Send about 12 XLM to it from your own wallet.
 //   2. Second run: creates the approver account, uploads the CI-built WASM (hash checked),
 //      creates the vault, sets small outflow limits for USDC and XLM, and writes
 //      deployments/mainnet.json plus apps/server/.env.mainnet.
@@ -31,7 +31,7 @@ const NETWORK = Networks.PUBLIC;
 const { server, send, classic, invoke, read } = chain({ rpcUrl: RPC_URL, passphrase: NETWORK });
 const tx = (h) => `https://stellar.expert/explorer/public/tx/${h}`;
 const UNIT = 10_000_000n;
-const NEEDED_XLM = 20; // what the admin must hold before the second run
+const NEEDED_XLM = 10; // what the admin must hold before the second run (fees + two account reserves)
 
 // Circle's USDC on Stellar mainnet.
 const USDC = new Asset("USDC", "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN");
@@ -91,7 +91,7 @@ async function main() {
   // Step 1: wait for funding.
   const bal = await xlmBalance(admin.publicKey());
   if (bal === null || bal < NEEDED_XLM) {
-    console.log(`\nSend about 25 XLM (at least ${NEEDED_XLM}) to the vault admin, from your own wallet:\n\n    ${admin.publicKey()}\n`);
+    console.log(`\nSend about 12 XLM (at least ${NEEDED_XLM}) to the vault admin, from your own wallet:\n\n    ${admin.publicKey()}\n`);
     console.log(bal === null ? "The account doesn't exist yet; your payment creates it." : `It holds ${bal} XLM so far.`);
     console.log("Then run `npm run deploy:mainnet` again.\n");
     return;
@@ -102,7 +102,7 @@ async function main() {
 
   // Step 2: approver account (it only signs, so the minimum reserve plus a little is enough).
   if ((await xlmBalance(approver.publicKey())) === null) {
-    const r = await classic(admin, [Operation.createAccount({ destination: approver.publicKey(), startingBalance: "2" })]);
+    const r = await classic(admin, [Operation.createAccount({ destination: approver.publicKey(), startingBalance: "1.5" })]);
     console.log(`  ✔ approver ${approver.publicKey()}\n    ${tx(r.hash)}`);
   } else console.log(`  ✔ approver ${approver.publicKey()}`);
 
@@ -158,6 +158,7 @@ async function main() {
   ].join("\n"));
   console.log(`\nVault live on MAINNET: https://stellar.expert/explorer/public/contract/${vault}`);
   console.log("Saved deployments/mainnet.json (commit it) and apps/server/.env.mainnet (never commit it).");
+  console.log("When you're done, `npm run recover:mainnet -- <your G address>` returns what's left to your wallet.");
 }
 
 main().catch((e) => { console.error("\nMainnet deploy failed:", e.message || e); process.exit(1); });
