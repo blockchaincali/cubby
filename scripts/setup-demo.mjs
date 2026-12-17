@@ -2,13 +2,16 @@
 //  1. Issue a test dollar (TUSD, 7 decimals) and deploy its Stellar Asset Contract.
 //  2. Create a demo payer with a TUSD balance, so anyone can try Cubby without a wallet.
 //  3. Set the vault's outflow policy for TUSD and XLM (needs admin AND approver signatures).
-//  4. Write the token list to deployments/testnet.json and the server's .env.
+//  4. Register a post-quantum (ML-DSA-65) approver: from then on large outflows need its signature.
+//  5. Write the token list to deployments/testnet.json and the server's .env.
 //
 // Run after deploy:vault:  cd scripts && npm run setup:demo
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Asset, BASE_FEE, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
+import crypto from "node:crypto";
+import { Asset, BASE_FEE, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { pqKeypair, pqSign, policyMessage } from "cubby-sdk";
 import { chain } from "./lib.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -44,6 +47,8 @@ async function main() {
   const approver = Keypair.fromSecret(env.VAULT_APPROVER_SECRET);
   env.TUSD_ISSUER_SECRET ||= Keypair.random().secret();
   env.DEMO_PAYER_SECRET ||= Keypair.random().secret();
+  env.PQ_SEED ||= crypto.randomBytes(32).toString("hex");
+  const pq = pqKeypair(Buffer.from(env.PQ_SEED, "hex"));
   fs.writeFileSync(ENV_FILE, `# Cubby testnet keys. Testnet only. Never commit this file.\n${Object.entries(env).map(([k, v]) => `${k}=${v}`).join("\n")}\n`);
   const issuer = Keypair.fromSecret(env.TUSD_ISSUER_SECRET);
   const payer = Keypair.fromSecret(env.DEMO_PAYER_SECRET);
@@ -70,17 +75,35 @@ async function main() {
 
   // 3. Vault policy: admin alone up to 500 per outflow, approver above that, 10,000 a day.
   const xlmContract = Asset.native().contractId(NETWORK);
+  const pqRegistered = scValToNative(await read({ source: admin.publicKey(), contractId: deploy.vault, method: "pq_approver" }));
   for (const [sym, contractId] of [["TUSD", tusdContract], ["XLM", xlmContract]]) {
+    // Once the post-quantum approver exists, policy changes need its signature too.
+    let pqSig = xdr.ScVal.scvVoid();
+    if (pqRegistered) {
+      const nonce = BigInt(scValToNative(await read({ source: admin.publicKey(), contractId: deploy.vault, method: "pq_nonce" })));
+      pqSig = xdr.ScVal.scvBytes(Buffer.from(pqSign(policyMessage({ vault: deploy.vault, nonce, token: contractId, threshold: 500n * UNIT, dailyLimit: 10_000n * UNIT }), pq.secretKey)));
+    }
     const r = await invoke({
       source: admin, signers: [approver], contractId: deploy.vault, method: "set_policy",
-      args: [nativeToScVal(contractId, { type: "address" }), nativeToScVal(500n * UNIT, { type: "i128" }), nativeToScVal(10_000n * UNIT, { type: "i128" })],
+      args: [nativeToScVal(contractId, { type: "address" }), nativeToScVal(500n * UNIT, { type: "i128" }), nativeToScVal(10_000n * UNIT, { type: "i128" }), pqSig],
     });
     console.log(`  ✔ ${sym} policy set (approver above 500, 10,000/day)\n    ${link(r.hash)}`);
   }
   const policy = scValToNative(await read({ source: admin.publicKey(), contractId: deploy.vault, method: "policy", args: [nativeToScVal(tusdContract, { type: "address" })] }));
   console.log(`  ✔ vault.policy(TUSD) = ${JSON.stringify(policy, (_, v) => (typeof v === "bigint" ? v.toString() : v))}`);
 
-  // 4. Record tokens and write the server env
+  // 4. Post-quantum approver
+  if (!pqRegistered) {
+    const r = await invoke({
+      source: admin, signers: [approver], contractId: deploy.vault, method: "set_pq_approver",
+      args: [xdr.ScVal.scvBytes(Buffer.from(pq.publicKey)), xdr.ScVal.scvVoid()],
+    });
+    console.log(`  ✔ post-quantum approver registered (ML-DSA-65)\n    ${link(r.hash)}`);
+  } else if (!Buffer.from(pqRegistered).equals(Buffer.from(pq.publicKey))) {
+    throw new Error("This vault already has a different post-quantum approver than PQ_SEED in scripts/.env");
+  } else console.log("  ✔ post-quantum approver already registered");
+
+  // 5. Record tokens and write the server env
   deploy.tokens = [
     { symbol: "TUSD", name: "Test dollar", contract: tusdContract, decimals: 7, issuer: issuer.publicKey() },
     { symbol: "XLM", name: "Stellar Lumens", contract: xlmContract, decimals: 7 },
@@ -94,6 +117,7 @@ async function main() {
     `CUBBY_ADMIN_SECRET=${env.VAULT_ADMIN_SECRET}`,
     `CUBBY_APPROVER_SECRET=${env.VAULT_APPROVER_SECRET}`,
     `CUBBY_DEMO_PAYER_SECRET=${env.DEMO_PAYER_SECRET}`,
+    `CUBBY_PQ_SEED=${env.PQ_SEED}`,
     "PORT=3000",
     "",
   ].join("\n"));

@@ -131,6 +131,8 @@ $("connect").onclick = async () => {
     if (!c || c.isConnected === false) throw new Error("No Stellar wallet found. Install Freighter, or paste an address instead.");
     const a = await api.requestAccess();
     if (a.error) throw new Error(a.error.message || a.error);
+    const n = await (api.getNetworkDetails || api.getNetwork)?.().catch(() => null);
+    if (n?.networkPassphrase && cfg.networkPassphrase && n.networkPassphrase !== cfg.networkPassphrase) throw new Error(`Your wallet is set to ${n.network || "another network"}. Switch it to Testnet in the wallet's settings first.`);
     wallet = api; choose(a.address, true);
   } catch (e) { res("r1", e.message, false); }
 };

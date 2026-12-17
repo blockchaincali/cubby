@@ -191,11 +191,21 @@ async function connect() {
   const f = await import("https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6/+esm");
   const api = f.default || f;
   const conn = await api.isConnected();
-  if (!conn || conn.isConnected === false) throw new Error("No Stellar wallet found. Install Freighter or another Stellar wallet and switch it to Testnet.");
+  if (!conn || conn.isConnected === false) throw Object.assign(new Error("No Stellar wallet found in this browser."), { noWallet: true });
   const access = await api.requestAccess();
   if (access.error) throw new Error(access.error.message || access.error);
   wallet = { api, address: access.address };
   return wallet;
+}
+/** Catch the most common mistake before anything is signed: the wallet is on the other network. */
+async function checkNetwork() {
+  const get = wallet.api.getNetworkDetails || wallet.api.getNetwork;
+  if (!get || !cfg.networkPassphrase) return;
+  const n = await get().catch(() => null);
+  if (n && n.networkPassphrase && n.networkPassphrase !== cfg.networkPassphrase) {
+    const want = cfg.network === "mainnet" ? "Mainnet" : "Testnet";
+    throw new Error(`Your wallet is set to ${n.network || "another network"}. Switch it to ${want} in the wallet's settings, then press Pay again.`);
+  }
 }
 async function sign(xdr, networkPassphrase) {
   const s = await wallet.api.signTransaction(xdr, { networkPassphrase, address: wallet.address });
@@ -204,14 +214,22 @@ async function sign(xdr, networkPassphrase) {
 }
 const btn = (label, busy) => { $("walletBtn").disabled = Boolean(busy); $("walletBtn").textContent = label; };
 
-async function payFromWallet() {
+async function payFromWallet(retried = false) {
   $("err").textContent = ""; $("fund").hidden = true;
   try {
     await connect();
+    await checkNetwork();
     btn("Building the payment…", true);
     let b;
     try { b = await post("/api/pay/build", { invoiceId, from: wallet.address }); }
     catch (e) {
+      if (e.needsXlm && !retried) {
+        // A brand-new testnet wallet: fund it with Friendbot, then carry on.
+        btn("Funding your new wallet with test XLM…", true);
+        await post("/api/faucet/xlm", { address: wallet.address });
+        toast("10,000 test XLM added to your wallet");
+        return payFromWallet(true);
+      }
       if (e.needsTrustline || e.needsFunds) {
         $("fundText").textContent = e.needsTrustline
           ? `Your wallet (${short(wallet.address)}) can't hold ${e.token} yet. On testnet I can add it and send you 1,000 ${e.token} in one transaction.`
@@ -224,10 +242,13 @@ async function payFromWallet() {
     const signed = await sign(b.xdr, b.networkPassphrase);
     btn("Sending on Stellar…", true);
     await inFlight(() => post("/api/pay/submit", { xdr: signed }));
-  } catch (e) { $("err").textContent = e.message || String(e); }
+  } catch (e) {
+    if (e.noWallet) $("err").innerHTML = `No Stellar wallet found in this browser. <a href="https://www.freighter.app" target="_blank" rel="noopener">Install Freighter</a> (free, about a minute), set it to ${cfg.network === "mainnet" ? "Mainnet" : "Testnet"}, then press Pay again.`;
+    else $("err").textContent = e.message || String(e);
+  }
   btn("Pay with your Stellar wallet");
 }
-$("walletBtn").onclick = payFromWallet;
+$("walletBtn").onclick = () => payFromWallet();
 
 $("fundBtn").onclick = async () => {
   $("err").textContent = ""; $("fundBtn").disabled = true; $("fundBtn").textContent = "Confirm in your wallet…";

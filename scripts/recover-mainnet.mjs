@@ -12,7 +12,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Keypair, Networks, Operation, StrKey, nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
+import { Keypair, Networks, Operation, StrKey, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { outflowMessage, pqKeypair, pqSign } from "cubby-sdk";
 import { chain } from "./lib.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -41,9 +42,17 @@ async function main() {
     const bal = BigInt(scValToNative(await read({ source: admin.publicKey(), contractId: deploy.vault, method: "balance", args: [nativeToScVal(t.contract, { type: "address" })] })));
     if (bal <= 0n) { console.log(`  · vault holds no ${t.symbol}`); continue; }
     try {
+      // Sign with the post-quantum approver when the vault has one (large sweeps need it).
+      let pqSig = xdr.ScVal.scvVoid();
+      const pqKey = scValToNative(await read({ source: admin.publicKey(), contractId: deploy.vault, method: "pq_approver" }));
+      if (pqKey && env.PQ_SEED) {
+        const nonce = BigInt(scValToNative(await read({ source: admin.publicKey(), contractId: deploy.vault, method: "pq_nonce" })));
+        const msg = outflowMessage({ vault: deploy.vault, nonce, action: "sweep", token: t.contract, to: dest, amount: bal, customerId: 0 });
+        pqSig = xdr.ScVal.scvBytes(Buffer.from(pqSign(msg, pqKeypair(Buffer.from(env.PQ_SEED, "hex")).secretKey)));
+      }
       const r = await invoke({
         source: admin, signers: [approver], contractId: deploy.vault, method: "sweep",
-        args: [nativeToScVal(t.contract, { type: "address" }), nativeToScVal(dest, { type: "address" }), nativeToScVal(bal, { type: "i128" })],
+        args: [nativeToScVal(t.contract, { type: "address" }), nativeToScVal(dest, { type: "address" }), nativeToScVal(bal, { type: "i128" }), pqSig],
       });
       console.log(`  ✔ swept ${Number(bal) / 1e7} ${t.symbol} from the vault\n    ${tx(r.hash)}`);
     } catch (e) {

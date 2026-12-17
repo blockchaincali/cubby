@@ -140,6 +140,18 @@
   .chip.v{border-color:#9FD8BE;background:#F1FAF5}.chip.c{border-color:#EED9A8;background:#FFFBF1}.chip.w{border-color:var(--ink);background:var(--ink);color:#fff}.chip.w small{color:#AAB5B0}
   .op{color:var(--dim);font-weight:700}
 
+  /* post-quantum */
+  .pqband{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;padding:40px;border-radius:28px;background:linear-gradient(135deg,#F7F5FE,#fff 60%);border:1px solid #E4DDFB}
+  @media (max-width:900px){.pqband{grid-template-columns:1fr;padding:26px}}
+  .pqcard{background:#16112B;color:#E6E1FA;border-radius:20px;padding:20px;box-shadow:0 30px 60px -30px rgba(43,26,110,.6);font-size:13.5px}
+  .pqrow{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .pqrow b{color:#fff;font-family:var(--mono);font-weight:500}
+  .pqsig{margin-top:14px;padding:12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(160,140,255,.25)}
+  .pqh{display:flex;justify-content:space-between;font-size:12px;color:#B3A6F5;margin-bottom:8px}
+  .pqsig code{display:block;font-family:var(--mono);font-size:11px;line-height:1.55;color:#CFC6FB;word-break:break-all;height:88px;overflow:hidden;mask-image:linear-gradient(#000 60%,transparent)}
+  .pqok{margin-top:14px;font-weight:600;color:#8EF0C4;opacity:0;transform:translateY(6px);transition:all .5s var(--ease)}
+  .pqok.on{opacity:1;transform:none}
+
   /* ecosystem */
   .eco{background:var(--night);color:#E9F1ED;position:relative;overflow:hidden}
   .eco h2.big{color:#fff}.eco .lead{color:#BFD6CC}.eco .eyebrow{color:#3DDC97}.eco .eyebrow i{background:#3DDC97}
@@ -218,7 +230,7 @@
 
 <nav class="nav" id="nav"><div class="wrap">
   <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14936F"/><stop offset="1" stop-color="#0B5A43"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
-  <div class="links"><a href="#problem">Problem</a><a href="#try">Try it</a><a href="#how">How it works</a><a href="#live">Live proof</a><a href="#dev">Developers</a><a href="/faucet">Get test funds</a><a class="cta" href="/app">Open dashboard</a></div>
+  <div class="links"><a href="#problem">Problem</a><a href="#try">Try it</a><a href="#how">How it works</a><a href="#pq">Quantum-safe</a><a href="#live">Live proof</a><a href="#dev">Developers</a><a href="/faucet">Get test funds</a><a class="cta" href="/app">Open dashboard</a></div>
 </div></nav>
 
 <header class="hero">
@@ -307,6 +319,29 @@
   </div>
 </section>
 
+<section id="pq" style="padding-top:20px">
+  <div class="wrap">
+    <div class="pqband reveal">
+      <div>
+        <span class="eyebrow" style="color:#7B61E0"><i style="background:#7B61E0"></i>Quantum-safe treasury</span>
+        <h2 class="big">Large outflows need a post-quantum signature.</h2>
+        <p class="lead">Stellar accounts are protected by Ed25519, and a large enough quantum computer could forge those keys. Cubby's vault takes no chances with the big moves: above your threshold, money leaves only with an <b>ML-DSA-65</b> signature (NIST FIPS 204), verified on-chain by the vault through Protocol 30's new host function (CAP-87).</p>
+        <ul class="mini">
+          <li><span><b>Signs exactly what moves:</b> token, recipient, amount, customer and a one-time number. A changed byte or a replay is rejected.</span></li>
+          <li><span><b>Guards the rules too:</b> raising the threshold or rotating the key needs the post-quantum signature as well.</span></li>
+          <li><span><b>Bounded worst case:</b> even with forged classical keys, an attacker is capped at your threshold per payment and your daily limit.</span></li>
+        </ul>
+      </div>
+      <div class="pqcard">
+        <div class="pqrow"><span>Refund to customer #42</span><b>600.00 USDC</b></div>
+        <div class="pqrow"><span>Above threshold</span><b>500.00</b></div>
+        <div class="pqsig"><div class="pqh"><span>ML-DSA-65 signature</span><span>3,309 bytes</span></div><code id="pqBytes"></code></div>
+        <div class="pqok" id="pqOk">✓ Verified by the vault on-chain · nonce 7 consumed</div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="eco" id="ecosystem">
   <div class="wrap">
     <div class="center reveal">
@@ -322,7 +357,7 @@
         <div class="tile hl">AI agents<small>one cubby per API key · x402 support is next</small></div>
       </div>
       <div class="arrow"></div>
-      <div class="core"><b>Cubby vault</b><small>one Soroban contract</small><ul><li>a W-address per customer</li><li>policy-checked refunds</li><li>daily outflow cap</li></ul></div>
+      <div class="core"><b>Cubby vault</b><small>one Soroban contract</small><ul><li>a W-address per customer</li><li>post-quantum approval</li><li>daily outflow cap</li></ul></div>
       <div class="arrow"></div>
       <div class="col">
         <div class="tile">Your backend<small>signed webhooks: payment.received, invoice.paid</small></div>
@@ -377,8 +412,8 @@
       <h2 class="big">A few lines to accept payments that reconcile themselves.</h2>
       <p class="lead">A TypeScript SDK on top of the official Stellar SDK. Bring your own database, or use the hosted dashboard and webhooks.</p>
       <ul class="mini">
-        <li><span><b>Vault contract</b> in Rust with 9 tests, built and published by CI</span></li>
-        <li><span><b>SDK</b> with addresses, an event decoder, a ledger watcher and a books engine (19 tests)</span></li>
+        <li><span><b>Vault contract</b> in Rust with 18 tests, including ML-DSA-65 post-quantum approval, built and published by CI</span></li>
+        <li><span><b>SDK</b> with addresses, an event decoder, a ledger watcher, a books engine and post-quantum signing (23 tests)</span></li>
         <li><span><b>Server</b> with a REST API, live event stream, HMAC-signed webhooks and hosted checkout</span></li>
       </ul>
     </div>
@@ -526,6 +561,23 @@ async function pay(k, btn) {
 }
 document.querySelectorAll(".toggle button").forEach((b) => (b.onclick = () => reset(b.dataset.mode)));
 reset("old");
+
+
+// ---------- post-quantum card: a signature streams in, then the vault verifies it
+(function pqAnim() {
+  const box = $("pqBytes"); if (!box) return;
+  const hex = "0123456789abcdef";
+  let running = false;
+  const run = async () => {
+    if (running) return; running = true;
+    while (true) {
+      $("pqOk").classList.remove("on"); box.textContent = "";
+      for (let i = 0; i < 90; i++) { let chunk = ""; for (let j = 0; j < 8; j++) chunk += hex[(Math.random() * 16) | 0]; box.textContent += chunk; await wait(14); }
+      await wait(300); $("pqOk").classList.add("on"); await wait(3800);
+    }
+  };
+  new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && run()), { threshold: 0.3 }).observe(box);
+})();
 
 // ---------- code samples
 const codes = [

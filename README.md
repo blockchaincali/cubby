@@ -18,6 +18,7 @@ Cubby turns that id into a customer:
 1. **One vault contract** (Soroban) holds every customer's money. Refunds, payouts and sweeps leave through it, and it enforces an approval policy on-chain: a second signer above a threshold, plus a daily outflow cap.
 2. **A cubby per customer:** `cubbyAddress(vault, customerId)` gives each customer, invoice payer or API key their own W-address.
 3. **Books that update themselves:** a watcher reads transfer events, credits the right customer, pays their oldest invoice (partial payments and overpayments included), keeps credit, and sends signed webhooks.
+4. **Quantum-safe approvals:** the business can register an **ML-DSA-65** (NIST FIPS 204) public key with the vault. From then on every outflow above the threshold, every policy change and every key rotation needs an ML-DSA-65 signature over exactly that action (token, recipient, amount, customer, one-time nonce), verified on-chain through Protocol 30's ML-DSA host function (CAP-87). Even if the classical Ed25519 keys were forged, an attacker is limited to the threshold per outflow and the daily limit.
 
 ## Who it's for
 
@@ -43,7 +44,7 @@ Without any keys, the server runs **read-only** against the deployed testnet vau
 ```bash
 cd scripts && npm install
 npm run deploy:vault     # deploys your own vault; writes keys to scripts/.env and the address to deployments/testnet.json
-npm run setup:demo       # issues a TUSD test token, funds a demo payer, sets the vault policy, writes apps/server/.env
+npm run setup:demo       # issues a TUSD test token, funds a demo payer, sets the vault policy, registers the ML-DSA-65 approver, writes apps/server/.env
 cd .. && npm start
 ```
 
@@ -54,14 +55,15 @@ cd .. && npm start
 | `CUBBY_ADMIN_SECRET` | refunds, payouts, sweeps | testnet key of the vault admin; without it the server is read-only |
 | `CUBBY_APPROVER_SECRET` | outflows above the policy threshold | the vault's second signer |
 | `CUBBY_DEMO_PAYER_SECRET` | the testnet faucet on the pay page | sends test tokens to a visitor's wallet |
+| `CUBBY_PQ_SEED` | post-quantum approvals | 32-byte hex seed of the vault's ML-DSA-65 approver key |
 | `RPC_URL` | optional | defaults to `https://soroban-testnet.stellar.org` |
 | `PORT`, `DATA_DIR`, `PUBLIC_URL` | optional | server port, where state is stored, public base URL |
 
 ### Tests
 
 ```bash
-cd packages/sdk && npm install && npm test      # 19 SDK tests
-cd contracts && cargo test                      # 9 vault contract tests (needs Rust)
+cd packages/sdk && npm install && npm test      # 23 SDK tests
+cd contracts && cargo test                      # 18 vault contract tests (needs Rust)
 ```
 
 GitHub Actions runs both on every push, builds the contract with `stellar contract build`, and publishes the WASM and its SHA-256 to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest). `deploy:vault` checks that hash before deploying.
@@ -82,7 +84,7 @@ GitHub Actions runs both on every push, builds the contract with `stellar contra
 
 | Path | What |
 | --- | --- |
-| `contracts/vault` | The vault contract (Rust, soroban-sdk 30): refunds, payouts and sweeps with an approval threshold and a daily limit, each emitting an event tagged with the customer id |
+| `contracts/vault` | The vault contract (Rust, soroban-sdk 30): refunds, payouts and sweeps with an approval threshold, a daily limit and ML-DSA-65 post-quantum approval, each emitting an event tagged with the customer id |
 | `packages/sdk` | `cubby-sdk` (TypeScript): W-address helpers, event decoder, `Books` reconciliation engine, `Watcher` for Stellar RPC |
 | `apps/server` | Express server: REST API, live watcher, event stream, HMAC-signed webhooks, product page, dashboard (`/app`) and hosted checkout (`/pay/:invoice`) |
 | `scripts` | `deploy:vault` and `setup:demo`, Node only |
@@ -91,8 +93,9 @@ GitHub Actions runs both on every push, builds the contract with `stellar contra
 ## What's finished, and what isn't
 
 Finished and running on testnet:
-- Vault contract with on-chain approval policy and daily limit (9 tests).
-- Payments to per-customer W-addresses, attributed from the transfer event and reconciled against invoices: exact, partial and overpayments, with credit (19 SDK tests).
+- Vault contract with on-chain approval policy, daily limit and ML-DSA-65 post-quantum approval: replay, tampered amount, wrong recipient and wrong key are all rejected, and a signature made by the TypeScript SDK verifies in the contract (18 tests).
+- Post-quantum approval costs about 2.9 million CPU instructions per outflow, well inside a transaction's budget.
+- Payments to per-customer W-addresses, attributed from the transfer event and reconciled against invoices: exact, partial and overpayments, with credit, plus post-quantum message signing that matches the contract byte for byte (23 SDK tests).
 - Dashboard with a live activity feed, invoices, statements, refunds with the two-signer flow, sweeps and webhooks.
 - Hosted checkout that builds the payment for Freighter-compatible wallets, with a testnet funding step.
 
@@ -101,6 +104,7 @@ Honest limits:
 - **Wallet support for W-addresses is new.** Protocol 30 addresses only recently went live, so not every wallet or exchange can send to a `W…` address from its own send screen yet. Cubby's checkout builds the transaction itself, so Freighter-compatible wallets work today.
 - **x402 is not integrated yet.** `@x402/stellar` rejects W-addresses as `payTo`: its destination check allows G, C and M addresses only. The facilitator already compares the recipient with `payTo`, so support needs a one-line change upstream. Per-API-key billing is shown as a use case, not as a finished feature.
 - **The "Try it" section on the product page is an in-page simulation** that explains the idea. The live behaviour is in the dashboard and on-chain.
+- **The post-quantum key lives with the server** (`CUBBY_PQ_SEED`) in this demo, so one machine holds both keys. In production it belongs on a separate device or HSM, which is the point of a second approver.
 - **State is a JSON file** (`DATA_DIR/state.json`). That's fine for a demo; a real deployment would use a database.
 - The `TUSD` token is a test dollar issued for the demo, not real USDC.
 

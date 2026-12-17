@@ -3,12 +3,23 @@ import fs from "node:fs";
 import path from "node:path";
 import { Books } from "cubby-sdk";
 
-export function openStore(dir) {
+/** `vault` scopes the state: pointing the server at a new vault starts fresh books (the old file is kept). */
+export function openStore(dir, vault) {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "state.json");
   let state = { books: null, cursor: null, activity: [], webhooks: [], lastPayer: {} };
-  if (fs.existsSync(file)) state = { ...state, ...JSON.parse(fs.readFileSync(file, "utf8")) };
+  if (fs.existsSync(file)) {
+    const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (vault && saved.vault && saved.vault !== vault) {
+      fs.renameSync(file, path.join(dir, `state.${saved.vault.slice(0, 8)}.json`));
+      console.log(`[cubby] new vault ${vault}: previous state kept as state.${saved.vault.slice(0, 8)}.json`);
+      state.webhooks = saved.webhooks || [];
+    } else state = { ...state, ...saved };
+  }
+  state.vault = vault;
+  state.pqTxs ||= [];
   const books = state.books ? Books.fromJSON(state.books) : new Books();
+  const fresh = !state.books;
 
   let pending;
   function save() {
@@ -28,6 +39,10 @@ export function openStore(dir) {
     webhooks: state.webhooks,
     /** Last address that paid each customer, per token: the default refund destination. */
     lastPayer: state.lastPayer,
+    /** Transactions whose approval was a post-quantum signature. */
+    get pqTxs() { return state.pqTxs; },
+    set pqTxs(v) { state.pqTxs = v; },
     save,
+    fresh,
   };
 }

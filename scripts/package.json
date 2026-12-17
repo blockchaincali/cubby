@@ -9,6 +9,7 @@
     "recover:mainnet": "node recover-mainnet.mjs"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "^17.5.0"
+    "@stellar/stellar-sdk": "^17.5.0",
+    "cubby-sdk": "file:../packages/sdk"
   }
 }

@@ -14,10 +14,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { pqKeypair } from "cubby-sdk";
 import { fileURLToPath } from "node:url";
 import {
   Address, Asset, Contract, Keypair, Networks, Operation, BASE_FEE, TransactionBuilder,
-  nativeToScVal, scValToNative,
+  nativeToScVal, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 import { chain } from "./lib.mjs";
 
@@ -78,7 +79,9 @@ async function main() {
   const env = loadEnv();
   env.VAULT_ADMIN_SECRET ||= Keypair.random().secret();
   env.VAULT_APPROVER_SECRET ||= Keypair.random().secret();
+  env.PQ_SEED ||= crypto.randomBytes(32).toString("hex");
   saveEnv(env);
+  const pq = pqKeypair(Buffer.from(env.PQ_SEED, "hex"));
   const admin = Keypair.fromSecret(env.VAULT_ADMIN_SECRET);
   const approver = Keypair.fromSecret(env.VAULT_APPROVER_SECRET);
 
@@ -134,10 +137,17 @@ async function main() {
   for (const [sym, contractId, threshold, daily] of policies) {
     const r = await invoke({
       source: admin, signers: [approver], contractId: vault, method: "set_policy",
-      args: [nativeToScVal(contractId, { type: "address" }), nativeToScVal(threshold * UNIT, { type: "i128" }), nativeToScVal(daily * UNIT, { type: "i128" })],
+      args: [nativeToScVal(contractId, { type: "address" }), nativeToScVal(threshold * UNIT, { type: "i128" }), nativeToScVal(daily * UNIT, { type: "i128" }), xdr.ScVal.scvVoid()],
     });
-    console.log(`  ✔ ${sym} policy: approver above ${threshold}, ${daily} a day\n    ${tx(r.hash)}`);
+    console.log(`  ✔ ${sym} policy: approval above ${threshold}, ${daily} a day\n    ${tx(r.hash)}`);
   }
+
+  // Step 5: post-quantum approver. From here on, large outflows and policy changes need ML-DSA-65.
+  const pqr = await invoke({
+    source: admin, signers: [approver], contractId: vault, method: "set_pq_approver",
+    args: [xdr.ScVal.scvBytes(Buffer.from(pq.publicKey)), xdr.ScVal.scvVoid()],
+  });
+  console.log(`  ✔ post-quantum approver registered (ML-DSA-65)\n    ${tx(pqr.hash)}`);
 
   const out = {
     network: "mainnet", vault, admin: admin.publicKey(), approver: approver.publicKey(),
@@ -154,6 +164,7 @@ async function main() {
     `RPC_URL=${RPC_URL}`,
     `CUBBY_ADMIN_SECRET=${env.VAULT_ADMIN_SECRET}`,
     `CUBBY_APPROVER_SECRET=${env.VAULT_APPROVER_SECRET}`,
+    `CUBBY_PQ_SEED=${env.PQ_SEED}`,
     "",
   ].join("\n"));
   console.log(`\nVault live on MAINNET: https://stellar.expert/explorer/public/contract/${vault}`);

@@ -14,6 +14,12 @@
   header nav{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13.5px}
   header nav a{color:var(--mute);text-decoration:none;padding:7px 10px;border-radius:9px}
   header nav a:hover{color:var(--ink);background:var(--sunk)}
+  .pqpill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#5B3FC4;background:#EFEBFD;border:1px solid #D8CFFA;padding:4px 11px;border-radius:999px;white-space:nowrap}
+  .pqpill svg{width:14px;height:14px}
+  .pqpill[hidden]{display:none}
+  .pqtag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#5B3FC4;background:#EFEBFD;padding:1px 7px;border-radius:999px;margin-left:4px}
+  .signer.pq{border-color:#D8CFFA;background:#F7F5FE}.signer.pq .st{color:#5B3FC4}
+  @media (max-width:760px){.pqpill{display:none}}
   kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--mute);background:#fff}
   main{max-width:1280px;margin:0 auto;padding:24px 24px 70px}
   @media (max-width:640px){header nav{display:none}main{padding:16px 14px 60px}.hero{padding:20px;border-radius:18px}.hero h1{font-size:26px}}
@@ -61,6 +67,20 @@
   .seg i{display:block;height:100%;transition:width .8s var(--ease)}
   .kpi.flash{animation:kflash 1.6s}
   @keyframes kflash{0%{box-shadow:0 0 0 3px rgba(61,220,151,.45),var(--shadow)}100%{box-shadow:var(--shadow)}}
+
+  /* guide */
+  .guide{padding:18px 20px;margin:0 0 18px;border-color:#CFE6DB;background:linear-gradient(180deg,#FBFEFC,#fff)}
+  .guide[hidden]{display:none}
+  .guide .gh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .guide h2{font-size:16px}.guide p{margin:2px 0 0;font-size:13.5px}
+  .gsteps{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:g}
+  @media (max-width:900px){.gsteps{grid-template-columns:1fr 1fr}}@media (max-width:520px){.gsteps{grid-template-columns:1fr}}
+  .gsteps li{counter-increment:g;padding:12px 14px;border-radius:13px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;gap:3px;font-size:13px;position:relative}
+  .gsteps li::before{content:counter(g);width:22px;height:22px;border-radius:7px;background:var(--sunk);color:var(--mute);display:grid;place-items:center;font-weight:800;font-size:12px;margin-bottom:6px}
+  .gsteps li.done::before{content:"✓";background:var(--brand2);color:#fff}
+  .gsteps li span{color:var(--mute)}
+  .glink{align-self:flex-start;margin-top:6px;font-size:13px;font-weight:600;color:var(--brand);text-decoration:none;background:none;border:none;padding:0;min-height:0}
+  .glink:hover{text-decoration:underline}
 
   /* layout */
   .grid{display:grid;grid-template-columns:1fr 400px;gap:18px;align-items:start}
@@ -145,6 +165,7 @@
 <header><div class="in">
   <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14936F"/><stop offset="1" stop-color="#0B5A43"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
   <span class="live" title="The latest Stellar ledger this dashboard has seen"><i></i><span id="netText">Connecting to Stellar…</span></span>
+  <span class="pqpill" id="pqPill" hidden title="Large outflows and policy changes need an ML-DSA-65 signature, verified by the vault on-chain (FIPS 204, CAP-87)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Quantum-safe approvals</span>
   <nav><a href="/">How it works</a><a href="/faucet">Test funds</a><a id="vaultLink" target="_blank" rel="noopener">Vault ↗</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></nav>
 </div></header>
 
@@ -183,6 +204,16 @@
     <div class="card kpi" id="kpiInv"><div class="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h10v18l-5-3-5 3z"/></svg>Invoices</div><div class="v"><span id="kInv">–</span></div><div class="seg" id="kSeg"></div></div>
     <div class="card kpi" id="kpiUn"><div class="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Needs review</div><div class="v"><span id="kUn">–</span></div><div class="s">paid to the plain vault address</div></div>
   </div>
+
+  <section class="card guide" id="guide" hidden>
+    <div class="gh"><div><h2>Try the whole loop in about a minute</h2><p class="mute" id="guideSub">Pay an invoice from your own wallet and watch it reconcile here, live.</p></div><button class="ghost" id="guideClose" aria-label="Hide this guide">✕</button></div>
+    <ol class="gsteps">
+      <li id="g1"><b>Get free test money</b><span>XLM and TUSD for any testnet wallet, in two clicks.</span><a class="glink" href="/faucet" target="_blank" rel="noopener">Open the faucet ↗</a></li>
+      <li id="g2"><b>Open an invoice</b><span>Each one has a pay page and its customer's own address.</span><button class="glink" id="gOpen">Open a pay page ↗</button></li>
+      <li id="g3"><b>Pay from your wallet</b><span>Freighter or a compatible wallet, set to Testnet.</span></li>
+      <li id="g4"><b>Watch this page</b><span>The payment lands, is matched to the customer and the invoice turns Paid.</span></li>
+    </ol>
+  </section>
 
   <div class="grid">
     <div>
@@ -342,7 +373,9 @@ function narrate(a) {
     case "invoice.paid": return `That clears <b>${esc(a.invoiceId)}</b>, so ${who} is paid up and the books already show it.`;
     case "invoice.partially_paid": return `${who} paid part of <b>${esc(a.invoiceId)}</b>. <b>${fmt(a.remaining)}</b> is still due, and I'll apply the next payment to it automatically.`;
     case "credit.added": return `${who} overpaid, so I kept <b>${amt}</b> as credit. It goes toward their next invoice.`;
-    case "refund.sent": return `Refunded <b>${amt}</b> from ${who}'s cubby. The vault checked your approval policy before letting it out.`;
+    case "refund.sent": return a.pq
+      ? `Refunded <b>${amt}</b> from ${who}'s cubby. It was above the threshold, so the vault verified a <b>post-quantum ML-DSA-65 signature</b> on-chain before releasing it.`
+      : `Refunded <b>${amt}</b> from ${who}'s cubby. The vault checked your approval policy before letting it out.`;
     case "sweep.sent": return `Swept <b>${amt}</b> to treasury. Customer balances are untouched; only unallocated vault funds moved.`;
     case "deposit.unattributed": return `<b>${amt}</b> came to the plain vault address with no customer id. It's flagged under Needs review.`;
     default: return null;
@@ -357,6 +390,7 @@ async function boot() {
   cfg.tokens.forEach((t) => (tokens[t.contract] = t));
   $("eyebrow").textContent = `Stellar ${cfg.network} · one vault`;
   $("vaultLink").href = cfg.vaultUrl;
+  if (cfg.pq?.registered) $("pqPill").hidden = false;
   if (cfg.readOnly) {
     for (const id of ["sweepBtn", "refBtn"]) { $(id).disabled = true; $(id).title = "Read-only: set CUBBY_ADMIN_SECRET to enable"; }
     $("eyebrow").textContent += " · read-only";
@@ -408,6 +442,7 @@ async function refresh() {
   countTo($("kUn"), overview.unattributed, 0);
   renderCustomers();
   drawFlow();
+  guide();
   if (!$("feed").dataset.loaded) {
     $("feed").dataset.loaded = 1; $("feed").innerHTML = "";
     overview.activity.slice().reverse().forEach((a) => addFeed(a, false));
@@ -495,7 +530,8 @@ function addFeed(a, isNew) {
     lastPayment.trace.appendChild(li);
     return true;
   }
-  const [cls, icon, title, meta] = describe(a);
+  const [cls, icon, t0, meta] = describe(a);
+  const title = a.pq ? `${t0}<span class="pqtag" title="Approved with an ML-DSA-65 signature verified on-chain">◆ post-quantum</span>` : t0;
   const d = document.createElement("div");
   d.className = "fi" + (isNew ? " new" : "");
   d.innerHTML = `<div class="ic ${cls}">${icon}</div><div><div class="t">${title}</div><div class="m">${meta ? meta + " · " : ""}<span data-at="${a.at}">${ago(a.at)}</span>${a.explorer ? ` · <a href="${a.explorer}" target="_blank" rel="noopener">tx ↗</a>` : ""}</div></div>`;
@@ -558,7 +594,11 @@ const closeModal = () => $("modal").classList.remove("show");
 $("modal").onclick = (e) => { if (e.target === $("modal")) closeModal(); };
 $("modal").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") $("mRow").querySelector(".primary")?.click(); });
 
-const approvalBody = (what) => `<p style="margin:0 0 4px">${what} is above the vault's approval threshold, so the contract wants two signatures.</p>
+const approvalBody = (what, pq) => pq
+  ? `<p style="margin:0 0 4px">${what} is above the vault's approval threshold. The vault only releases it with a <b>post-quantum signature</b> (ML-DSA-65, FIPS 204), which it verifies on-chain. A forged classical key can't move this money.</p>
+  <div class="signers"><div class="signer ok">Admin · Ed25519<div class="mono dim">${short(cfg.admin)}</div><div class="st">✓ signs automatically</div></div>
+  <div class="signer pq">Post-quantum approver · ML-DSA-65<div class="mono dim">key ${esc(cfg.pq?.fingerprint || "")}…</div><div class="st">Signs when you approve</div></div></div>`
+  : `<p style="margin:0 0 4px">${what} is above the vault's approval threshold, so the contract wants two signatures.</p>
   <div class="signers"><div class="signer ok">Admin<div class="mono dim">${short(cfg.admin)}</div><div class="st">✓ signs automatically</div></div>
   <div class="signer need">Approver<div class="mono dim">${short(cfg.approver)}</div><div class="st">Needs your approval</div></div></div>`;
 
@@ -566,9 +606,10 @@ async function outflow(path, body, label) {
   try { await api(path, body); toast(`${label} sent through the vault`); closeModal(); return true; }
   catch (e) {
     if (e.needsApproval) {
-      modal("Second signature needed", approvalBody(label), [["Cancel", "ghost", closeModal], ["Approve and send", "primary", async (b) => {
-        b.disabled = true; b.textContent = "Signing on Stellar…";
-        try { await api(path, { ...body, approve: true }); toast(`${label} approved and sent`); closeModal(); } catch (e2) { $("mBody").insertAdjacentHTML("beforeend", `<p style="color:var(--out)">${esc(e2.message)}</p>`); b.disabled = false; b.textContent = "Approve and send"; }
+      const pq = !!e.pq, idle = pq ? "Approve with ML-DSA-65" : "Approve and send";
+      modal(pq ? "Post-quantum approval needed" : "Second signature needed", approvalBody(label, pq), [["Cancel", "ghost", closeModal], [idle, "primary", async (b) => {
+        b.disabled = true; b.textContent = pq ? "Signing with ML-DSA-65…" : "Signing on Stellar…";
+        try { const r = await api(path, { ...body, approve: true }); toast(r.pq ? `${label} sent · approved with a post-quantum signature` : `${label} approved and sent`); closeModal(); } catch (e2) { $("mBody").insertAdjacentHTML("beforeend", `<p style="color:var(--out)">${esc(e2.message)}</p>`); b.disabled = false; b.textContent = idle; }
       }]]);
     } else toast(e.message);
     return false;
@@ -630,6 +671,30 @@ $("addHook").onclick = async () => {
     modal("Webhook added", `<p style="margin:0 0 10px">Copy the signing secret now. It's shown once. Verify each delivery's <span class="mono">X-Cubby-Signature</span> header with it.</p><div class="addr mono">${esc(h.secret)}</div>`,
       [["Copy secret", "primary", async () => { await navigator.clipboard.writeText(h.secret).catch(() => {}); toast("Secret copied"); closeModal(); }]]);
   } catch (e) { toast(e.message); }
+};
+
+// ---------- first-run guide
+const guideKey = () => `cubby.guide.${cfg?.vault}`;
+function guide() {
+  let hidden = false;
+  try { hidden = localStorage.getItem(guideKey()) === "hidden"; } catch {}
+  if (hidden || !overview) return;
+  const received = overview.totals.some((t) => BigInt(t.received) > 0n);
+  $("guide").hidden = false;
+  if (received) {
+    ["g1", "g2", "g3", "g4"].forEach((id) => $(id).classList.add("done"));
+    $("guideSub").textContent = "Done. A payment landed and reconciled itself. Try a refund above the threshold next to see the post-quantum approval.";
+  }
+}
+$("guideClose").onclick = () => { $("guide").hidden = true; try { localStorage.setItem(guideKey(), "hidden"); } catch {} };
+$("gOpen").onclick = async () => {
+  const c = customers.find((x) => x.openInvoices) || customers[0];
+  if (!c) return toast("Add a customer first");
+  const d = await api(`/api/customers/${c.id}`);
+  const inv = d.invoices.find((i) => i.status === "open" || i.status === "partial");
+  if (!inv) { openCustomer(c.id); return toast("Create an invoice for this customer, then open its pay link"); }
+  $("g2").classList.add("done");
+  window.open(`/pay/${inv.id}`, "_blank", "noopener");
 };
 
 boot().catch((e) => { $("brief").textContent = "Couldn't reach the Cubby server. Is it running?"; console.error(e); });

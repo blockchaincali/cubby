@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import QRCode from "qrcode";
 import {
-  Asset, BASE_FEE, Contract, Keypair, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative,
+  Asset, BASE_FEE, Contract, Keypair, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
-import { Books, Watcher, cubbyAddress } from "cubby-sdk";
+import { Books, Watcher, cubbyAddress, outflowMessage, pqKeypair, pqSign } from "cubby-sdk";
 import { chain } from "./chain.js";
 import { openStore } from "./store.js";
 import { deliver } from "./webhooks.js";
@@ -35,7 +35,7 @@ const demoPayer = process.env.CUBBY_DEMO_PAYER_SECRET ? Keypair.fromSecret(proce
 const PUBLIC_URL = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
 
 const net = chain({ rpcUrl: RPC_URL, passphrase: NETWORK });
-const store = openStore(process.env.DATA_DIR || path.join(here, "..", DEPLOYMENT.network === "mainnet" ? "data-mainnet" : "data"));
+const store = openStore(process.env.DATA_DIR || path.join(here, "..", DEPLOYMENT.network === "mainnet" ? "data-mainnet" : "data"), DEPLOYMENT.vault);
 const books = store.books;
 const sseClients = new Set();
 let latestLedger = null;
@@ -97,6 +97,7 @@ function record(effects, events = []) {
     if (fx.txHash) entry.explorer = txUrl(fx.txHash);
     if (fx.type === "payment.received") store.lastPayer[`${fx.customerId}|${fx.token}`] = fx.from;
     if (!entry.txHash && byTx.size === 1) entry.txHash = [...byTx.keys()][0];
+    if (entry.txHash && store.pqTxs?.includes(entry.txHash)) entry.pq = true;
     store.activity.unshift(entry);
     for (const c of sseClients) c.write(`data: ${json(entry)}\n\n`);
     if (store.webhooks.length) void deliver(store.webhooks, entry, json);
@@ -127,20 +128,58 @@ async function vaultBalance(token) {
   }
 }
 
-/** Refund, payout or sweep through the vault. Needs the approver above the policy threshold. */
+// ------------------------------------------------------------------ post-quantum approver
+// CUBBY_PQ_SEED is a 32-byte hex seed for the vault's ML-DSA-65 approver key. When the vault has a
+// post-quantum approver registered, large outflows carry an ML-DSA-65 signature checked on-chain.
+const pqKeys = process.env.CUBBY_PQ_SEED ? pqKeypair(Buffer.from(process.env.CUBBY_PQ_SEED, "hex")) : null;
+let pqOnChain = null; // { registered, matchesServer, fingerprint }
+async function pqStatus(force = false) {
+  if (pqOnChain && !force) return pqOnChain;
+  try {
+    const key = scValToNative(await net.read({ source: ADMIN_ADDRESS, contractId: VAULT, method: "pq_approver" }));
+    const fp = key ? crypto.createHash("sha256").update(Buffer.from(key)).digest("hex").slice(0, 16) : null;
+    pqOnChain = {
+      registered: Boolean(key),
+      matchesServer: Boolean(key && pqKeys && Buffer.from(key).equals(Buffer.from(pqKeys.publicKey))),
+      fingerprint: fp,
+    };
+  } catch {
+    pqOnChain = { registered: false, matchesServer: false, fingerprint: null, unknown: true };
+  }
+  return pqOnChain;
+}
+
+/** Refund, payout or sweep through the vault. Above the policy threshold it needs approval:
+ *  an ML-DSA-65 signature when the vault has a post-quantum approver, else the classical approver. */
 async function outflow({ method, token, customerId, to, amount, approve }) {
   if (!admin) throw httpError(503, "This copy runs read-only. Set CUBBY_ADMIN_SECRET to send refunds, payouts or sweeps.");
-  const args = [nativeToScVal(token, { type: "address" })];
-  if (customerId !== undefined) args.push(nativeToScVal(BigInt(customerId), { type: "u64" }));
-  args.push(nativeToScVal(to, { type: "address" }), nativeToScVal(amount, { type: "i128" }));
+  const pq = await pqStatus();
+  const build = async (withPq) => {
+    const args = [nativeToScVal(token, { type: "address" })];
+    if (customerId !== undefined) args.push(nativeToScVal(BigInt(customerId), { type: "u64" }));
+    args.push(nativeToScVal(to, { type: "address" }), nativeToScVal(amount, { type: "i128" }));
+    if (withPq) {
+      const nonce = BigInt(scValToNative(await net.read({ source: ADMIN_ADDRESS, contractId: VAULT, method: "pq_nonce" })));
+      const msg = outflowMessage({ vault: VAULT, nonce, action: method, token, to, amount, customerId: customerId ?? 0 });
+      args.push(xdr.ScVal.scvBytes(Buffer.from(pqSign(msg, pqKeys.secretKey))));
+    } else args.push(xdr.ScVal.scvVoid());
+    return args;
+  };
+  const usePq = approve && pq.registered && pq.matchesServer;
   try {
-    const r = await net.invoke({ source: admin, contractId: VAULT, method, args, signers: approve && approver ? [approver] : [] });
+    const r = await net.invoke({ source: admin, contractId: VAULT, method, args: await build(usePq), signers: approve && approver && !usePq ? [approver] : [] });
+    if (usePq) { store.pqTxs = [r.hash, ...(store.pqTxs || [])].slice(0, 200); store.save(); }
     setTimeout(() => watcher.poll().catch(() => {}), 1500);
-    return { hash: r.hash, explorer: txUrl(r.hash) };
+    return { hash: r.hash, explorer: txUrl(r.hash), pq: usePq };
   } catch (e) {
     const msg = String(e.message);
-    if (approver && msg.includes(approver.publicKey())) throw httpError(409, "This amount is above the approval threshold. The approver must sign.", { needsApproval: true });
-    if (/Error\(Contract, #2\)/.test(msg)) throw httpError(409, "Over the vault's daily outflow limit.");
+    if (/Error\(Contract, #4\)/.test(msg)) {
+      if (!pq.matchesServer) throw httpError(409, "This needs the vault's post-quantum approver, and this server doesn't hold that key.");
+      throw httpError(409, "Above the approval threshold. This needs a post-quantum (ML-DSA-65) approval.", { needsApproval: true, pq: true });
+    }
+    if (approver && msg.includes(approver.publicKey())) throw httpError(409, "This amount is above the approval threshold. The approver must sign.", { needsApproval: true, pq: false });
+    if (/Error\(Contract, #2\)/.test(msg)) throw httpError(409, "That's over the vault's daily outflow limit. It resets at midnight UTC.");
+    if (/Error\(Contract, #10\)|balance is not sufficient|insufficient/i.test(msg)) throw httpError(409, "The vault doesn't hold enough of that token.");
     throw httpError(502, msg);
   }
 }
@@ -150,9 +189,10 @@ const app = express();
 app.use(express.json());
 
 app.get("/api/config", (_req, res) => send(res, {
-  network: DEPLOYMENT.network, vault: VAULT, explorer: EXPLORER, tokens: TOKENS,
+  network: DEPLOYMENT.network, networkPassphrase: NETWORK, vault: VAULT, explorer: EXPLORER, tokens: TOKENS,
   readOnly: !admin, faucet: DEPLOYMENT.network !== "mainnet" ? { xlm: true, tokens: demoPayer ? TOKENS.filter((t) => t.issuer).map((t) => t.symbol) : [] } : null, admin: ADMIN_ADDRESS, approver: approver?.publicKey() ?? DEPLOYMENT.approver,
   demoPayer: demoPayer?.publicKey() ?? null, vaultUrl: `${EXPLORER}/contract/${VAULT}`,
+  pq: pqOnChain,
 }));
 
 app.get("/api/overview", wrap(async (_req, res) => {
@@ -245,7 +285,11 @@ app.post("/api/pay/build", wrap(async (req, res) => {
   if (!StrKey.isValidEd25519PublicKey(String(from))) throw httpError(400, "Connect a Stellar wallet first");
   const t = tokenBy(inv.token);
   const amount = amt ? toUnits(amt, t.decimals) : inv.amount - inv.paid;
-  const acct = await net.server.getAccount(from).catch(() => { throw httpError(400, "That wallet account isn't funded on this network yet"); });
+  if (inv.status === "paid") throw httpError(409, "This invoice is already paid.");
+  if (inv.status === "void") throw httpError(409, "This invoice was cancelled.");
+  const acct = await net.server.getAccount(from).catch(() => {
+    throw httpError(400, DEPLOYMENT.network === "mainnet" ? "This wallet has no XLM on mainnet yet. Fund it first." : "This wallet isn't funded on testnet yet.", { needsXlm: DEPLOYMENT.network !== "mainnet" });
+  });
   const tx = new TransactionBuilder(acct, { fee: BASE_FEE, networkPassphrase: NETWORK })
     .addOperation(new Contract(inv.token).call("transfer",
       nativeToScVal(from, { type: "address" }), nativeToScVal(cubbyAddress(VAULT, inv.customerId), { type: "address" }), nativeToScVal(amount, { type: "i128" })))
@@ -384,6 +428,7 @@ app.listen(port, () => {
   watcher.start();
   pulse();
   setInterval(pulse, 5000);
+  pqStatus(true).then((p) => console.log(`Post-quantum approver: ${p.registered ? `registered (${p.fingerprint})${p.matchesServer ? ", server holds the key" : ""}` : "not registered"}`));
 });
 
 export { app, books, Books };
