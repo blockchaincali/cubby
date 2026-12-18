@@ -2,7 +2,7 @@
 
 **Virtual accounts for stablecoins on Stellar.** Every customer gets their own deposit address. Every payment lands in one vault, already labelled with who paid. No memos, no spreadsheets.
 
-Built during Stellar Hacks: Full Orbit (14 to 29 December 2026). Runs on Stellar **testnet**.
+Built during Stellar Hacks: Full Orbit (14 to 29 December 2026). Runs on Stellar **testnet** (hosted demo) and **mainnet** (real USDC proof).
 
 - **Live app:** https://cubby.up.railway.app (product page) · [dashboard](https://cubby.up.railway.app/app) · [testnet faucet](https://cubby.up.railway.app/faucet)
 - **Vault contract (testnet):** [`CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A`](https://stellar.expert/explorer/testnet/contract/CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A)
@@ -80,6 +80,21 @@ GitHub Actions runs both on every push, builds the contract with `stellar contra
 | A customer paying an invoice into their own W-address, from a wallet (first vault, before the post-quantum upgrade: [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ)) | [`1fce6a92…1f72`](https://stellar.expert/explorer/testnet/tx/1fce6a927b22a9716774aeb7de8420b5a63370e4da14e7328509bcd9d5ac1f72) |
 | Every other payment | listed with explorer links on the vault page above, under “Live proof” on the product page, and in the dashboard's activity feed |
 
+## Verify it on Stellar (mainnet)
+
+A small production deployment with real USDC, to show the full path works outside testnet. Its limits are deliberately tiny: approval above 5 USDC or 20 XLM, at most 50 USDC or 100 XLM out per day.
+
+| What | ID |
+| --- | --- |
+| Vault contract (mainnet) | [`CCXHRFGI…SDI3`](https://stellar.expert/explorer/public/contract/CCXHRFGIATT7EQJQL6OYUBFDVYI3Q2UK6TC7HVL4GUR5K75Q3VVVSDI3) |
+| Code upload | [`8c17cf31…1f13`](https://stellar.expert/explorer/public/tx/8c17cf31e1b5a26125945f755c93a013d05aea96359c9e7159ef8b757a5c1f13) |
+| Vault creation | [`318ed960…40ce`](https://stellar.expert/explorer/public/tx/318ed9607deef3196cd5817ead72265efc20d27d4abf3bbbdf4592def4e340ce) |
+| USDC policy | [`15724823…fa41`](https://stellar.expert/explorer/public/tx/15724823573a2156f93d8519a0069424c51e67cd73527c9aae2ab0f480bcfa41) |
+| XLM policy | [`4c8583c1…e4dc`](https://stellar.expert/explorer/public/tx/4c8583c190e6ca97f71f1fc727bc68271dbdeb8307472ab9878c8acf03d6e4dc) |
+| Post-quantum approver registered (ML-DSA-65) | [`61279805…d189`](https://stellar.expert/explorer/public/tx/6127980593408ab33651b0697d47025557b6f965b1c24cb95b3c219702b6d189) |
+
+Deploy your own with `cd scripts && npm run deploy:mainnet` (it never asks for a personal wallet's key: it prints an address to fund, checks each step's cost before paying, and resumes safely), run it with `npm run start:mainnet`, and get everything back with `npm run recover:mainnet -- <your address>`. Uploading the contract code cost about 14.4 XLM; everything else cost well under 1 XLM.
+
 ## Repository layout
 
 | Path | What |
@@ -100,7 +115,7 @@ Finished and running on testnet:
 - Hosted checkout that builds the payment for Freighter-compatible wallets, with a testnet funding step.
 
 Honest limits:
-- **Testnet only.** There is no mainnet deployment yet.
+- **Mainnet is a small proof deployment**, not a service: the vault is unaudited, so its limits are tiny and the hosted demo runs on testnet.
 - **Wallet support for W-addresses is new.** Protocol 30 addresses only recently went live, so not every wallet or exchange can send to a `W…` address from its own send screen yet. Cubby's checkout builds the transaction itself, so Freighter-compatible wallets work today.
 - **x402 is not integrated yet.** `@x402/stellar` rejects W-addresses as `payTo`: its destination check allows G, C and M addresses only. The facilitator already compares the recipient with `payTo`, so support needs a one-line change upstream. Per-API-key billing is shown as a use case, not as a finished feature.
 - **The "Try it" section on the product page is an in-page simulation** that explains the idea. The live behaviour is in the dashboard and on-chain.
