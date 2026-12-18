@@ -123,14 +123,19 @@ export function mountX402(app, { network, rpcUrl, vault, token, price, facilitat
 }
 
 /** An "AI agent": calls the paid endpoint with a Stellar key and pays whatever the 402 asks. */
-export async function runAgent({ url, apiKey, agentSecret, network, rpcUrl }) {
+export async function runAgent({ url, apiKey, agentSecret, network, rpcUrl, budget = 10_000_000n }) {
   const caip = network === "mainnet" ? "stellar:pubnet" : "stellar:testnet";
   const steps = [];
   const first = await fetch(url, { headers: { "x-api-key": apiKey } });
   if (first.status !== 402) throw new Error(`Expected HTTP 402, got ${first.status}`);
   const required = JSON.parse(Buffer.from(first.headers.get("payment-required") || "", "base64").toString() || "{}");
   steps.push({ step: "402", accepts: required.accepts });
-  const client = new x402Client().register(caip, new CubbyClientScheme(createEd25519Signer(agentSecret, caip), { url: rpcUrl }));
+  // Spend controls: the agent only pays the asset the 402 named, and never more than its budget per call.
+  const asset = required.accepts?.[0]?.asset;
+  const client = x402Client.fromConfig({
+    schemes: [{ network: caip, client: new CubbyClientScheme(createEd25519Signer(agentSecret, caip), { url: rpcUrl }) }],
+    spendControls: { allowedAssets: asset ? [{ network: caip, asset, maxAmountPerPayment: String(budget) }] : [] },
+  });
   const paid = await wrapFetchWithPayment(fetch, client)(url, { headers: { "x-api-key": apiKey } });
   const body = await paid.json().catch(() => ({}));
   const header = paid.headers.get("payment-response");
