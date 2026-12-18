@@ -467,9 +467,11 @@ let heroSamples = [
   { w: "WC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWAAAAAAAAAAAAAKGAK", id: 2, who: "Atlas Analytics", what: "inv_2 · Q4 data licence", amt: "300.00 USDC" },
   { w: "WC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWAAAAAAAAAAAAA0WRK", id: 3, who: "Research agent rk_7f2", what: "API usage · 1,240 calls", amt: "4.50 USDC" },
 ];
-let hi = 0;
+let hi = 0, heroReady, heroGo = new Promise((r) => (heroReady = r));
+setTimeout(() => heroReady(), 2500); // never wait long if the server is slow
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function heroLoop() {
+  await heroGo; // start with this vault's real addresses, not the placeholders
   while (true) {
     const s = heroSamples[hi++ % heroSamples.length];
     $("devEntry").classList.remove("on"); $("devFloat").classList.remove("on");
@@ -643,11 +645,13 @@ showCode(0);
       const pick = cs[1] || cs[0];
       $("anId").textContent = pick.id; $("anW").textContent = short(pick.cubby);
       const sym = cfg.tokens[0]?.symbol || "USDC";
-      heroSamples = heroSamples.map((s, i) => cs[i] ? { ...s, amt: s.amt.replace("USDC", sym), w: cs[i].cubby, id: cs[i].id, who: cs[i].label.length > 22 ? cs[i].label.slice(0, 21) + "…" : cs[i].label } : s);
+      const small = cfg.network === "mainnet";
+      heroSamples = heroSamples.map((s, i) => cs[i] ? { ...s, amt: small ? `${["0.10", "0.25", "0.05"][i]} ${sym}` : s.amt.replace("USDC", sym), w: cs[i].cubby, id: cs[i].id, who: cs[i].label.length > 22 ? cs[i].label.slice(0, 21) + "…" : cs[i].label } : s);
     }
+    heroReady();
     const es = new EventSource("/api/stream");
     es.addEventListener("ledger", (e) => ($("pLedger").textContent = Number(e.data).toLocaleString()));
-  } catch { $("txs").innerHTML = `<div class="tx"><span class="dim">Couldn't reach the Cubby server.</span></div>`; }
+  } catch { heroReady(); $("txs").innerHTML = `<div class="tx"><span class="dim">Couldn't reach the Cubby server.</span></div>`; }
 })();
 </script>
 <script src="/netswitch.js"></script>
