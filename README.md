@@ -5,7 +5,7 @@
 Built during Stellar Hacks: Full Orbit (14 to 29 December 2026). Runs on Stellar **testnet**.
 
 - **Live app:** https://cubby.up.railway.app (product page) · [dashboard](https://cubby.up.railway.app/app) · [testnet faucet](https://cubby.up.railway.app/faucet)
-- **Vault contract (testnet):** [`CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ)
+- **Vault contract (testnet):** [`CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A`](https://stellar.expert/explorer/testnet/contract/CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A)
 
 ## What it does
 
@@ -72,12 +72,12 @@ GitHub Actions runs both on every push, builds the contract with `stellar contra
 
 | What | ID |
 | --- | --- |
-| Vault contract | [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ) |
-| Vault WASM upload | [`20878968…b2d9`](https://stellar.expert/explorer/testnet/tx/20878968305b9d1d189f3ae082b3ba5b66e00df97c7c007937ac26368fe8b2d9) |
-| Vault deployment | [`796a967e…1592`](https://stellar.expert/explorer/testnet/tx/796a967e8ab08a21f4dd9dd02ee78f361d9e0b773d15af29c2277e22503a1592) |
+| Vault contract | [`CCC3FQ4S…3N6A`](https://stellar.expert/explorer/testnet/contract/CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A) |
+| Vault WASM upload | [`3a3dfdd9…4326`](https://stellar.expert/explorer/testnet/tx/3a3dfdd9d61680db03390454d7f14475205e5125a8e6457948965856b65b4326) |
+| Vault deployment | [`8bf61e70…4b0b`](https://stellar.expert/explorer/testnet/tx/8bf61e70cdcb6b81a53b099a3d9d858754916fa9a6fd23a13b2f663f15db4b0b) |
 | TUSD test token (SAC) | [`CDLIHHXL…ZBXK`](https://stellar.expert/explorer/testnet/contract/CDLIHHXLB7ND5L6LBDXFNGL7KXEJRFRGS7EUUCSHPEBNQU3PLX4DZBXK) |
 | TUSD token deployment | [`09aa3cee…8e89`](https://stellar.expert/explorer/testnet/tx/09aa3cee2eeddc6cb9f0d59e3b1939cacb58b2298054d04ab7f314191a4a8e89) |
-| A customer paying an invoice into their own W-address, from a wallet | [`1fce6a92…1f72`](https://stellar.expert/explorer/testnet/tx/1fce6a927b22a9716774aeb7de8420b5a63370e4da14e7328509bcd9d5ac1f72) |
+| A customer paying an invoice into their own W-address, from a wallet (first vault, before the post-quantum upgrade: [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ)) | [`1fce6a92…1f72`](https://stellar.expert/explorer/testnet/tx/1fce6a927b22a9716774aeb7de8420b5a63370e4da14e7328509bcd9d5ac1f72) |
 | Every other payment | listed with explorer links on the vault page above, under “Live proof” on the product page, and in the dashboard's activity feed |
 
 ## Repository layout
