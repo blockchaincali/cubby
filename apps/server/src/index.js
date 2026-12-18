@@ -12,7 +12,7 @@ import { Books, Watcher, cubbyAddress, outflowMessage, pqVerify } from "cubby-sd
 import { chain } from "./chain.js";
 import { openStore } from "./store.js";
 import { deliver } from "./webhooks.js";
-import { mountX402, runAgent } from "./x402.js";
+import { mountX402, runAgent, lastError as x402Error } from "./x402.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 if (process.argv.includes("--mainnet")) process.env.CUBBY_ENV ||= "mainnet";
@@ -231,12 +231,13 @@ app.post("/api/agent/demo", wrap(async (req, res) => {
   if (!x402) throw httpError(503, "x402 needs the server's admin key to settle payments. Try it on the testnet copy.");
   if (!demoPayer) throw httpError(503, "No demo wallet configured for the agent.");
   const apiKey = /^rk_[A-Za-z0-9]{3,32}$/.test(String(req.body?.apiKey || "")) ? req.body.apiKey : "rk_agent";
+  x402Error.value = null;
   try {
     const r = await runAgent({ url: `http://127.0.0.1:${port}/api/agent/quote`, apiKey, agentSecret: demoPayer.secret(), network: DEPLOYMENT.network, rpcUrl: RPC_URL });
     const tx = r.settlement?.transaction;
     send(res, { ...r, explorer: tx ? txUrl(tx) : null, price: X402_PRICE, token: TOKENS[0].symbol });
   } catch (e) {
-    throw httpError(502, `The agent's paid call failed: ${e.message}`, { steps: e.steps });
+    throw httpError(502, `The agent's paid call failed: ${e.message}`, { steps: e.steps, detail: x402Error.value });
   }
 }));
 app.get("/api/agent/payments", (req, res) => {

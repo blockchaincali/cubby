@@ -56,6 +56,7 @@ export class CubbyClientScheme extends ClientScheme {
 }
 
 const KEY = /^rk_[A-Za-z0-9]{3,32}$/;
+export const lastError = { value: null };
 
 /**
  * Mounts GET /api/agent/quote behind x402. Each API key (x-api-key header or ?key=) is a Cubby
@@ -64,9 +65,20 @@ const KEY = /^rk_[A-Za-z0-9]{3,32}$/;
 export function mountX402(app, { network, rpcUrl, vault, token, price, facilitatorSecret, books, store, onPaid, resource }) {
   const caip = network === "mainnet" ? "stellar:pubnet" : "stellar:testnet";
   const facilitator = new x402Facilitator().register(caip, new CubbyFacilitatorScheme([createEd25519Signer(facilitatorSecret, caip)], { rpcConfig: { url: rpcUrl } }));
+  // The facilitator logs the cause of a rejection with console.error; keep the latest so the
+  // dashboard can show why a payment was refused.
+  const capture = async (fn) => {
+    const orig = console.error, seen = [];
+    console.error = (...a) => { seen.push(a.map((x) => (x instanceof Error ? x.stack || x.message : typeof x === "string" ? x : JSON.stringify(x))).join(" ")); orig(...a); };
+    try {
+      const r = await fn();
+      if (r && (r.isValid === false || r.success === false)) lastError.value = [r.invalidReason || r.errorReason, ...seen].filter(Boolean).join(" · ").slice(0, 1500);
+      return r;
+    } finally { console.error = orig; }
+  };
   const local = {
-    verify: (p, r) => facilitator.verify(p, r),
-    settle: (p, r) => facilitator.settle(p, r),
+    verify: (p, r) => capture(() => facilitator.verify(p, r)),
+    settle: (p, r) => capture(() => facilitator.settle(p, r)),
     getSupported: async () => facilitator.getSupported(),
   };
   const server = new x402ResourceServer(local).register(caip, new ServerScheme());
