@@ -1,4 +1,4 @@
-# Cubby
+# Cubby: Stablecoin Virtual Accounts on Stellar
 
 **Virtual accounts for stablecoins on Stellar.** Every customer gets their own deposit address. Every payment lands in one vault, already labelled with who paid. No memos, no spreadsheets.
 

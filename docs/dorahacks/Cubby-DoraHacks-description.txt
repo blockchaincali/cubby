@@ -1,4 +1,4 @@
-Cubby
+Cubby: Stablecoin Virtual Accounts on Stellar
 Every customer gets their own address. Every payment knows who sent it.
 
 [Upload: cover.gif]
