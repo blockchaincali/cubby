@@ -1,0 +1,25 @@
+{
+  "network": "mainnet",
+  "vault": "CCXHRFGIATT7EQJQL6OYUBFDVYI3Q2UK6TC7HVL4GUR5K75Q3VVVSDI3",
+  "admin": "GC7SBUCZ3I5P34JWHF62EAC5JNMRPRS5DL2HKBAKLPY3KUV53UW5PAUM",
+  "approver": "GABEXHUSYQXYHPRC4PJI752POBTD7FW6EJNQT25BQF4GVK3XIXEN7QLY",
+  "wasmHash": "7b31aa058cfb0130aa93bc812a3649de59ac1f106f4ac0b6f6dc64e0999f6b7d",
+  "uploadTx": "8c17cf31e1b5a26125945f755c93a013d05aea96359c9e7159ef8b757a5c1f13",
+  "createTx": "318ed9607deef3196cd5817ead72265efc20d27d4abf3bbbdf4592def4e340ce",
+  "deployedAt": "2026-12-18T10:43:18.751Z",
+  "complete": true,
+  "tokens": [
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "contract": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+      "decimals": 7
+    },
+    {
+      "symbol": "XLM",
+      "name": "Stellar Lumens",
+      "contract": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+      "decimals": 7
+    }
+  ]
+}
