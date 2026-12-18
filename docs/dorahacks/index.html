@@ -36,7 +36,7 @@ figcaption{font-size:13px;color:var(--g);margin-top:6px}
 <figure><img src="who.png" alt="" loading="lazy"><figcaption>Upload: who.png</figcaption></figure>
 <p>Any business paid by many people in stablecoins:<br>B2B and SaaS companies invoicing clients in USDC.<br>Marketplaces and platforms collecting for many sellers and paying them out.<br>Exchanges and wallets that want a deposit address per user without creating and funding thousands of accounts.<br>API and AI-agent businesses that want each key or agent to have its own top-up address.</p>
 <h2>THE IDEA: VIRTUAL ACCOUNTS ON STELLAR</h2>
-<figure><img src="anatomy.png" alt="" loading="lazy"><figcaption>Upload: anatomy.png</figcaption></figure>
+<figure><img src="anatomy.gif" alt="" loading="lazy"><figcaption>Upload: anatomy.gif</figcaption></figure>
 <p>Stellar&#x27;s Protocol 30 added muxed contract addresses (CAP-84). A W-address is a contract address plus a 64-bit number. Tokens sent to it land in that one contract, and the token&#x27;s transfer event carries the number as to_muxed_id.</p>
 <p>Cubby turns that number into a customer. The vault is the contract, and each customer, invoice payer or API key gets a number, which gives them their own W-address. Creating a customer costs nothing: no account to create, no XLM to lock, no trustline. Every payment lands in one place and arrives already labelled.</p>
 <p>The product page shows the difference with an interactive before-and-after. Pay the same three customers into one shared address and two of the three need a human. Switch to Cubby and all three match themselves.</p>

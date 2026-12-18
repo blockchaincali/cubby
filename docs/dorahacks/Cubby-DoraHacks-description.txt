@@ -57,7 +57,7 @@ API and AI-agent businesses that want each key or agent to have its own top-up a
 
 THE IDEA: VIRTUAL ACCOUNTS ON STELLAR
 
-[Upload: anatomy.png]
+[Upload: anatomy.gif]
 
 Stellar's Protocol 30 added muxed contract addresses (CAP-84). A W-address is a contract address plus a 64-bit number. Tokens sent to it land in that one contract, and the token's transfer event carries the number as to_muxed_id.
 
