@@ -537,7 +537,7 @@ async function pulse() {
 app.get("/api/status", (_req, res) => send(res, { ledger: latestLedger, network: DEPLOYMENT.network }));
 
 app.listen(port, () => {
-  console.log(`Cubby on :${port} · vault ${VAULT} · ${DEPLOYMENT.network}${admin ? "" : " · read-only (no CUBBY_ADMIN_SECRET)"}`);
+  console.log(`Cubby on :${port} · vault ${VAULT} · ${DEPLOYMENT.network}${admin ? "" : " · read-only (no CUBBY_ADMIN_SECRET)"} · ${store.kind} at ${store.file}`);
   watcher.start();
   pulse();
   setInterval(pulse, 5000);
