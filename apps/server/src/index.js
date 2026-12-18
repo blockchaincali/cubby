@@ -193,6 +193,8 @@ app.get("/api/config", (_req, res) => send(res, {
   readOnly: !admin, faucet: DEPLOYMENT.network !== "mainnet" ? { xlm: true, tokens: demoPayer ? TOKENS.filter((t) => t.issuer).map((t) => t.symbol) : [] } : null, admin: ADMIN_ADDRESS, approver: approver?.publicKey() ?? DEPLOYMENT.approver,
   demoPayer: demoPayer?.publicKey() ?? null, vaultUrl: `${EXPLORER}/contract/${VAULT}`,
   pq: pqOnChain,
+  // The same app on the other network, for the Mainnet / Testnet switch.
+  links: { mainnet: process.env.CUBBY_MAINNET_URL || null, testnet: process.env.CUBBY_TESTNET_URL || null },
 }));
 
 app.get("/api/overview", wrap(async (_req, res) => {
@@ -409,7 +411,9 @@ if (!books.customers.size) {
   const a = books.addCustomer("Northwind Studio");
   books.addCustomer("Atlas Analytics");
   books.addCustomer("Research agent (API key rk_7f2)");
-  books.addInvoice({ customerId: a.id, token: TOKENS[0].contract, amount: toUnits("120", TOKENS[0].decimals), memo: "December design retainer" });
+  // On mainnet the sample invoice is real money, so keep it tiny.
+  const mainnet = DEPLOYMENT.network === "mainnet";
+  books.addInvoice({ customerId: a.id, token: TOKENS[0].contract, amount: toUnits(mainnet ? "0.10" : "120", TOKENS[0].decimals), memo: mainnet ? "Try Cubby with 10 cents" : "December design retainer" });
   store.save();
 }
 

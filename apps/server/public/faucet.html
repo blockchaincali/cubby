@@ -47,7 +47,7 @@
 <div class="wrap">
   <div class="top">
     <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="9" fill="#0F6E54"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
-    <a class="back" href="/app">Dashboard →</a>
+    <span style="display:flex;gap:10px;align-items:center"><span data-netswitch></span><a class="back" href="/app">Dashboard →</a></span>
   </div>
 
   <div class="card sheet">
@@ -171,5 +171,6 @@ $("tusd").onclick = async () => {
   }
 };
 </script>
+<script src="/netswitch.js"></script>
 </body>
 </html>

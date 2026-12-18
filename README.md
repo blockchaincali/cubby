@@ -4,7 +4,9 @@
 
 Built during Stellar Hacks: Full Orbit (14 to 29 December 2026). Runs on Stellar **testnet** (hosted demo) and **mainnet** (real USDC proof).
 
-- **Live app:** https://cubby.up.railway.app (product page) · [dashboard](https://cubby.up.railway.app/app) · [testnet faucet](https://cubby.up.railway.app/faucet)
+- **Live app (mainnet, real USDC):** https://cubby.up.railway.app · [dashboard](https://cubby.up.railway.app/app)
+- **Live app (testnet, free):** https://cubby-testnet.up.railway.app · [dashboard](https://cubby-testnet.up.railway.app/app) · [faucet](https://cubby-testnet.up.railway.app/faucet)
+- Every page has a **Mainnet / Testnet** switch. The mainnet copy is read-only: anyone can create and pay an invoice, but no keys that move money are on the server.
 - **Vault contract (testnet):** [`CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A`](https://stellar.expert/explorer/testnet/contract/CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A)
 
 ## What it does
@@ -58,6 +60,8 @@ cd .. && npm start
 | `CUBBY_PQ_SEED` | post-quantum approvals | 32-byte hex seed of the vault's ML-DSA-65 approver key |
 | `RPC_URL` | optional | defaults to `https://soroban-testnet.stellar.org` |
 | `PORT`, `DATA_DIR`, `PUBLIC_URL` | optional | server port, where state is stored, public base URL |
+| `CUBBY_ENV` | optional | `mainnet` runs against `deployments/mainnet.json` |
+| `CUBBY_MAINNET_URL`, `CUBBY_TESTNET_URL` | optional | the two hosted copies, for the Mainnet / Testnet switch |
 
 ### Tests
 

@@ -165,8 +165,9 @@
 <header><div class="in">
   <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14936F"/><stop offset="1" stop-color="#0B5A43"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
   <span class="live" title="The latest Stellar ledger this dashboard has seen"><i></i><span id="netText">Connecting to Stellar…</span></span>
+  <span data-netswitch id="appSwitch"></span>
   <span class="pqpill" id="pqPill" hidden title="Large outflows and policy changes need an ML-DSA-65 signature, verified by the vault on-chain (FIPS 204, CAP-87)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Quantum-safe approvals</span>
-  <nav><a href="/">How it works</a><a href="/faucet">Test funds</a><a id="vaultLink" target="_blank" rel="noopener">Vault ↗</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></nav>
+  <nav><a href="/">How it works</a><a href="/faucet" data-testnet-href="/faucet" data-testnet-text="Free test funds">Test funds</a><a id="vaultLink" target="_blank" rel="noopener">Vault ↗</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></nav>
 </div></header>
 
 <main>
@@ -208,9 +209,10 @@
   <section class="card guide" id="guide" hidden>
     <div class="gh"><div><h2>Try the whole loop in about a minute</h2><p class="mute" id="guideSub">Pay an invoice from your own wallet and watch it reconcile here, live.</p></div><button class="ghost" id="guideClose" aria-label="Hide this guide">✕</button></div>
     <ol class="gsteps">
-      <li id="g1"><b>Get free test money</b><span>XLM and TUSD for any testnet wallet, in two clicks.</span><a class="glink" href="/faucet" target="_blank" rel="noopener">Open the faucet ↗</a></li>
+      <li id="g1" data-only="testnet"><b>Get free test money</b><span>XLM and TUSD for any testnet wallet, in two clicks.</span><a class="glink" href="/faucet" target="_blank" rel="noopener">Open the faucet ↗</a></li>
+      <li id="g1m" data-only="mainnet"><b>Have a little USDC</b><span>Real USDC on Stellar, even 10 cents. No funds? The testnet copy is free.</span><a class="glink" href="/faucet" data-testnet-href="/app" target="_blank" rel="noopener">Try free on testnet ↗</a></li>
       <li id="g2"><b>Open an invoice</b><span>Each one has a pay page and its customer's own address.</span><button class="glink" id="gOpen">Open a pay page ↗</button></li>
-      <li id="g3"><b>Pay from your wallet</b><span>Freighter or a compatible wallet, set to Testnet.</span></li>
+      <li id="g3"><b>Pay from your wallet</b><span>Freighter or a compatible wallet, set to <span class="netlabel">Testnet</span>.</span></li>
       <li id="g4"><b>Watch this page</b><span>The payment lands, is matched to the customer and the invoice turns Paid.</span></li>
     </ol>
   </section>
@@ -391,8 +393,10 @@ async function boot() {
   $("eyebrow").textContent = `Stellar ${cfg.network} · one vault`;
   $("vaultLink").href = cfg.vaultUrl;
   if (cfg.pq?.registered) $("pqPill").hidden = false;
+  document.querySelectorAll(".netlabel").forEach((e) => (e.textContent = cfg.network === "mainnet" ? "Mainnet" : "Testnet"));
   if (cfg.readOnly) {
-    for (const id of ["sweepBtn", "refBtn"]) { $(id).disabled = true; $(id).title = "Read-only: set CUBBY_ADMIN_SECRET to enable"; }
+    for (const id of ["sweepBtn", "refBtn"]) { $(id).disabled = true; $(id).title = cfg.network === "mainnet" ? "On mainnet, money only leaves the vault from the owner's own machine" : "Read-only: set CUBBY_ADMIN_SECRET to enable"; }
+    $("refPolicy").dataset.ro = "1";
     $("eyebrow").textContent += " · read-only";
   }
   $("vaultTag").textContent = short(cfg.vault);
@@ -571,7 +575,7 @@ async function openCustomer(id, quiet) {
   $("dStmt").innerHTML = c.statement.length ? c.statement.slice().reverse().map((l) => `<tr><td>${new Date(l.at).toLocaleString()}</td><td>${esc(l.kind)}</td><td class="mono">${short(l.counterparty)}</td>
     <td class="amt ${String(l.amount).startsWith("-") ? "out" : "in"}"><a href="${l.explorer}" target="_blank" rel="noopener">${fmt(l.amount)} ${l.tokenSymbol || ""} ↗</a></td></tr>`).join("")
     : `<tr><td colspan="4" class="empty">No payments yet.</td></tr>`;
-  $("refPolicy").textContent = "Small refunds need only the admin key. Above the policy threshold the vault also demands the approver's signature, and a daily cap applies.";
+  $("refPolicy").textContent = $("refPolicy").dataset.ro ? "This public copy can't move money: refunds are signed from the owner's own machine, with the post-quantum approver above the threshold." : "Small refunds need only the admin key. Above the policy threshold the vault also demands a post-quantum (or approver) signature, and a daily cap applies.";
   if (!quiet) { $("drawer").classList.add("show"); $("scrim").classList.add("show"); }
 }
 function closeDrawer() { current = null; $("drawer").classList.remove("show"); $("scrim").classList.remove("show"); }
@@ -682,7 +686,7 @@ function guide() {
   const received = overview.totals.some((t) => BigInt(t.received) > 0n);
   $("guide").hidden = false;
   if (received) {
-    ["g1", "g2", "g3", "g4"].forEach((id) => $(id).classList.add("done"));
+    ["g1", "g1m", "g2", "g3", "g4"].forEach((id) => $(id).classList.add("done"));
     $("guideSub").textContent = "Done. A payment landed and reconciled itself. Try a refund above the threshold next to see the post-quantum approval.";
   }
 }
@@ -699,5 +703,6 @@ $("gOpen").onclick = async () => {
 
 boot().catch((e) => { $("brief").textContent = "Couldn't reach the Cubby server. Is it running?"; console.error(e); });
 </script>
+<script src="/netswitch.js"></script>
 </body>
 </html>

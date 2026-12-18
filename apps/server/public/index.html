@@ -23,12 +23,15 @@
   .nav.solid{background:rgba(245,245,241,.86);backdrop-filter:saturate(1.4) blur(12px);border-color:var(--line)}
   .nav .wrap{height:66px;display:flex;align-items:center;gap:22px}
   .nav .logo{color:#fff;transition:color .3s}.nav.solid .logo{color:var(--ink)}
+  .nav #navSwitch{margin-left:8px}
   .nav .links{margin-left:auto;display:flex;align-items:center;gap:4px}
-  .nav .links a{color:#BFD6CC;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:9px;transition:color .2s,background .2s}
+  .nav .links a{white-space:nowrap;color:#BFD6CC;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:9px;transition:color .2s,background .2s}
   .nav.solid .links a{color:var(--mute)}
   .nav .links a:hover{color:#fff;background:rgba(255,255,255,.08)}.nav.solid .links a:hover{color:var(--ink);background:var(--sunk)}
   .nav .links .cta{background:#3DDC97;color:#06231A!important;font-weight:600;margin-left:6px}
   .nav.solid .links .cta{background:var(--brand);color:#fff!important}
+  @media (max-width:1380px){.nav .links a[href="#problem"],.nav .links a[href="#dev"]{display:none}}
+  @media (max-width:1100px){.nav .links a[href="#pq"],.nav .links a[href="#live"]{display:none}}
   @media (max-width:760px){.nav .links a:not(.cta){display:none}}
 
   /* hero */
@@ -230,7 +233,7 @@
 
 <nav class="nav" id="nav"><div class="wrap">
   <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14936F"/><stop offset="1" stop-color="#0B5A43"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
-  <div class="links"><a href="#problem">Problem</a><a href="#try">Try it</a><a href="#how">How it works</a><a href="#pq">Quantum-safe</a><a href="#live">Live proof</a><a href="#dev">Developers</a><a href="/faucet">Get test funds</a><a class="cta" href="/app">Open dashboard</a></div>
+  <span data-netswitch class="dark" id="navSwitch"></span><div class="links"><a href="#problem">Problem</a><a href="#try">Try it</a><a href="#how">How it works</a><a href="#pq">Quantum-safe</a><a href="#live">Live proof</a><a href="#dev">Developers</a><a href="/faucet" data-testnet-href="/" data-testnet-text="Try free on testnet">Get test funds</a><a class="cta" href="/app">Open dashboard</a></div>
 </div></nav>
 
 <header class="hero">
@@ -292,7 +295,7 @@
         <div class="lines" id="lines"><div class="ph">Payments will appear here.</div></div>
       </div>
     </div>
-    <div class="simnote"><span class="verdict" id="verdict">This is an in-page simulation.</span><span>The live version runs on Stellar testnet:</span><a href="/app">open the dashboard</a><span>·</span><a href="#live">see real transactions</a></div>
+    <div class="simnote"><span class="verdict" id="verdict">This is an in-page simulation.</span><span>The live version runs on Stellar <span class="netname">testnet</span>:</span><a href="/app">open the dashboard</a><span>·</span><a href="#live">see real transactions</a></div>
   </div>
 </section>
 
@@ -427,8 +430,8 @@
 <div class="wrap">
   <div class="final reveal">
     <h2>Stop matching payments by hand.</h2>
-    <p>Grab free test funds, open the dashboard, create an invoice and pay it from your wallet. It reconciles while you watch.</p>
-    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn glow" href="/app">Open the live dashboard ↗</a><a class="btn line" href="/faucet">Get free test funds</a></div>
+    <p data-only="testnet">Grab free test funds, open the dashboard, create an invoice and pay it from your wallet. It reconciles while you watch.</p><p data-only="mainnet">Pay a 10-cent invoice in real USDC and watch it reconcile. No USDC on Stellar? The testnet copy is free and works the same way.</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn glow" href="/app">Open the live dashboard ↗</a><a class="btn line" href="/faucet" data-testnet-href="/app" data-testnet-text="Try it free on testnet">Get free test funds</a></div>
   </div>
 </div>
 <footer>
@@ -439,7 +442,7 @@
         <p class="about">Virtual accounts for stablecoins on Stellar. A deposit address for every customer, one vault, and books that reconcile themselves.</p>
         <span class="status"><i></i><span id="fStatus">Vault live on Stellar testnet</span></span>
       </div>
-      <div><h4>Product</h4><ul><li><a href="/app">Dashboard</a></li><li><a href="#try">Try it</a></li><li><a href="#how">How it works</a></li><li><a href="#who">Use cases</a></li><li><a href="#live">Live proof</a></li><li><a href="/faucet">Testnet faucet</a></li></ul></div>
+      <div><h4>Product</h4><ul><li><a href="/app">Dashboard</a></li><li><a href="#try">Try it</a></li><li><a href="#how">How it works</a></li><li><a href="#who">Use cases</a></li><li><a href="#live">Live proof</a></li><li><a href="/faucet" data-testnet-href="/faucet">Testnet faucet</a></li></ul></div>
       <div><h4>Developers</h4><ul><li><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></li><li><a href="https://github.com/blockchaincali/cubby/tree/main/packages/sdk" target="_blank" rel="noopener">TypeScript SDK ↗</a></li><li><a href="https://github.com/blockchaincali/cubby/tree/main/contracts/vault" target="_blank" rel="noopener">Vault contract ↗</a></li><li><a id="fVault" href="#live" target="_blank" rel="noopener">Vault on Stellar Expert ↗</a></li></ul></div>
       <div><h4>Built on</h4><ul><li><a href="https://stellar.org" target="_blank" rel="noopener">Stellar ↗</a></li><li><a href="https://developers.stellar.org/docs/build/smart-contracts/overview" target="_blank" rel="noopener">Soroban smart contracts ↗</a></li><li><a href="https://github.com/stellar/stellar-protocol/blob/master/core/cap-0084.md" target="_blank" rel="noopener">CAP-84 muxed contract addresses ↗</a></li><li><a href="https://www.freighter.app" target="_blank" rel="noopener">Freighter wallet ↗</a></li></ul></div>
     </div>
@@ -624,7 +627,7 @@ showCode(0);
     const [cfg, ov, cs] = await Promise.all(["/api/config", "/api/overview", "/api/customers"].map((u) => fetch(u).then((r) => r.json())));
     $("pVault").textContent = short(cfg.vault); $("anVault").textContent = short(cfg.vault); $("devVault").textContent = "Vault " + short(cfg.vault);
     $("idVault").textContent = cfg.vault + " ↗"; $("idVault").href = cfg.vaultUrl; $("fVault").href = cfg.vaultUrl; $("fStatus").textContent = `Vault live on Stellar ${cfg.network}`;
-    $("netName").textContent = cfg.network; $("heroBadge").textContent = `Live on Stellar ${cfg.network} · Protocol 30`;
+    $("netName").textContent = cfg.network; document.querySelectorAll(".netname").forEach((e) => (e.textContent = cfg.network)); $("heroBadge").textContent = `Live on Stellar ${cfg.network} · Protocol 30`;
     if (ov.ledger) $("pLedger").textContent = ov.ledger.toLocaleString();
     const b = ov.balances.find((x) => x.vault && x.vault !== "0") || ov.balances[0];
     $("lVault").textContent = b && b.vault !== null ? `${fmt(b.vault)} ${b.token}` : "–";
@@ -647,5 +650,6 @@ showCode(0);
   } catch { $("txs").innerHTML = `<div class="tx"><span class="dim">Couldn't reach the Cubby server.</span></div>`; }
 })();
 </script>
+<script src="/netswitch.js"></script>
 </body>
 </html>

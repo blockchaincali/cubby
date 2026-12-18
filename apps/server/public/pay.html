@@ -62,7 +62,7 @@
 <div class="wrap">
   <div class="top">
     <a class="logo" href="/" aria-label="Cubby"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14936F"/><stop offset="1" stop-color="#0B5A43"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
-    <span class="live" id="net"><i></i><span>Stellar</span></span>
+    <span data-netswitch id="paySwitch"></span>
   </div>
 
   <div class="card sheet" aria-live="polite">
@@ -75,6 +75,7 @@
     </div>
 
     <div class="body">
+      <div class="realmoney" data-only="mainnet"><span>⚠</span><span><b>Real money.</b> This invoice is paid with real funds on Stellar mainnet. Nothing to spare? <a href="/faucet" data-testnet-href="/app">Try Cubby free on testnet</a>.</span></div>
       <div class="steps" aria-label="Payment progress">
         <div class="step on" id="s1"><i></i>Ready to pay</div>
         <div class="step" id="s2"><i></i>Seen on Stellar</div>
@@ -87,7 +88,7 @@
           <div>
             <label>Send to this customer's own address</label>
             <div class="addr mono"><span id="addr">–</span><button class="copy" id="copyAddr" aria-label="Copy address">Copy</button></div>
-            <div class="why">Pay with Freighter or a compatible wallet. On testnet, the button below adds test funds to your wallet if it needs them.</div>
+            <div class="why">Pay with Freighter or a compatible wallet.<span data-only="testnet"> On testnet, the button below adds test funds to your wallet if it needs them.</span></div>
           </div>
         </div>
         <div class="actions">
@@ -236,6 +237,10 @@ async function payFromWallet(retried = false) {
           : `Your wallet (${short(wallet.address)}) is short on ${e.token}. Grab 1,000 test ${e.token} and pay.`;
         $("fund").hidden = false; btn("Pay with your Stellar wallet"); return;
       }
+      if (cfg.network === "mainnet" && (e.needsTrustline || e.needsFunds || /no XLM on mainnet|can't hold|enough/.test(e.message))) {
+        const t = cfg.links?.testnet ? ` Or <a href="${cfg.links.testnet.replace(/\/$/, "")}/app">try Cubby free on testnet</a>.` : "";
+        throw Object.assign(new Error(e.message), { html: `${e.message} Add a little USDC (and XLM for fees) to this wallet on Stellar.${t}` });
+      }
       throw e;
     }
     btn("Confirm in your wallet…", true);
@@ -243,7 +248,8 @@ async function payFromWallet(retried = false) {
     btn("Sending on Stellar…", true);
     await inFlight(() => post("/api/pay/submit", { xdr: signed }));
   } catch (e) {
-    if (e.noWallet) $("err").innerHTML = `No Stellar wallet found in this browser. <a href="https://www.freighter.app" target="_blank" rel="noopener">Install Freighter</a> (free, about a minute), set it to ${cfg.network === "mainnet" ? "Mainnet" : "Testnet"}, then press Pay again.`;
+    if (e.html) $("err").innerHTML = e.html;
+    else if (e.noWallet) $("err").innerHTML = `No Stellar wallet found in this browser. <a href="https://www.freighter.app" target="_blank" rel="noopener">Install Freighter</a> (free, about a minute), set it to ${cfg.network === "mainnet" ? "Mainnet" : "Testnet"}, then press Pay again.`;
     else $("err").textContent = e.message || String(e);
   }
   btn("Pay with your Stellar wallet");
@@ -265,9 +271,9 @@ $("fundBtn").onclick = async () => {
 
 cfg = await (await fetch("/api/config")).json();
 if (!cfg.faucet) $("faucetLink").hidden = true;
-$("net").querySelector("span").textContent = `Stellar ${cfg.network}`;
 await load();
 setInterval(() => { if (inv && inv.status !== "paid") load(); }, 4000);
 </script>
+<script src="/netswitch.js"></script>
 </body>
 </html>
