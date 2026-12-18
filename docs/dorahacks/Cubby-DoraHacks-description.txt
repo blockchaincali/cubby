@@ -35,7 +35,7 @@ The mainnet site is read-only by design. Anyone can create an invoice and pay it
 
 THE PROBLEM
 
-[Upload: problem.png]
+[Upload: problem.gif]
 
 Stablecoins settle in seconds, but most businesses that accept them still reconcile by hand. The usual setup is one deposit address shared by every customer, plus a request to type a memo or reference. Memos get forgotten, mistyped, or stripped by exchanges and wallets that don't support them. The payment arrives with no name on it, and someone in finance matches amounts to invoices and emails customers to ask who sent what.
 
