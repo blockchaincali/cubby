@@ -24,8 +24,10 @@ export async function openStore(dir, vault) {
 
 function openSqlite({ DatabaseSync }, dir, vault) {
   const file = path.join(dir, "cubby.db");
-  const db = new DatabaseSync(file);
+  // During a redeploy the old instance may still hold the volume for a moment: wait for it.
+  const db = new DatabaseSync(file, { timeout: 15000 });
   db.exec(`
+    PRAGMA busy_timeout = 15000;
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);

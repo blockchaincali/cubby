@@ -15,6 +15,9 @@ import { deliver } from "./webhooks.js";
 import { mountX402, runAgent, lastError as x402Error } from "./x402.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+// A failed background task (an RPC hiccup, a dropped stream) shouldn't take the whole server down.
+process.on("unhandledRejection", (e) => console.error("[cubby] unhandled:", e?.stack || e));
+process.on("uncaughtException", (e) => console.error("[cubby] uncaught:", e?.stack || e));
 if (process.argv.includes("--mainnet")) process.env.CUBBY_ENV ||= "mainnet";
 if (process.env.CUBBY_ENV === "mainnet") process.env.CUBBY_DEPLOYMENT ||= "deployments/mainnet.json";
 // CUBBY_ENV=mainnet loads apps/server/.env.mainnet instead of .env.
