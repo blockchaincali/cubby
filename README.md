@@ -96,6 +96,10 @@ A small production deployment with real USDC, to show the full path works outsid
 | USDC policy | [`15724823…fa41`](https://stellar.expert/explorer/public/tx/15724823573a2156f93d8519a0069424c51e67cd73527c9aae2ab0f480bcfa41) |
 | XLM policy | [`4c8583c1…e4dc`](https://stellar.expert/explorer/public/tx/4c8583c190e6ca97f71f1fc727bc68271dbdeb8307472ab9878c8acf03d6e4dc) |
 | Post-quantum approver registered (ML-DSA-65) | [`61279805…d189`](https://stellar.expert/explorer/public/tx/6127980593408ab33651b0697d47025557b6f965b1c24cb95b3c219702b6d189) |
+| **Real USDC payment:** 0.25 USDC into customer #1's own W-address, attributed and reconciled automatically | [`b91a830b…301c`](https://stellar.expert/explorer/public/tx/b91a830ba8aae9258a7dedd30a90c5d3e642ac205e661fbdcdedc3ae95dc301c) |
+| **Real USDC payment:** 0.10 USDC into customer #4's own W-address | [`b751656e…545f`](https://stellar.expert/explorer/public/tx/b751656e8c45a61b0b73baaf76accdad852f9022b24b87b02729f2c410e5545f) |
+
+Both payments are ordinary token transfers from a wallet to a `W…` address. On-chain they land in the one vault contract with `destination_muxed_id` 1 and 4, which is how Cubby knows who paid without any memo.
 
 Deploy your own with `cd scripts && npm run deploy:mainnet` (it never asks for a personal wallet's key: it prints an address to fund, checks each step's cost before paying, and resumes safely), run it with `npm run start:mainnet`, and get everything back with `npm run recover:mainnet -- <your address>`. Uploading the contract code cost about 14.4 XLM; everything else cost well under 1 XLM.
 
