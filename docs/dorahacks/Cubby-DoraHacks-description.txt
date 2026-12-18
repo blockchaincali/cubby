@@ -37,11 +37,11 @@ THE PROBLEM
 
 [Upload: problem.gif]
 
-Stablecoins settle in seconds, but most businesses that accept them still reconcile by hand. The usual setup is one deposit address shared by every customer, plus a request to type a memo or reference. Memos get forgotten, mistyped, or stripped by exchanges and wallets that don't support them. The payment arrives with no name on it, and someone in finance matches amounts to invoices and emails customers to ask who sent what.
+Stablecoins settle in seconds, but knowing who paid still depends on a memo. The common setup on Stellar is one deposit account shared by every customer, with each payer asked to type a memo or reference. When it's forgotten or mistyped, the money arrives with no name on it and someone has to match it by hand or chase the customer; some exchanges charge a fee just to try.
 
-The alternative, a separate Stellar account per customer, avoids memos but costs a funded account and a trustline for every customer, scatters the money across thousands of accounts, and still needs sweeping and bookkeeping on top.
+The alternatives each fall short. A separate Stellar account per customer avoids memos but costs a funded account and a trustline every time, and scatters the money across thousands of accounts. Muxed M-addresses fixed attribution for ordinary accounts, but the money still sits in a plain account with no rules on who can move it out.
 
-Banks solved this decades ago with virtual accounts: a unique account number for each customer, all landing in one pool. Cubby brings that to Stellar.
+Banks solved this decades ago with virtual accounts: a unique account number for each customer, all landing in one pool. Cubby brings that to Stellar with Protocol 30's W-addresses, which point to a contract instead of an account. Every payment is attributed automatically and lands in a vault that enforces payout limits, a second approver and post-quantum approvals on-chain.
 
 
 WHO IT'S FOR
@@ -122,6 +122,8 @@ A business can register an ML-DSA-65 public key (NIST FIPS 204) with its vault. 
 
 The contract checks the signature itself, on Stellar, in about 2.9 million CPU instructions, well inside a transaction's budget. Even if an attacker forged the classical keys, they would be limited to the threshold per outflow and the daily cap.
 
+The approver key never touches the server. When a large outflow is requested, the server opens an approval request. The approver's phone or laptop, with Cubby's approver page open, rebuilds the exact message from the request's details, signs it in the browser and sends back only the signature. The server checks it against the key registered on-chain before submitting. A stolen server key can't move more than the threshold.
+
 The post-quantum approver is registered on the mainnet vault (https://stellar.expert/explorer/public/tx/6127980593408ab33651b0697d47025557b6f965b1c24cb95b3c219702b6d189). The demo below runs on testnet so it can move a large amount: a 550 test-dollar refund to Northwind, above the threshold. Cubby asks for post-quantum approval, signs with ML-DSA-65, the vault verifies it on-chain, and the refund lands in Northwind's wallet.
 
 [Upload: pq-refund.gif]
@@ -131,6 +133,15 @@ Every outflow approved this way is marked in the live activity feed.
 [Upload: activity.png]
 
 
+PAY PER CALL FOR APIS AND AI AGENTS (x402)
+
+Every API key or AI agent can be a customer with its own cubby. Cubby's paid endpoint answers HTTP 402 with that key's W-address as the place to pay. The caller signs the payment and retries, the payment settles on Stellar, and the data comes back. The money lands in the vault already labelled with the key, and the books credit it like any other payment.
+
+This runs on the official x402 packages. @x402/stellar doesn't accept W-addresses yet, so Cubby extends two methods: the client's address check and the facilitator's reading of the muxed transfer event. Both changes are written up as a ready-to-merge upstream patch in the repo (docs/x402-w-addresses.md), and the same fix also covers M-addresses.
+
+Try it from the testnet dashboard with one click (Run an AI agent that pays per call), or from a terminal with npm run agent: it makes a fresh wallet, funds it, gets HTTP 402, pays and prints the data.
+
+
 WHY YOUR MONEY STAYS SAFE
 
 [Upload: safety.png]
@@ -138,7 +149,7 @@ WHY YOUR MONEY STAYS SAFE
 The vault holds the money. Funds sit in one Soroban contract. The server reads the chain and builds transactions, and nothing else.
 No memo to get wrong. The address says who paid, and attribution comes from the token's own transfer event.
 Limits on every payout. A threshold above which a second approver must sign, and a daily cap per token, both set in the contract.
-Quantum-safe approver. Large payouts, policy changes and key rotation need an ML-DSA-65 signature checked on-chain.
+Quantum-safe approver. Large payouts, policy changes and key rotation need an ML-DSA-65 signature checked on-chain, made on the approver's own device.
 No replays. Each approval signs one exact action with a one-time nonce.
 Read-only by default. The public mainnet copy holds no key that moves money: anyone can bill and pay, nobody can withdraw.
 
@@ -147,7 +158,7 @@ WHY THIS DESIGN
 
 [Upload: compare.png]
 
-A shared address is free but loses track of who paid. An account per customer knows who paid but costs a funded account and a trustline each time and scatters the money. Cubby keeps the best of both: every customer is identified, a new customer costs nothing, the money stays in one vault, and payouts follow rules the contract enforces.
+A shared address is free but loses track of who paid. An account per customer knows who paid but costs a funded account and a trustline each time and scatters the money. A muxed M-address knows who paid and keeps the money in one place, but that place is an ordinary account: whoever holds its key can move everything, with no limits. Cubby keeps what works in each: every customer is identified, a new customer costs nothing, the money stays in one vault, and payouts follow rules the contract enforces, including quantum-safe approvals.
 
 
 HOW IT USES STELLAR
@@ -176,8 +187,8 @@ FOR DEVELOPERS
 [Upload: developers.png]
 
 cubby-sdk (TypeScript): W-address helpers, a transfer-event decoder, a Books reconciliation engine (exact, partial and overpayments, credit, statements), a Watcher for Stellar RPC, and post-quantum message signing that matches the contract byte for byte. 23 tests.
-Server: a REST API, a live event stream, HMAC-signed webhooks, the dashboard and hosted checkout.
-CI: GitHub Actions runs both test suites on every push, builds the contract and publishes the WASM with its SHA-256. The deploy script checks that hash before deploying.
+Server: a REST API, a live event stream, HMAC-signed webhooks, x402 pay-per-call, the approver device, the dashboard and hosted checkout, with its state in SQLite. 6 tests.
+CI: GitHub Actions runs all three test suites on every push, builds the contract and publishes the WASM with its SHA-256. The deploy script checks that hash before deploying.
 Run it yourself: git clone, then npm install && npm start. With no keys at all it runs read-only against the live vault. Scripts deploy your own vault on testnet or mainnet, and a recovery script sweeps everything back when you're done.
 
 The product page is not a mockup: its numbers and transaction links are read from the live vault.
@@ -202,20 +213,19 @@ No wallet? The product page's before-and-after demo, the live proof section and 
 
 WHAT'S FINISHED, AND WHAT ISN'T
 
-Finished: the vault contract with on-chain policy, daily limit and ML-DSA-65 approval; per-customer W-addresses with automatic reconciliation (exact, partial, overpayment, credit); the dashboard, invoices, statements, refunds, sweeps and webhooks; hosted checkout with wallet and network checks; a mainnet deployment with real USDC payments; and a testnet copy with a faucet.
+Finished: the vault contract with on-chain policy, daily limit and ML-DSA-65 approval; per-customer W-addresses with automatic reconciliation (exact, partial, overpayment, credit); the approver device that keeps the post-quantum key off the server; x402 pay-per-call into each API key's own W-address; SQLite storage; the dashboard, invoices, statements, refunds, sweeps and webhooks; hosted checkout with wallet and network checks; a mainnet deployment with real USDC payments, including one sent from a wallet's own send screen straight to a W-address; and a testnet copy with a faucet.
 
 Honest limits:
-The mainnet vault is a small, unaudited proof, so its limits are deliberately tiny (approval above 5 USDC, at most 50 USDC out per day).
-W-addresses are new, so not every wallet or exchange can send to one from its own send screen yet. Cubby's checkout builds the transaction itself, so Freighter-compatible wallets work today.
-x402 is not integrated yet. @x402/stellar rejects W-addresses as payTo, which needs a one-line change upstream. Per-API-key billing is shown as a use case, not a finished feature.
-In this demo the post-quantum key lives on the same server as the admin key. In production it belongs on a separate device or HSM.
-State is a JSON file, which is fine for a demo; a real deployment would use a database.
+The mainnet vault is unaudited, so its limits are deliberately small (approval above 5 USDC, at most 50 USDC out per day). Both are on-chain settings the owner can raise.
+The Try it section on the product page is an in-page simulation that explains the idea; the live behaviour is in the dashboard and on-chain.
+On testnet the approver key is published so anyone can try the approver device. The mainnet approver key has never left the owner's machine.
+TUSD is a test dollar issued for the demo, not real USDC.
 
 
 WHAT'S NEXT
 
-Send the one-line x402 fix upstream, so APIs and AI agents can bill per key into their own cubbies.
-Move the post-quantum approver to a separate device, with a simple approval app.
+Send the x402 W-address patch upstream to @x402/stellar.
+An installable approver app (passkey-protected) so the post-quantum key can live on a phone.
 Recurring invoices, payment reminders and exports for accounting tools.
 A database and multi-vault support for businesses with many entities.
 An audit, then higher mainnet limits and the first business paying through Cubby day to day.
@@ -223,7 +233,7 @@ An audit, then higher mainnet limits and the first business paying through Cubby
 
 TECH
 
-Stellar Protocol 30 (CAP-84 muxed contract addresses, CAP-87 ML-DSA), Soroban (Rust, soroban-sdk 30), Stellar Asset Contracts, Stellar RPC, stellar-sdk 17.5, @noble/post-quantum, TypeScript SDK, Node.js and Express, Freighter, Railway, GitHub Actions. 18 contract tests and 23 SDK tests.
+Stellar Protocol 30 (CAP-84 muxed contract addresses, CAP-87 ML-DSA), Soroban (Rust, soroban-sdk 30), Stellar Asset Contracts, Stellar RPC, stellar-sdk 17.5, x402 (@x402/core, @x402/stellar, @x402/express, @x402/fetch), @noble/post-quantum, TypeScript SDK, Node.js, Express and SQLite, Freighter, Railway, GitHub Actions. 18 contract tests, 23 SDK tests and 6 server tests.
 
 
 LINKS
