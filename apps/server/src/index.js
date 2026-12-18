@@ -37,7 +37,15 @@ const port = Number(process.env.PORT) || 3000;
 const PUBLIC_URL = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
 
 const net = chain({ rpcUrl: RPC_URL, passphrase: NETWORK });
-const store = await openStore(process.env.DATA_DIR || path.join(here, "..", DEPLOYMENT.network === "mainnet" ? "data-mainnet" : "data"), DEPLOYMENT.vault);
+const DEFAULT_DATA = path.join(here, "..", DEPLOYMENT.network === "mainnet" ? "data-mainnet" : "data");
+const DATA_DIR = process.env.DATA_DIR || DEFAULT_DATA;
+// Moving to a new DATA_DIR (e.g. a mounted volume): bring the existing books along the first time.
+if (DATA_DIR !== DEFAULT_DATA && !fs.existsSync(path.join(DATA_DIR, "cubby.db")) && fs.existsSync(DEFAULT_DATA)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  for (const f of fs.readdirSync(DEFAULT_DATA)) if (/^(cubby\.db(-wal|-shm)?|state\.json)$/.test(f)) fs.copyFileSync(path.join(DEFAULT_DATA, f), path.join(DATA_DIR, f));
+  console.log(`[cubby] copied existing data from ${DEFAULT_DATA} to ${DATA_DIR}`);
+}
+const store = await openStore(DATA_DIR, DEPLOYMENT.vault);
 const books = store.books;
 const sseClients = new Set();
 let latestLedger = null;
