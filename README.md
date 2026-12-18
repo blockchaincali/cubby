@@ -91,6 +91,8 @@ GitHub Actions runs both on every push, builds the contract with `stellar contra
 | TUSD test token (SAC) | [`CDLIHHXL…ZBXK`](https://stellar.expert/explorer/testnet/contract/CDLIHHXLB7ND5L6LBDXFNGL7KXEJRFRGS7EUUCSHPEBNQU3PLX4DZBXK) |
 | TUSD token deployment | [`09aa3cee…8e89`](https://stellar.expert/explorer/testnet/tx/09aa3cee2eeddc6cb9f0d59e3b1939cacb58b2298054d04ab7f314191a4a8e89) |
 | A customer paying an invoice into their own W-address, from a wallet (first vault, before the post-quantum upgrade: [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ)) | [`1fce6a92…1f72`](https://stellar.expert/explorer/testnet/tx/1fce6a927b22a9716774aeb7de8420b5a63370e4da14e7328509bcd9d5ac1f72) |
+| x402: an AI agent's paid API call, settled into its API key's own W-address | [`57405842…4c06`](https://stellar.expert/explorer/testnet/tx/57405842827fbf1f5cf010358e2956ed4fc2f64aa596981f22e1f3c562284c06) |
+| A 550 TUSD refund above the threshold, signed with ML-DSA-65 on the approver device (the server never held the key) | [`170f25ef…edc6`](https://stellar.expert/explorer/testnet/tx/170f25ef932586b0e9a0ca77d3aab8f323f2066967b441ab22375dac9b93edc6) |
 | Every other payment | listed with explorer links on the vault page above, under “Live proof” on the product page, and in the dashboard's activity feed |
 
 ## Verify it on Stellar (mainnet)
