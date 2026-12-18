@@ -12,7 +12,7 @@ Testnet faucet: https://cubby-testnet.up.railway.app/faucet
 Source: https://github.com/blockchaincali/cubby
 Vault contract on mainnet: CCXHRFGIATT7EQJQL6OYUBFDVYI3Q2UK6TC7HVL4GUR5K75Q3VVVSDI3
 Vault contract on testnet: CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A
-Demo video: [YOUTUBE LINK]
+Demo video: https://youtu.be/XUtxr26peYY
 
 
 LIVE ON MAINNET TODAY
@@ -235,4 +235,4 @@ Mainnet vault: https://stellar.expert/explorer/public/contract/CCXHRFGIATT7EQJQL
 Testnet vault: https://stellar.expert/explorer/testnet/contract/CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A
 Mainnet payments: https://stellar.expert/explorer/public/tx/b91a830ba8aae9258a7dedd30a90c5d3e642ac205e661fbdcdedc3ae95dc301c and https://stellar.expert/explorer/public/tx/b751656e8c45a61b0b73baaf76accdad852f9022b24b87b02729f2c410e5545f
 Contract build: https://github.com/blockchaincali/cubby/releases/tag/vault-latest
-Demo video: [YOUTUBE LINK]
+Demo video: https://youtu.be/XUtxr26peYY
