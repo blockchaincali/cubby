@@ -8,10 +8,11 @@ import QRCode from "qrcode";
 import {
   Asset, BASE_FEE, Contract, Keypair, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
-import { Books, Watcher, cubbyAddress, outflowMessage, pqKeypair, pqSign } from "cubby-sdk";
+import { Books, Watcher, cubbyAddress, outflowMessage, pqVerify } from "cubby-sdk";
 import { chain } from "./chain.js";
 import { openStore } from "./store.js";
 import { deliver } from "./webhooks.js";
+import { mountX402, runAgent } from "./x402.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 if (process.argv.includes("--mainnet")) process.env.CUBBY_ENV ||= "mainnet";
@@ -32,10 +33,11 @@ const admin = process.env.CUBBY_ADMIN_SECRET ? Keypair.fromSecret(process.env.CU
 const ADMIN_ADDRESS = admin?.publicKey() ?? DEPLOYMENT.admin;
 const approver = process.env.CUBBY_APPROVER_SECRET ? Keypair.fromSecret(process.env.CUBBY_APPROVER_SECRET) : null;
 const demoPayer = process.env.CUBBY_DEMO_PAYER_SECRET ? Keypair.fromSecret(process.env.CUBBY_DEMO_PAYER_SECRET) : null;
+const port = Number(process.env.PORT) || 3000;
 const PUBLIC_URL = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
 
 const net = chain({ rpcUrl: RPC_URL, passphrase: NETWORK });
-const store = openStore(process.env.DATA_DIR || path.join(here, "..", DEPLOYMENT.network === "mainnet" ? "data-mainnet" : "data"), DEPLOYMENT.vault);
+const store = await openStore(process.env.DATA_DIR || path.join(here, "..", DEPLOYMENT.network === "mainnet" ? "data-mainnet" : "data"), DEPLOYMENT.vault);
 const books = store.books;
 const sseClients = new Set();
 let latestLedger = null;
@@ -129,58 +131,80 @@ async function vaultBalance(token) {
 }
 
 // ------------------------------------------------------------------ post-quantum approver
-// CUBBY_PQ_SEED is a 32-byte hex seed for the vault's ML-DSA-65 approver key. When the vault has a
-// post-quantum approver registered, large outflows carry an ML-DSA-65 signature checked on-chain.
-const pqKeys = process.env.CUBBY_PQ_SEED ? pqKeypair(Buffer.from(process.env.CUBBY_PQ_SEED, "hex")) : null;
-let pqOnChain = null; // { registered, matchesServer, fingerprint }
+// The vault's ML-DSA-65 approver key never lives on this server. When an outflow is above the
+// threshold, the server opens an approval request; the approver device (any browser holding the
+// key, see /approver) rebuilds the exact message from the request's details, signs it, and sends
+// back only the signature. The server checks it against the key registered on-chain, then submits.
+if (process.env.CUBBY_PQ_SEED) console.warn("[cubby] CUBBY_PQ_SEED is ignored: the post-quantum approver key belongs on the approver's device, not the server.");
+let pqOnChain = null; // { registered, fingerprint, publicKey (hex) }
 async function pqStatus(force = false) {
   if (pqOnChain && !force) return pqOnChain;
   try {
     const key = scValToNative(await net.read({ source: ADMIN_ADDRESS, contractId: VAULT, method: "pq_approver" }));
-    const fp = key ? crypto.createHash("sha256").update(Buffer.from(key)).digest("hex").slice(0, 16) : null;
-    pqOnChain = {
-      registered: Boolean(key),
-      matchesServer: Boolean(key && pqKeys && Buffer.from(key).equals(Buffer.from(pqKeys.publicKey))),
-      fingerprint: fp,
-    };
+    pqOnChain = key
+      ? { registered: true, fingerprint: crypto.createHash("sha256").update(Buffer.from(key)).digest("hex").slice(0, 16), publicKey: Buffer.from(key).toString("hex") }
+      : { registered: false, fingerprint: null, publicKey: null };
   } catch {
-    pqOnChain = { registered: false, matchesServer: false, fingerprint: null, unknown: true };
+    pqOnChain = { registered: false, fingerprint: null, publicKey: null, unknown: true };
   }
   return pqOnChain;
 }
+const pqPublic = () => pqOnChain && { registered: pqOnChain.registered, fingerprint: pqOnChain.fingerprint, unknown: pqOnChain.unknown };
+
+/** Approval requests waiting for the approver device. Short-lived, so kept in memory. */
+const approvals = new Map();
+function approvalView(a) {
+  const t = tokenBy(a.token);
+  const c = a.customerId !== undefined ? books.customers.get(String(a.customerId)) : null;
+  return {
+    id: a.id, status: a.status, createdAt: a.createdAt, error: a.error, result: a.result,
+    action: a.method, vault: VAULT, token: a.token, tokenSymbol: t?.symbol, decimals: t?.decimals ?? 7,
+    to: a.to, amount: a.amount, customerId: a.customerId ?? 0, customerLabel: c?.label, nonce: a.nonce,
+    network: DEPLOYMENT.network, fingerprint: pqOnChain?.fingerprint,
+  };
+}
+async function openApproval({ method, token, customerId, to, amount }) {
+  const nonce = BigInt(scValToNative(await net.read({ source: ADMIN_ADDRESS, contractId: VAULT, method: "pq_nonce" })));
+  for (const [id, a] of approvals) if (Date.now() - Date.parse(a.createdAt) > 15 * 60_000) approvals.delete(id);
+  const a = { id: crypto.randomBytes(6).toString("hex"), method, token, customerId, to, amount, nonce, status: "pending", createdAt: new Date().toISOString() };
+  approvals.set(a.id, a);
+  for (const c of sseClients) c.write(`event: approval\ndata: ${json(approvalView(a))}\n\n`);
+  return a;
+}
+
+async function submitOutflow({ method, token, customerId, to, amount }, sigScVal, signers = []) {
+  const args = [nativeToScVal(token, { type: "address" })];
+  if (customerId !== undefined) args.push(nativeToScVal(BigInt(customerId), { type: "u64" }));
+  args.push(nativeToScVal(to, { type: "address" }), nativeToScVal(amount, { type: "i128" }), sigScVal ?? xdr.ScVal.scvVoid());
+  const r = await net.invoke({ source: admin, contractId: VAULT, method, args, signers });
+  setTimeout(() => watcher.poll().catch(() => {}), 1500);
+  return r;
+}
+function outflowError(e) {
+  const msg = String(e.message);
+  if (/Error\(Contract, #2\)/.test(msg)) return httpError(409, "That's over the vault's daily outflow limit. It resets at midnight UTC.");
+  if (/Error\(Contract, #10\)|balance is not sufficient|insufficient/i.test(msg)) return httpError(409, "The vault doesn't hold enough of that token.");
+  if (/Error\(Crypto/.test(msg)) return httpError(409, "The vault rejected the post-quantum signature (the nonce may have moved on). Open a new approval and sign again.");
+  return httpError(502, msg);
+}
 
 /** Refund, payout or sweep through the vault. Above the policy threshold it needs approval:
- *  an ML-DSA-65 signature when the vault has a post-quantum approver, else the classical approver. */
+ *  an ML-DSA-65 signature from the approver device when the vault has a post-quantum approver,
+ *  else the classical approver key. */
 async function outflow({ method, token, customerId, to, amount, approve }) {
   if (!admin) throw httpError(503, "This copy runs read-only. Set CUBBY_ADMIN_SECRET to send refunds, payouts or sweeps.");
   const pq = await pqStatus();
-  const build = async (withPq) => {
-    const args = [nativeToScVal(token, { type: "address" })];
-    if (customerId !== undefined) args.push(nativeToScVal(BigInt(customerId), { type: "u64" }));
-    args.push(nativeToScVal(to, { type: "address" }), nativeToScVal(amount, { type: "i128" }));
-    if (withPq) {
-      const nonce = BigInt(scValToNative(await net.read({ source: ADMIN_ADDRESS, contractId: VAULT, method: "pq_nonce" })));
-      const msg = outflowMessage({ vault: VAULT, nonce, action: method, token, to, amount, customerId: customerId ?? 0 });
-      args.push(xdr.ScVal.scvBytes(Buffer.from(pqSign(msg, pqKeys.secretKey))));
-    } else args.push(xdr.ScVal.scvVoid());
-    return args;
-  };
-  const usePq = approve && pq.registered && pq.matchesServer;
   try {
-    const r = await net.invoke({ source: admin, contractId: VAULT, method, args: await build(usePq), signers: approve && approver && !usePq ? [approver] : [] });
-    if (usePq) { store.pqTxs = [r.hash, ...(store.pqTxs || [])].slice(0, 200); store.save(); }
-    setTimeout(() => watcher.poll().catch(() => {}), 1500);
-    return { hash: r.hash, explorer: txUrl(r.hash), pq: usePq };
+    const r = await submitOutflow({ method, token, customerId, to, amount }, null, approve && approver && !pq.registered ? [approver] : []);
+    return { hash: r.hash, explorer: txUrl(r.hash), pq: false };
   } catch (e) {
     const msg = String(e.message);
     if (/Error\(Contract, #4\)/.test(msg)) {
-      if (!pq.matchesServer) throw httpError(409, "This needs the vault's post-quantum approver, and this server doesn't hold that key.");
-      throw httpError(409, "Above the approval threshold. This needs a post-quantum (ML-DSA-65) approval.", { needsApproval: true, pq: true });
+      const a = await openApproval({ method, token, customerId, to, amount });
+      throw httpError(409, "Above the approval threshold. The post-quantum approver must sign this on their device.", { needsApproval: true, pq: true, approval: approvalView(a) });
     }
     if (approver && msg.includes(approver.publicKey())) throw httpError(409, "This amount is above the approval threshold. The approver must sign.", { needsApproval: true, pq: false });
-    if (/Error\(Contract, #2\)/.test(msg)) throw httpError(409, "That's over the vault's daily outflow limit. It resets at midnight UTC.");
-    if (/Error\(Contract, #10\)|balance is not sufficient|insufficient/i.test(msg)) throw httpError(409, "The vault doesn't hold enough of that token.");
-    throw httpError(502, msg);
+    throw outflowError(e);
   }
 }
 
@@ -188,11 +212,46 @@ async function outflow({ method, token, customerId, to, amount, approve }) {
 const app = express();
 app.use(express.json());
 
+// ------------------------------------------------------------------ x402: pay-per-call into a W-address
+// Each API key is a customer with its own cubby. A call to /api/agent/quote answers HTTP 402 with
+// that key's W-address as payTo; the caller pays, the facilitator settles, and the payment lands
+// in the vault already labelled with the key. Runs wherever this server can pay the settlement fee.
+const X402_PRICE = toUnits(process.env.CUBBY_X402_PRICE || (DEPLOYMENT.network === "mainnet" ? "0.01" : "0.05"), TOKENS[0].decimals);
+const x402 = admin
+  ? mountX402(app, {
+    network: DEPLOYMENT.network, rpcUrl: RPC_URL, vault: VAULT, token: TOKENS[0], price: X402_PRICE,
+    facilitatorSecret: admin.secret(), books, store,
+    onPaid: (p) => { record([{ type: "x402.paid", customerId: p.customerId, token: TOKENS[0].contract, amount: p.amount, txHash: p.txHash, from: p.payer, apiKey: p.apiKey }]); setTimeout(() => watcher.poll().catch(() => {}), 1500); },
+    resource: async () => ({ ledger: latestLedger, vault: VAULT, customers: books.customers.size, at: new Date().toISOString(), note: "A paid response. Replace this handler with your own API." }),
+  })
+  : null;
+
+/** Run an "AI agent" that pays per call with the demo wallet, so anyone can watch x402 work. */
+app.post("/api/agent/demo", wrap(async (req, res) => {
+  if (!x402) throw httpError(503, "x402 needs the server's admin key to settle payments. Try it on the testnet copy.");
+  if (!demoPayer) throw httpError(503, "No demo wallet configured for the agent.");
+  const apiKey = /^rk_[A-Za-z0-9]{3,32}$/.test(String(req.body?.apiKey || "")) ? req.body.apiKey : "rk_agent";
+  try {
+    const r = await runAgent({ url: `http://127.0.0.1:${port}/api/agent/quote`, apiKey, agentSecret: demoPayer.secret(), network: DEPLOYMENT.network, rpcUrl: RPC_URL });
+    const tx = r.settlement?.transaction;
+    send(res, { ...r, explorer: tx ? txUrl(tx) : null, price: X402_PRICE, token: TOKENS[0].symbol });
+  } catch (e) {
+    throw httpError(502, `The agent's paid call failed: ${e.message}`, { steps: e.steps });
+  }
+}));
+app.get("/api/agent/payments", (req, res) => {
+  const k = String(req.query.key || "rk_agent");
+  const id = store.apiKeys[k];
+  send(res, { apiKey: k, customerId: id ?? null, cubby: id ? cubbyAddress(VAULT, id) : null, price: X402_PRICE, token: TOKENS[0].symbol, enabled: Boolean(x402), payments: store.x402Payments(k).map((p) => ({ ...p, explorer: txUrl(p.txHash) })) });
+});
+
 app.get("/api/config", (_req, res) => send(res, {
   network: DEPLOYMENT.network, networkPassphrase: NETWORK, vault: VAULT, explorer: EXPLORER, tokens: TOKENS,
-  readOnly: !admin, faucet: DEPLOYMENT.network !== "mainnet" ? { xlm: true, tokens: demoPayer ? TOKENS.filter((t) => t.issuer).map((t) => t.symbol) : [] } : null, admin: ADMIN_ADDRESS, approver: approver?.publicKey() ?? DEPLOYMENT.approver,
+  readOnly: !admin, x402: x402 ? { network: x402.caip, price: X402_PRICE, token: TOKENS[0].symbol } : null, faucet: DEPLOYMENT.network !== "mainnet" ? { xlm: true, tokens: demoPayer ? TOKENS.filter((t) => t.issuer).map((t) => t.symbol) : [] } : null, admin: ADMIN_ADDRESS, approver: approver?.publicKey() ?? DEPLOYMENT.approver,
   demoPayer: demoPayer?.publicKey() ?? null, vaultUrl: `${EXPLORER}/contract/${VAULT}`,
-  pq: pqOnChain,
+  pq: pqPublic(),
+  // Testnet only: a published approver key so anyone can try the approver device. Never on mainnet.
+  demoApproverSeed: DEPLOYMENT.network !== "mainnet" ? DEPLOYMENT.demoApproverSeed || null : null,
   // The same app on the other network, for the Mainnet / Testnet switch.
   links: { mainnet: process.env.CUBBY_MAINNET_URL || null, testnet: process.env.CUBBY_TESTNET_URL || null },
 }));
@@ -372,6 +431,45 @@ app.post("/api/sweep", wrap(async (req, res) => {
   send(res, await outflow({ method: "sweep", token: t.contract, to, amount: toUnits(req.body?.amount, t.decimals), approve: !!req.body?.approve }));
 }));
 
+// Approval requests for the post-quantum approver device.
+app.get("/api/approvals", (_req, res) => send(res, [...approvals.values()].filter((a) => a.status === "pending").map(approvalView).reverse()));
+app.get("/api/approvals/:id", wrap(async (req, res) => {
+  const a = approvals.get(req.params.id);
+  if (!a) throw httpError(404, "That approval request has expired or doesn't exist.");
+  send(res, approvalView(a));
+}));
+app.post("/api/approvals/:id/reject", wrap(async (req, res) => {
+  const a = approvals.get(req.params.id);
+  if (!a || a.status !== "pending") throw httpError(404, "No pending request with that id.");
+  a.status = "rejected";
+  for (const c of sseClients) c.write(`event: approval\ndata: ${json(approvalView(a))}\n\n`);
+  send(res, approvalView(a));
+}));
+app.post("/api/approvals/:id/sign", wrap(async (req, res) => {
+  const a = approvals.get(req.params.id);
+  if (!a || a.status !== "pending") throw httpError(404, "No pending request with that id.");
+  const sig = Buffer.from(String(req.body?.signature || ""), "hex");
+  if (sig.length !== 3309) throw httpError(400, "That isn't an ML-DSA-65 signature.");
+  const pq = await pqStatus(true);
+  if (!pq.registered) throw httpError(409, "The vault has no post-quantum approver registered.");
+  const msg = outflowMessage({ vault: VAULT, nonce: a.nonce, action: a.method, token: a.token, to: a.to, amount: a.amount, customerId: a.customerId ?? 0 });
+  if (!pqVerify(sig, msg, Buffer.from(pq.publicKey, "hex"))) throw httpError(403, "That signature isn't from the vault's post-quantum approver key.");
+  a.status = "submitting";
+  try {
+    const r = await submitOutflow(a, xdr.ScVal.scvBytes(sig));
+    store.pqTxs = [r.hash, ...(store.pqTxs || [])].slice(0, 200);
+    store.save();
+    a.status = "done";
+    a.result = { hash: r.hash, explorer: txUrl(r.hash) };
+  } catch (e) {
+    a.status = "failed";
+    a.error = outflowError(e).message;
+  }
+  for (const c of sseClients) c.write(`event: approval\ndata: ${json(approvalView(a))}\n\n`);
+  if (a.status === "failed") throw httpError(409, a.error);
+  send(res, approvalView(a));
+}));
+
 app.get("/api/activity", (_req, res) => send(res, store.activity.slice(0, 100)));
 
 app.get("/api/stream", (req, res) => {
@@ -417,7 +515,6 @@ if (!books.customers.size) {
   store.save();
 }
 
-const port = Number(process.env.PORT) || 3000;
 // Heartbeat: the latest ledger, so the dashboard can show the chain moving under it.
 async function pulse() {
   try {
@@ -432,7 +529,7 @@ app.listen(port, () => {
   watcher.start();
   pulse();
   setInterval(pulse, 5000);
-  pqStatus(true).then((p) => console.log(`Post-quantum approver: ${p.registered ? `registered (${p.fingerprint})${p.matchesServer ? ", server holds the key" : ""}` : "not registered"}`));
+  pqStatus(true).then((p) => console.log(`Post-quantum approver: ${p.registered ? `registered (${p.fingerprint}), key held on the approver device` : "not registered"}`));
 });
 
 export { app, books, Books };

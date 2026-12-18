@@ -170,7 +170,7 @@
   <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14936F"/><stop offset="1" stop-color="#0B5A43"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
   <span class="live" title="The latest Stellar ledger this dashboard has seen"><i></i><span id="netText">Connecting to Stellar…</span></span>
   <span data-netswitch id="appSwitch"></span>
-  <span class="pqpill" id="pqPill" hidden title="Large outflows and policy changes need an ML-DSA-65 signature, verified by the vault on-chain (FIPS 204, CAP-87)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Quantum-safe approvals</span>
+  <a href="/approver" class="pqpill" style="text-decoration:none" id="pqPill" hidden title="Large outflows and policy changes need an ML-DSA-65 signature, verified by the vault on-chain (FIPS 204, CAP-87)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Quantum-safe approvals</a>
   <nav><a href="/">How it works</a><a href="/faucet" data-testnet-href="/faucet" data-testnet-text="Free test funds">Test funds</a><a id="vaultLink" target="_blank" rel="noopener">Vault ↗</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></nav>
 </div></header>
 
@@ -232,6 +232,12 @@
         <div class="newrow"><input id="newCust" placeholder="New customer, e.g. Orbit Labs or an agent's API key" aria-label="New customer name"><button class="primary" id="addCust">Give them a cubby</button></div>
       </section>
 
+      <section class="card sec" style="margin-top:18px" id="x402Card" hidden>
+        <div class="sech"><h2>API keys &amp; AI agents <span class="pill paid" style="margin-left:6px">x402</span></h2><span class="dim" style="font-size:12.5px" id="x402Price"></span></div>
+        <p style="margin:0 0 12px;color:var(--mute);font-size:13.5px">Every API key gets its own cubby. A call to <span class="mono">/api/agent/quote</span> answers <b>HTTP 402</b> with that key's W-address as <span class="mono">payTo</span>; the caller pays and gets the data, and the money lands in the vault already labelled with the key.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="agentKey" value="rk_agent" aria-label="API key" style="max-width:200px" class="mono"><button class="primary" id="runAgent">Run an AI agent that pays per call</button></div>
+        <div id="agentOut" style="margin-top:12px"></div>
+      </section>
       <section class="card sec" style="margin-top:18px">
         <div class="sech"><h2>Webhooks</h2><span class="dim" style="font-size:12.5px">Every event, signed with HMAC-SHA256</span></div>
         <div style="display:flex;gap:8px"><input id="hookUrl" placeholder="https://your-app.com/cubby/webhook" aria-label="Webhook URL"><button id="addHook">Add endpoint</button></div>
@@ -382,6 +388,7 @@ function narrate(a) {
     case "refund.sent": return a.pq
       ? `Refunded <b>${amt}</b> from ${who}'s cubby. It was above the threshold, so the vault verified a <b>post-quantum ML-DSA-65 signature</b> on-chain before releasing it.`
       : `Refunded <b>${amt}</b> from ${who}'s cubby. The vault checked your approval policy before letting it out.`;
+    case "x402.paid": return `An AI agent paid <b>${amt}</b> for one API call with <b>x402</b>. It paid its API key's own W-address, so the money is already labelled in the books.`;
     case "sweep.sent": return `Swept <b>${amt}</b> to treasury. Customer balances are untouched; only unallocated vault funds moved.`;
     case "deposit.unattributed": return `<b>${amt}</b> came to the plain vault address with no customer id. It's flagged under Needs review.`;
     default: return null;
@@ -406,12 +413,14 @@ async function boot() {
   $("vaultTag").textContent = short(cfg.vault);
   const opts = cfg.tokens.map((t) => `<option value="${t.symbol}">${t.symbol}</option>`).join("");
   $("invTok").innerHTML = opts; $("refTok").innerHTML = opts;
+  x402Setup();
   await Promise.all([refresh(), hooks()]);
   brief();
   if (overview.ledger) setLedger(overview.ledger);
   const es = new EventSource("/api/stream");
   es.onmessage = (e) => onActivity(JSON.parse(e.data));
   es.addEventListener("ledger", (e) => setLedger(Number(e.data)));
+  es.addEventListener("approval", (e) => window.dispatchEvent(new CustomEvent("cubby:approval", { detail: JSON.parse(e.data) })));
   es.onerror = () => { $("netText").textContent = "Reconnecting…"; };
   setInterval(refresh, 15000);
 }
@@ -522,6 +531,7 @@ function describe(a) {
     case "refund.sent": return ["out", "↑", `Refunded ${amt} to ${short(a.to)}`, `from ${who}'s cubby`];
     case "payout.sent": return ["out", "↑", `Paid out ${amt} to ${short(a.to)}`, `from ${who}'s cubby`];
     case "sweep.sent": return ["out", "⇢", `Swept ${amt} to treasury`, short(a.to)];
+    case "x402.paid": return ["in", "⚡", `x402 call paid: ${amt}`, `API key ${esc(a.apiKey || "")} · into its own cubby`];
     case "deposit.unattributed": return ["warn", "?", `${amt} sent to the plain vault address`, "no customer id · needs review"];
     case "balance.negative": return ["warn", "!", `Cubby #${a.customerId} has paid out more than it took in`, ""];
     default: return ["inv", "•", esc(a.type), ""];
@@ -602,22 +612,45 @@ const closeModal = () => $("modal").classList.remove("show");
 $("modal").onclick = (e) => { if (e.target === $("modal")) closeModal(); };
 $("modal").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") $("mRow").querySelector(".primary")?.click(); });
 
-const approvalBody = (what, pq) => pq
-  ? `<p style="margin:0 0 4px">${what} is above the vault's approval threshold. The vault only releases it with a <b>post-quantum signature</b> (ML-DSA-65, FIPS 204), which it verifies on-chain. A forged classical key can't move this money.</p>
-  <div class="signers"><div class="signer ok">Admin · Ed25519<div class="mono dim">${short(cfg.admin)}</div><div class="st">✓ signs automatically</div></div>
-  <div class="signer pq">Post-quantum approver · ML-DSA-65<div class="mono dim">key ${esc(cfg.pq?.fingerprint || "")}…</div><div class="st">Signs when you approve</div></div></div>`
-  : `<p style="margin:0 0 4px">${what} is above the vault's approval threshold, so the contract wants two signatures.</p>
+const approvalBody = (what) => `<p style="margin:0 0 4px">${what} is above the vault's approval threshold, so the contract wants two signatures.</p>
   <div class="signers"><div class="signer ok">Admin<div class="mono dim">${short(cfg.admin)}</div><div class="st">✓ signs automatically</div></div>
   <div class="signer need">Approver<div class="mono dim">${short(cfg.approver)}</div><div class="st">Needs your approval</div></div></div>`;
+
+// Post-quantum approval: the key lives on the approver's device, never on the server. This modal
+// waits for that device (a phone or laptop with /approver open), or signs here if this browser holds the key.
+async function pqApproval(req, label) {
+  const link = `${location.origin}/approver#${req.id}`;
+  const mod = await import("/vendor/approve.js").catch(() => null);
+  const key = mod?.loadKey(cfg.vault);
+  const here = key && key.fingerprint === req.fingerprint;
+  modal("Post-quantum approval needed", `<p style="margin:0 0 10px">${esc(label)} is above the vault's approval threshold. The vault only releases it with a <b>post-quantum signature</b> (ML-DSA-65, FIPS 204), which it checks on-chain. The approver key isn't on this server, so a stolen server key can't move this money.</p>
+  <div class="signers"><div class="signer ok">Admin · Ed25519<div class="mono dim">${short(cfg.admin)}</div><div class="st">✓ signs automatically</div></div>
+  <div class="signer pq">Approver device · ML-DSA-65<div class="mono dim">key ${esc(req.fingerprint || "")}…</div><div class="st" id="pqSt">${here ? "This browser holds the key" : "Waiting for the approver"}</div></div></div>
+  <div style="display:flex;gap:14px;align-items:center;margin-top:12px"><img src="/qr.svg?d=${encodeURIComponent(link)}" alt="" width="104" height="104" style="border-radius:10px;border:1px solid var(--line)">
+  <div style="font-size:13.5px;color:var(--mute)">Scan on the approver's phone, or open <a href="${esc(link)}" target="_blank" rel="noopener">the approver page ↗</a>. Request <span class="mono">${esc(req.id)}</span> · nonce ${esc(req.nonce)}.</div></div>`,
+    [["Cancel", "ghost", async () => { closeModal(); await api(`/api/approvals/${req.id}/reject`, {}).catch(() => {}); }],
+     ...(here ? [["Approve on this device", "primary", async (b) => {
+       b.disabled = true; b.textContent = "Signing with ML-DSA-65…";
+       try { await mod.approve(req, key); } catch (e) { $("mBody").insertAdjacentHTML("beforeend", `<p style="color:var(--out)">${esc(e.message)}</p>`); b.disabled = false; b.textContent = "Approve on this device"; }
+     }]] : [])]);
+  const onUpdate = (ev) => {
+    const r = ev.detail; if (r.id !== req.id) return;
+    if (r.status === "done") { window.removeEventListener("cubby:approval", onUpdate); closeModal(); toast(`${label} sent · approved with a post-quantum signature`); refresh(); }
+    else if (r.status === "failed" || r.status === "rejected") { window.removeEventListener("cubby:approval", onUpdate); $("pqSt") && ($("pqSt").textContent = r.status === "rejected" ? "Rejected by the approver" : "Failed"); if (r.error) $("mBody").insertAdjacentHTML("beforeend", `<p style="color:var(--out)">${esc(r.error)}</p>`); }
+    else if (r.status === "submitting" && $("pqSt")) $("pqSt").textContent = "Signed · sending on Stellar…";
+  };
+  window.addEventListener("cubby:approval", onUpdate);
+}
 
 async function outflow(path, body, label) {
   try { await api(path, body); toast(`${label} sent through the vault`); closeModal(); return true; }
   catch (e) {
+    if (e.needsApproval && e.pq && e.approval) { await pqApproval(e.approval, label); return false; }
     if (e.needsApproval) {
-      const pq = !!e.pq, idle = pq ? "Approve with ML-DSA-65" : "Approve and send";
-      modal(pq ? "Post-quantum approval needed" : "Second signature needed", approvalBody(label, pq), [["Cancel", "ghost", closeModal], [idle, "primary", async (b) => {
-        b.disabled = true; b.textContent = pq ? "Signing with ML-DSA-65…" : "Signing on Stellar…";
-        try { const r = await api(path, { ...body, approve: true }); toast(r.pq ? `${label} sent · approved with a post-quantum signature` : `${label} approved and sent`); closeModal(); } catch (e2) { $("mBody").insertAdjacentHTML("beforeend", `<p style="color:var(--out)">${esc(e2.message)}</p>`); b.disabled = false; b.textContent = idle; }
+      const idle = "Approve and send";
+      modal("Second signature needed", approvalBody(label), [["Cancel", "ghost", closeModal], [idle, "primary", async (b) => {
+        b.disabled = true; b.textContent = "Signing on Stellar…";
+        try { await api(path, { ...body, approve: true }); toast(`${label} approved and sent`); closeModal(); } catch (e2) { $("mBody").insertAdjacentHTML("beforeend", `<p style="color:var(--out)">${esc(e2.message)}</p>`); b.disabled = false; b.textContent = idle; }
       }]]);
     } else toast(e.message);
     return false;
@@ -679,6 +712,31 @@ $("addHook").onclick = async () => {
     modal("Webhook added", `<p style="margin:0 0 10px">Copy the signing secret now. It's shown once. Verify each delivery's <span class="mono">X-Cubby-Signature</span> header with it.</p><div class="addr mono">${esc(h.secret)}</div>`,
       [["Copy secret", "primary", async () => { await navigator.clipboard.writeText(h.secret).catch(() => {}); toast("Secret copied"); closeModal(); }]]);
   } catch (e) { toast(e.message); }
+};
+
+
+// ---------- x402: API keys and AI agents
+function x402Setup() {
+  if (!cfg.x402) return;
+  $("x402Card").hidden = false;
+  $("x402Price").textContent = `${fmt(cfg.x402.price)} ${cfg.x402.token} per call · ${cfg.x402.network}`;
+}
+$("runAgent").onclick = async () => {
+  const b = $("runAgent"), out = $("agentOut"), apiKey = $("agentKey").value.trim() || "rk_agent";
+  b.disabled = true; b.textContent = "Agent is calling the API…";
+  const line = (ok, t) => `<div style="display:flex;gap:8px;font-size:13.5px;padding:4px 0"><span style="color:${ok ? "var(--brand2)" : "var(--dim)"}">${ok ? "✓" : "…"}</span><span>${t}</span></div>`;
+  out.innerHTML = line(false, `GET /api/agent/quote with key <span class="mono">${esc(apiKey)}</span>`);
+  try {
+    const r = await api("/api/agent/demo", { apiKey });
+    const acc = r.steps?.[0]?.accepts?.[0] || {};
+    out.innerHTML = line(true, `Got <b>HTTP 402</b>: pay ${fmt(acc.amount || r.price)} ${r.token} to <span class="mono">${short(acc.payTo)}</span>, this key's own cubby`)
+      + line(true, `Agent signed the payment and retried · settled on Stellar${r.explorer ? ` · <a href="${esc(r.explorer)}" target="_blank" rel="noopener">tx ↗</a>` : ""}`)
+      + line(true, `Got the data back: <span class="mono" style="font-size:12px">${esc(JSON.stringify(r.body?.data || {}).slice(0, 120))}</span>`);
+    toast("x402 call paid into the key's own cubby"); refresh();
+  } catch (e) {
+    out.innerHTML += `<p style="color:var(--out);font-size:13.5px;margin:6px 0 0">${esc(e.message)}</p>`;
+  }
+  b.disabled = false; b.textContent = "Run an AI agent that pays per call";
 };
 
 // ---------- first-run guide

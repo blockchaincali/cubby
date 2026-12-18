@@ -21,7 +21,8 @@ Cubby turns that id into a customer:
 1. **One vault contract** (Soroban) holds every customer's money. Refunds, payouts and sweeps leave through it, and it enforces an approval policy on-chain: a second signer above a threshold, plus a daily outflow cap.
 2. **A cubby per customer:** `cubbyAddress(vault, customerId)` gives each customer, invoice payer or API key their own W-address.
 3. **Books that update themselves:** a watcher reads transfer events, credits the right customer, pays their oldest invoice (partial payments and overpayments included), keeps credit, and sends signed webhooks.
-4. **Quantum-safe approvals:** the business can register an **ML-DSA-65** (NIST FIPS 204) public key with the vault. From then on every outflow above the threshold, every policy change and every key rotation needs an ML-DSA-65 signature over exactly that action (token, recipient, amount, customer, one-time nonce), verified on-chain through Protocol 30's ML-DSA host function (CAP-87). Even if the classical Ed25519 keys were forged, an attacker is limited to the threshold per outflow and the daily limit.
+4. **Quantum-safe approvals, signed on the approver's own device:** the business registers an **ML-DSA-65** (NIST FIPS 204) public key with the vault. From then on every outflow above the threshold, every policy change and every key rotation needs an ML-DSA-65 signature over exactly that action (token, recipient, amount, customer, one-time nonce), verified on-chain through Protocol 30's ML-DSA host function (CAP-87). The key never touches the server: the server opens an approval request, and the approver's phone or laptop (the `/approver` page) rebuilds the message from the request's details, signs it in the browser and sends back only the signature. A stolen server key is limited to the threshold per outflow and the daily cap.
+5. **x402 pay-per-call into a W-address:** each API key or AI agent is a customer with its own cubby. A call to `/api/agent/quote` answers HTTP 402 with that key's W-address as `payTo`; the caller pays and gets the data, and the money lands in the vault already labelled with the key. Built on the official x402 packages, with the two-method extension W-addresses need (see [docs/x402-w-addresses.md](docs/x402-w-addresses.md)).
 
 ## Who it's for
 
@@ -51,6 +52,12 @@ npm run setup:demo       # issues a TUSD test token, funds a demo payer, sets th
 cd .. && npm start
 ```
 
+`setup:demo` keeps the post-quantum seed on your machine (`scripts/.env`) and, on testnet only, publishes it in `deployments/testnet.json` so visitors can try the approver page. `npm run pq:rotate` registers a new approver key, signed by the old one.
+
+Try the paid API as an AI agent (testnet): `npm run agent -- https://cubby-testnet.up.railway.app rk_myagent`.
+
+On Railway (or any host), attach a volume and set `DATA_DIR` to it so the SQLite database survives redeploys.
+
 ### Environment variables (`apps/server/.env`, written by `setup:demo`)
 
 | Variable | Needed for | Notes |
@@ -58,9 +65,9 @@ cd .. && npm start
 | `CUBBY_ADMIN_SECRET` | refunds, payouts, sweeps | testnet key of the vault admin; without it the server is read-only |
 | `CUBBY_APPROVER_SECRET` | outflows above the policy threshold | the vault's second signer |
 | `CUBBY_DEMO_PAYER_SECRET` | the testnet faucet on the pay page | sends test tokens to a visitor's wallet |
-| `CUBBY_PQ_SEED` | post-quantum approvals | 32-byte hex seed of the vault's ML-DSA-65 approver key |
+| `CUBBY_X402_PRICE` | optional | price of one paid API call in the first token (default 0.05 on testnet) |
 | `RPC_URL` | optional | defaults to `https://soroban-testnet.stellar.org` |
-| `PORT`, `DATA_DIR`, `PUBLIC_URL` | optional | server port, where state is stored, public base URL |
+| `PORT`, `DATA_DIR`, `PUBLIC_URL` | optional | server port, the folder for the SQLite database, public base URL |
 | `CUBBY_ENV` | optional | `mainnet` runs against `deployments/mainnet.json` |
 | `CUBBY_MAINNET_URL`, `CUBBY_TESTNET_URL` | optional | the two hosted copies, for the Mainnet / Testnet switch |
 
@@ -69,6 +76,7 @@ cd .. && npm start
 ```bash
 cd packages/sdk && npm install && npm test      # 23 SDK tests
 cd contracts && cargo test                      # 18 vault contract tests (needs Rust)
+cd apps/server && npm test                      # 6 server tests: approver device, x402, SQLite
 ```
 
 GitHub Actions runs both on every push, builds the contract with `stellar contract build`, and publishes the WASM and its SHA-256 to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest). `deploy:vault` checks that hash before deploying.
@@ -111,25 +119,26 @@ Deploy your own with `cd scripts && npm run deploy:mainnet` (it never asks for a
 | `contracts/vault` | The vault contract (Rust, soroban-sdk 30): refunds, payouts and sweeps with an approval threshold, a daily limit and ML-DSA-65 post-quantum approval, each emitting an event tagged with the customer id |
 | `packages/sdk` | `cubby-sdk` (TypeScript): W-address helpers, event decoder, `Books` reconciliation engine, `Watcher` for Stellar RPC |
 | `apps/server` | Express server: REST API, live watcher, event stream, HMAC-signed webhooks, product page, dashboard (`/app`) and hosted checkout (`/pay/:invoice`) |
-| `scripts` | `deploy:vault` and `setup:demo`, Node only |
+| `apps/server/public/approver.html` | The approver device: holds the ML-DSA-65 key in the browser and signs approval requests |
+| `apps/server/src/x402.js` | x402 pay-per-call into W-addresses (official x402 packages + W-address extension) |
+| `scripts` | `deploy:vault`, `setup:demo`, `deploy:mainnet`, `recover:mainnet`, `pq:demo-key`, `pq:rotate`, Node only |
+| `docs` | The x402 W-address write-up and the DoraHacks graphics |
 | `spike` | The first end-to-end check that W-addresses work on testnet |
 
 ## What's finished, and what isn't
 
-Finished and running on testnet:
-- Vault contract with on-chain approval policy, daily limit and ML-DSA-65 post-quantum approval: replay, tampered amount, wrong recipient and wrong key are all rejected, and a signature made by the TypeScript SDK verifies in the contract (18 tests).
-- Post-quantum approval costs about 2.9 million CPU instructions per outflow, well inside a transaction's budget.
-- Payments to per-customer W-addresses, attributed from the transfer event and reconciled against invoices: exact, partial and overpayments, with credit, plus post-quantum message signing that matches the contract byte for byte (23 SDK tests).
-- Dashboard with a live activity feed, invoices, statements, refunds with the two-signer flow, sweeps and webhooks.
-- Hosted checkout that builds the payment for Freighter-compatible wallets, with a testnet funding step.
+Finished and running:
+- **Vault contract** with an on-chain approval policy, daily limit and ML-DSA-65 post-quantum approval: replay, tampered amount, wrong recipient and wrong key are all rejected, and a signature made by the TypeScript SDK verifies in the contract (18 tests). Post-quantum approval costs about 2.9 million CPU instructions per outflow, well inside a transaction's budget.
+- **Payments to per-customer W-addresses**, attributed from the transfer event and reconciled against invoices: exact, partial and overpayments, with credit (23 SDK tests). Live on mainnet with real USDC, including a payment sent from a wallet's own send screen straight to a W-address ([`b751656e…545f`](https://stellar.expert/explorer/public/tx/b751656e8c45a61b0b73baaf76accdad852f9022b24b87b02729f2c410e5545f)).
+- **Approver device:** the post-quantum key lives in the approver's browser (`/approver`), never on the server. Messages built in the browser match the SDK and the contract byte for byte (server tests).
+- **x402 pay-per-call** into each API key's own W-address, on the official x402 packages, with an AI-agent demo in the dashboard and `npm run agent` (server tests cover the W-address checks).
+- **SQLite storage** (WAL, one transaction per save) for customers, invoices, activity, webhooks, API keys and x402 payments; a legacy `state.json` is imported automatically.
+- Dashboard with a live activity feed, invoices, statements, refunds, sweeps and HMAC-signed webhooks; hosted checkout with wallet and network checks; a testnet faucet.
 
 Honest limits:
-- **Mainnet is a small proof deployment**, not a service: the vault is unaudited, so its limits are tiny and the hosted demo runs on testnet.
-- **Wallet support for W-addresses is new.** Protocol 30 addresses only recently went live, so not every wallet or exchange can send to a `W…` address from its own send screen yet. Cubby's checkout builds the transaction itself, so Freighter-compatible wallets work today.
-- **x402 is not integrated yet.** `@x402/stellar` rejects W-addresses as `payTo`: its destination check allows G, C and M addresses only. The facilitator already compares the recipient with `payTo`, so support needs a one-line change upstream. Per-API-key billing is shown as a use case, not as a finished feature.
+- **The mainnet vault is unaudited**, so its limits are deliberately small (approval above 5 USDC, at most 50 USDC out per day). Both are on-chain settings the owner can raise.
 - **The "Try it" section on the product page is an in-page simulation** that explains the idea. The live behaviour is in the dashboard and on-chain.
-- **The post-quantum key lives with the server** (`CUBBY_PQ_SEED`) in this demo, so one machine holds both keys. In production it belongs on a separate device or HSM, which is the point of a second approver.
-- **State is a JSON file** (`DATA_DIR/state.json`). That's fine for a demo; a real deployment would use a database.
+- **On testnet, the approver key is published** (`demoApproverSeed` in `deployments/testnet.json`) so anyone can try the approver device. The mainnet approver key has never left the owner's machine.
 - The `TUSD` token is a test dollar issued for the demo, not real USDC.
 
 ## Findings

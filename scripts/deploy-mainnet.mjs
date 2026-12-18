@@ -179,7 +179,6 @@ async function main() {
     `RPC_URL=${RPC_URL}`,
     `CUBBY_ADMIN_SECRET=${env.VAULT_ADMIN_SECRET}`,
     `CUBBY_APPROVER_SECRET=${env.VAULT_APPROVER_SECRET}`,
-    `CUBBY_PQ_SEED=${env.PQ_SEED}`,
     "",
   ].join("\n"));
   console.log(`\nVault live on MAINNET: https://stellar.expert/explorer/public/contract/${vault}`);

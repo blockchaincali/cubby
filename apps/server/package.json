@@ -5,14 +5,19 @@
   "description": "Cubby API, watcher, webhooks, merchant dashboard and hosted pay page.",
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test test/",
-    "start:mainnet": "node src/index.js --mainnet"
+    "test": "node --test test/*.test.js",
+    "start:mainnet": "node src/index.js --mainnet",
+    "agent": "node src/agent.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
+    "@x402/core": "^2.34.0",
+    "@x402/express": "^2.34.0",
+    "@x402/fetch": "^2.34.0",
+    "@x402/stellar": "^2.34.0",
     "cubby-sdk": "file:../../packages/sdk",
     "express": "^4.21.0",
     "qrcode": "^1.5.4"

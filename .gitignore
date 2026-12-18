@@ -6,3 +6,6 @@ target
 apps/**/dist
 data
 data-mainnet
+*.db
+*.db-wal
+*.db-shm

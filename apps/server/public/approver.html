@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approver device · Cubby</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0B1310">
+<link rel="stylesheet" href="/shared.css">
+<style>
+  body{min-height:100vh;background:radial-gradient(90% 60% at 50% -10%,#E6E1FB 0%,var(--bg) 60%)}
+  .wrap{max-width:600px;margin:0 auto;padding:28px 16px 60px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+  .top a.back{font-size:13.5px;color:var(--mute);text-decoration:none}
+  .sheet{border-radius:22px;overflow:hidden}
+  .head{background:radial-gradient(120% 140% at 90% 0%,#2A2160 0%,var(--night) 62%);color:#E9F1ED;padding:24px 26px}
+  .head h1{font-size:26px;color:#fff;margin:8px 0 6px}
+  .head p{margin:0;color:#C9C2EE;font-size:14.5px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#B4A8F2;font-weight:600}
+  .eyebrow svg{width:15px;height:15px}
+  .body{padding:20px 26px 26px}
+  h2{font-size:16px;margin:0 0 8px}
+  .keybox{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--sunk)}
+  .keybox.ok{background:#F4F1FE;border-color:#D8CFFA}
+  .keybox.bad{background:var(--out-soft);border-color:#E9BCAF}
+  .fp{font-family:var(--mono);font-size:13px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .row input{flex:1;min-width:220px;font-family:var(--mono);font-size:12.5px}
+  .req{border:1px solid #D8CFFA;border-radius:16px;padding:16px;margin-top:12px;background:#fff;animation:pop .35s var(--ease)}
+  .req.focus{box-shadow:0 0 0 4px rgba(91,63,196,.15)}
+  .req .amt{font-family:var(--display);font-size:26px;font-weight:800}
+  .req dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:12px 0 0;font-size:13.5px}
+  .req dt{color:var(--mute)} .req dd{margin:0;overflow-wrap:anywhere}
+  .req .st{font-size:13px;margin-top:10px}
+  .pqbtn{background:linear-gradient(180deg,#6A4FD6,#5B3FC4);border-color:#4E35AE;color:#fff;font-weight:600}
+  .empty{color:var(--dim);font-size:14px;padding:18px 0 4px}
+  .note{margin-top:16px;font-size:12.5px;color:var(--dim);line-height:1.6}
+  .res.ok{color:var(--brand)}.res.bad{color:var(--out)}
+  [hidden]{display:none!important}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="9" fill="#0F6E54"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
+    <span style="display:flex;gap:10px;align-items:center"><span data-netswitch></span><a class="back" href="/app">Dashboard →</a></span>
+  </div>
+
+  <div class="card sheet">
+    <div class="head">
+      <span class="eyebrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Post-quantum approver · ML-DSA-65</span>
+      <h1>Approver device</h1>
+      <p>Large refunds, payouts and sweeps wait here for a post-quantum signature. The key stays in this browser: it signs on this device, and only the signature goes back. The server never holds it.</p>
+    </div>
+    <div class="body">
+      <h2>Approver key</h2>
+      <div class="keybox" id="keybox"><span id="keyTxt">Checking…</span></div>
+      <div class="row" id="importRow" hidden>
+        <input id="seed" placeholder="Paste the approver seed (64 hex characters)" aria-label="Approver seed" autocomplete="off" spellcheck="false">
+        <button id="import">Import</button>
+        <button id="demo" hidden>Use the testnet demo key</button>
+      </div>
+      <div class="row" id="keyActions" hidden><button class="ghost" id="forget">Remove key from this device</button></div>
+
+      <h2 style="margin-top:26px">Waiting for approval</h2>
+      <div id="list"><div class="empty">Nothing to approve right now. Requests appear here the moment a large outflow is asked for.</div></div>
+      <p class="note">Each request is rebuilt and signed here from the details you see: the vault, the action, token, recipient, amount, customer and a one-time nonce. If any of it were changed on the way, the vault would reject the signature on-chain.</p>
+    </div>
+  </div>
+</div>
+<script type="module">
+import { loadKey, saveKey, forgetKey, approve, reject } from "/vendor/approve.js";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (units, d) => { const s = String(units).padStart(d + 1, "0"); return Number(s.slice(0, -d)).toLocaleString() + "." + s.slice(-d).replace(/0+$/, "").padEnd(2, "0"); };
+const cfg = await fetch("/api/config").then((r) => r.json());
+let key = loadKey(cfg.vault);
+const reqs = new Map();
+const focusId = location.hash.slice(1);
+
+function renderKey() {
+  const vaultFp = cfg.pq?.fingerprint;
+  const box = $("keybox");
+  $("importRow").hidden = !!key; $("keyActions").hidden = !key; $("demo").hidden = !cfg.demoApproverSeed;
+  if (!cfg.pq?.registered) { box.className = "keybox"; $("keyTxt").innerHTML = "This vault has no post-quantum approver registered yet."; return; }
+  if (!key) { box.className = "keybox"; $("keyTxt").innerHTML = `No approver key on this device. The vault's key is <span class="fp">${esc(vaultFp)}…</span>`; return; }
+  const ok = key.fingerprint === vaultFp;
+  box.className = ok ? "keybox ok" : "keybox bad";
+  $("keyTxt").innerHTML = ok
+    ? `<b>Ready to approve.</b> This device holds the vault's approver key <span class="fp">${esc(key.fingerprint)}…</span>`
+    : `This device holds key <span class="fp">${esc(key.fingerprint)}…</span>, but the vault's approver is <span class="fp">${esc(vaultFp)}…</span>. Its signatures would be rejected.`;
+}
+function render() {
+  const pending = [...reqs.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (!pending.length) { $("list").innerHTML = `<div class="empty">Nothing to approve right now. Requests appear here the moment a large outflow is asked for.</div>`; return; }
+  $("list").innerHTML = pending.map((r) => {
+    const done = r.status === "done", failed = r.status === "failed" || r.status === "rejected";
+    return `<div class="req ${r.id === focusId ? "focus" : ""}" id="r-${r.id}">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><span class="amt">${fmt(r.amount, r.decimals)} ${esc(r.tokenSymbol)}</span><span class="pill ${done ? "paid" : failed ? "void" : "open"}">${esc(r.status)}</span></div>
+      <dl><dt>Action</dt><dd>${esc(r.action)}${r.customerLabel ? ` for ${esc(r.customerLabel)}` : ""}</dd>
+      <dt>To</dt><dd class="mono">${esc(r.to)}</dd>
+      <dt>Customer id</dt><dd>${esc(r.customerId)}</dd><dt>Nonce</dt><dd>${esc(r.nonce)}</dd><dt>Network</dt><dd>${esc(r.network)}</dd></dl>
+      ${r.status === "pending" ? `<div class="row"><button class="pqbtn" data-a="${r.id}">Approve with ML-DSA-65</button><button class="ghost" data-r="${r.id}">Reject</button></div>` : ""}
+      <div class="st res ${done ? "ok" : failed ? "bad" : ""}" id="s-${r.id}">${done ? `Approved and sent · <a href="${esc(r.result?.explorer)}" target="_blank" rel="noopener">view on Stellar ↗</a>` : r.error ? esc(r.error) : ""}</div>
+    </div>`;
+  }).join("");
+  if (focusId) document.getElementById(`r-${focusId}`)?.scrollIntoView({ block: "center" });
+}
+$("list").addEventListener("click", async (e) => {
+  const a = e.target.closest("[data-a]"), rj = e.target.closest("[data-r]");
+  const id = a?.dataset.a || rj?.dataset.r; if (!id) return;
+  const r = reqs.get(id), st = $(`s-${id}`);
+  e.target.disabled = true;
+  try {
+    if (a) { st.className = "st res"; st.textContent = "Signing on this device…"; reqs.set(id, await approve(r, key)); }
+    else reqs.set(id, await reject(r));
+  } catch (err) { st.className = "st res bad"; st.textContent = err.message; e.target.disabled = false; return; }
+  render();
+});
+$("import").onclick = () => { try { key = saveKey(cfg.vault, $("seed").value); $("seed").value = ""; renderKey(); } catch (e) { alertBox(e.message); } };
+$("demo").onclick = () => { key = saveKey(cfg.vault, cfg.demoApproverSeed); renderKey(); };
+$("forget").onclick = () => { forgetKey(cfg.vault); key = null; renderKey(); };
+function alertBox(m) { $("keybox").className = "keybox bad"; $("keyTxt").textContent = m; }
+
+for (const r of await fetch("/api/approvals").then((x) => x.json())) reqs.set(r.id, r);
+if (focusId && !reqs.has(focusId)) { const r = await fetch(`/api/approvals/${focusId}`).then((x) => (x.ok ? x.json() : null)); if (r) reqs.set(r.id, r); }
+renderKey(); render();
+const es = new EventSource("/api/stream");
+es.addEventListener("approval", (e) => { const r = JSON.parse(e.data); reqs.set(r.id, r); render(); });
+</script>
+<script src="/netswitch.js"></script>
+</body>
+</html>

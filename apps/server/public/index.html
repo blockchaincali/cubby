@@ -335,6 +335,7 @@
         <p class="lead">Stellar accounts are protected by Ed25519, and a large enough quantum computer could forge those keys. Cubby's vault takes no chances with the big moves: above your threshold, money leaves only with an <b>ML-DSA-65</b> signature (NIST FIPS 204), verified on-chain by the vault through Protocol 30's new host function (CAP-87).</p>
         <ul class="mini">
           <li><span><b>Signs exactly what moves:</b> token, recipient, amount, customer and a one-time number. A changed byte or a replay is rejected.</span></li>
+          <li><span><b>Signed on the approver's own device:</b> the key never touches the server. A phone or laptop with the <a href="/approver">approver page</a> rebuilds the request, signs it, and sends back only the signature.</span></li>
           <li><span><b>Guards the rules too:</b> raising the threshold or rotating the key needs the post-quantum signature as well.</span></li>
           <li><span><b>Bounded worst case:</b> even with forged classical keys, an attacker is capped at your threshold per payment and your daily limit.</span></li>
         </ul>
@@ -361,7 +362,7 @@
         <div class="tile">Wallets<small>Freighter-compatible wallets, through the hosted checkout</small></div>
         <div class="tile">Exchanges and anchors<small>send straight to a cubby once they support Protocol 30 addresses</small></div>
         <div class="tile">Payroll and payouts<small>USDC, EURC or any Stellar asset</small></div>
-        <div class="tile hl">AI agents<small>one cubby per API key · x402 support is next</small></div>
+        <div class="tile hl">AI agents<small>one cubby per API key · pay per call with x402</small></div>
       </div>
       <div class="arrow"></div>
       <div class="core"><b>Cubby vault</b><small>one Soroban contract</small><ul><li>a W-address per customer</li><li>post-quantum approval</li><li>daily outflow cap</li></ul></div>
@@ -386,7 +387,7 @@
       <div class="card reveal"><div class="em">🧾</div><h3>B2B and SaaS billing</h3><p>Send invoices that settle in USDC and mark themselves paid, including partial payments and overpayments.</p></div>
       <div class="card reveal"><div class="em">🏦</div><h3>Exchanges and wallets</h3><p>Deposit addresses per user without creating and funding thousands of Stellar accounts.</p></div>
       <div class="card reveal"><div class="em">🛒</div><h3>Marketplaces</h3><p>Collect for many sellers into one vault and pay each seller out from their own balance.</p></div>
-      <div class="card reveal"><div class="em">🤖</div><h3>AI and API businesses</h3><p>Give every agent or API key its own cubby, so usage payments arrive already attributed.</p></div>
+      <div class="card reveal"><div class="em">🤖</div><h3>AI and API businesses</h3><p>Give every agent or API key its own cubby. With x402, each paid API call lands in that key's cubby, already attributed.</p></div>
     </div>
   </div>
 </section>

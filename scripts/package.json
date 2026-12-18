@@ -6,7 +6,9 @@
     "deploy:vault": "node deploy-vault.mjs",
     "setup:demo": "node setup-demo.mjs",
     "deploy:mainnet": "node deploy-mainnet.mjs",
-    "recover:mainnet": "node recover-mainnet.mjs"
+    "recover:mainnet": "node recover-mainnet.mjs",
+    "pq:demo-key": "node pq-key.mjs publish-demo",
+    "pq:rotate": "node pq-key.mjs rotate"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",

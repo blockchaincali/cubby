@@ -3,7 +3,8 @@
 //  2. Create a demo payer with a TUSD balance, so anyone can try Cubby without a wallet.
 //  3. Set the vault's outflow policy for TUSD and XLM (needs admin AND approver signatures).
 //  4. Register a post-quantum (ML-DSA-65) approver: from then on large outflows need its signature.
-//  5. Write the token list to deployments/testnet.json and the server's .env.
+//  5. Write the token list to deployments/testnet.json and the server's .env. The post-quantum key is
+//     NOT written to the server: on testnet it is published as a demo key for the approver page.
 //
 // Run after deploy:vault:  cd scripts && npm run setup:demo
 import fs from "node:fs";
@@ -109,6 +110,8 @@ async function main() {
     { symbol: "XLM", name: "Stellar Lumens", contract: xlmContract, decimals: 7 },
   ];
   deploy.demoPayer = payer.publicKey();
+  // Testnet only: publish the approver seed so anyone can try the approver device. Never do this on mainnet.
+  deploy.demoApproverSeed = env.PQ_SEED;
   fs.writeFileSync(DEPLOY_FILE, JSON.stringify(deploy, null, 2) + "\n");
   fs.mkdirSync(path.dirname(SERVER_ENV), { recursive: true });
   fs.writeFileSync(SERVER_ENV, [
@@ -117,7 +120,6 @@ async function main() {
     `CUBBY_ADMIN_SECRET=${env.VAULT_ADMIN_SECRET}`,
     `CUBBY_APPROVER_SECRET=${env.VAULT_APPROVER_SECRET}`,
     `CUBBY_DEMO_PAYER_SECRET=${env.DEMO_PAYER_SECRET}`,
-    `CUBBY_PQ_SEED=${env.PQ_SEED}`,
     "PORT=3000",
     "",
   ].join("\n"));
