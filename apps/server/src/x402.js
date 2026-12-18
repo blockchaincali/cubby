@@ -15,7 +15,13 @@ import { ExactStellarScheme as ServerScheme } from "@x402/stellar/exact/server";
 import { ExactStellarScheme as FacilitatorScheme } from "@x402/stellar/exact/facilitator";
 import { ExactStellarScheme as ClientScheme } from "@x402/stellar/exact/client";
 import { createEd25519Signer } from "@x402/stellar";
-import { StrKey, scValToNative } from "@stellar/stellar-sdk";
+import { Address, StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
+
+/** A contract event's contractId as a C-address (an xdr ContractId from RPC, or raw bytes). */
+function contractAddress(id) {
+  if (id instanceof Uint8Array) return StrKey.encodeContract(Buffer.from(id));
+  return Address.fromScAddress(xdr.ScAddress.scAddressTypeContract(id)).toString();
+}
 import { cubbyAddress, splitMuxed } from "cubby-sdk";
 
 const bad = (reason, payer) => ({ isValid: false, invalidReason: reason, payer });
@@ -34,7 +40,7 @@ export class CubbyFacilitatorScheme extends FacilitatorScheme {
       const topics = body.topics;
       if (topics.length < 3 || topics[0].type !== "scvSymbol" || topics[0].sym.toString() !== "transfer") return bad("invalid_exact_stellar_payload_event_not_transfer", fromAddress);
       if (!ev.contractId) return bad("invalid_exact_stellar_payload_event_missing_contract_id", fromAddress);
-      const contract = StrKey.encodeContract(Buffer.from(ev.contractId));
+      const contract = contractAddress(ev.contractId);
       if (contract !== expectedAsset) return bad("invalid_exact_stellar_payload_event_wrong_asset", fromAddress);
       const data = scValToNative(body.data);
       transfers.push({ from: scValToNative(topics[1]), to: scValToNative(topics[2]), amount: typeof data === "bigint" ? data : data?.amount, muxedId: typeof data === "object" ? data?.to_muxed_id : undefined });
