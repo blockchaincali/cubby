@@ -10,6 +10,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
+html,body{overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.015em}
 a{color:var(--brand)}
@@ -76,3 +77,32 @@ label{display:block;font-size:12.5px;color:var(--mute);margin:0 0 5px;font-weigh
 .realmoney{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:13px;background:#FFFBF1;border:1px solid #EED9A8;font-size:13px;color:#6B4A00;margin-bottom:16px}
 .realmoney b{color:#4A3300}
 .realmoney a{color:var(--brand);font-weight:600}
+
+/* Phones */
+@media (max-width:560px){
+  .netswitch{font-size:11.5px;padding:2px}
+  .netswitch a,.netswitch span{padding:4px 8px;gap:5px}
+  .modal{padding:12px;align-items:end}
+  .modal .box{padding:20px;border-radius:18px;max-height:calc(100dvh - 24px);overflow:auto}
+  .modal .box .row{flex-wrap:wrap}
+  input,select,textarea{font-size:16px}
+}
+
+/* Hamburger menu (menu.js): shown on small screens only */
+.burger{display:none;width:40px;height:40px;min-height:0;padding:0;border-radius:11px;align-items:center;justify-content:center;flex:none;background:transparent;border:1px solid var(--line2);color:inherit;cursor:pointer}
+.burger svg{width:20px;height:20px}
+.burger .x{display:none}.burger[aria-expanded="true"] .x{display:block}.burger[aria-expanded="true"] .bars{display:none}
+.menu{position:fixed;left:10px;right:10px;top:66px;z-index:80;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 30px 60px -20px rgba(11,19,16,.35);padding:8px;display:none;animation:pop .22s var(--ease);max-height:calc(100dvh - 80px);overflow:auto}
+.menu.open{display:block}
+.menu a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+.menu a:hover,.menu a:focus-visible{background:var(--sunk)}
+.menu a small{color:var(--dim);font-weight:400;font-size:12.5px}
+.menu hr{border:none;border-top:1px solid var(--line);margin:6px 8px}
+.menu .cta{background:linear-gradient(180deg,#3DDC97,#22B37E);color:#06231A;justify-content:center;font-weight:600;margin-top:4px}
+.menu-scrim{position:fixed;inset:0;z-index:79;background:rgba(11,19,16,.25);display:none}
+.menu-scrim.open{display:block}
+@media (max-width:760px){.burger{display:inline-flex}}
+/* the dark switch on a nav that has turned light on scroll */
+.nav.solid .netswitch.dark{background:var(--sunk);border-color:var(--line)}
+.nav.solid .netswitch.dark a{color:var(--mute)}.nav.solid .netswitch.dark a:hover{color:var(--ink);background:rgba(255,255,255,.6)}
+.nav.solid .netswitch.dark .on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}

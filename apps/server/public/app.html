@@ -23,10 +23,11 @@
   .pqpill[hidden]{display:none}
   .pqtag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#5B3FC4;background:#EFEBFD;padding:1px 7px;border-radius:999px;margin-left:4px}
   .signer.pq{border-color:#D8CFFA;background:#F7F5FE}.signer.pq .st{color:#5B3FC4}
-  @media (max-width:760px){.pqpill{display:none}}
+  @media (max-width:760px){.pqpill{display:none}header nav{display:none}}
   kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--mute);background:#fff}
   main{max-width:1280px;margin:0 auto;padding:24px 24px 70px}
-  @media (max-width:640px){header nav{display:none}main{padding:16px 14px 60px}.hero{padding:20px;border-radius:18px}.hero h1{font-size:26px}}
+  @media (max-width:640px){header nav{display:none}main{padding:16px 14px 60px}.hero{padding:20px;border-radius:18px}.hero h1{font-size:26px}
+  }
 
   /* hero */
   .hero{position:relative;overflow:hidden;border-radius:22px;background:radial-gradient(120% 140% at 85% 0%,#17392D 0%,var(--night) 55%);color:#E9F1ED;padding:28px;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;box-shadow:0 30px 60px -40px rgba(11,19,16,.8)}
@@ -101,9 +102,11 @@
   .cust:hover .chev{transform:translateX(3px);color:var(--ink)}
   .cust.ping{animation:ping 2s}
   @keyframes ping{0%{background:#DDF5EA}100%{background:transparent}}
-  @media (max-width:700px){.cust{grid-template-columns:40px 1fr 110px}.cust .inv,.cust .chev{display:none}}
+  @media (max-width:700px){.cust{grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:10px 8px}.cust .inv,.cust .chev{display:none}}
   .ava{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:14px;color:#fff}
-  .cust .n{font-weight:600}
+  .cust>*{min-width:0}
+  .cust .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cust .w{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cust .w{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
   .cust .inv{font-size:12px;color:var(--mute)}
   .bar{height:5px;border-radius:99px;background:var(--sunk);overflow:hidden;margin-top:5px}
@@ -163,6 +166,21 @@
   .signer .st{font-size:12px;margin-top:4px;font-weight:600}
   .signer.ok .st{color:var(--brand)}.signer.need .st{color:var(--warn)}.signer.need{border-color:#EED9A8;background:#FFFBF1}
   .hook{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:9px 0;border-bottom:1px solid #EFEDE7}
+  @media (max-width:640px){
+    header .in{padding:0 14px;gap:10px;height:58px}
+    header .live{padding:6px;border-radius:50%}header .live #netText{display:none}
+    header [data-netswitch]{margin-left:auto}
+    header .burger{border-color:var(--line2)}
+    .flow{display:none}
+    .brief{min-height:0}.brief .txt{font-size:14.5px}
+    .sech{flex-wrap:wrap}.search{max-width:none;flex-basis:100%}
+    .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stats div{padding:10px}.stats b{font-size:16px}
+    .cubbycard{grid-template-columns:1fr;justify-items:start}.cubbycard img{width:120px;height:120px}
+    .dtop{padding:14px 16px}.dbody{padding:16px 14px 40px}
+    .tabs{display:flex;width:100%}.tabs button{flex:1;padding:5px 8px}
+    .signers{grid-template-columns:1fr}
+    .invrow{grid-template-columns:minmax(0,1fr) auto}
+  }
 </style>
 </head>
 <body>
@@ -171,8 +189,12 @@
   <span class="live" title="The latest Stellar ledger this dashboard has seen"><i></i><span id="netText">Connecting to Stellar…</span></span>
   <span data-netswitch id="appSwitch"></span>
   <a href="/approver" class="pqpill" style="text-decoration:none" id="pqPill" hidden title="Large outflows and policy changes need an ML-DSA-65 signature, verified by the vault on-chain (FIPS 204, CAP-87)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Quantum-safe approvals</a>
-  <nav><a href="/">How it works</a><a href="/faucet" data-testnet-href="/faucet" data-testnet-text="Free test funds">Test funds</a><a id="vaultLink" target="_blank" rel="noopener">Vault ↗</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></nav>
+  <nav><a href="/">How it works</a><a href="/faucet" data-testnet-href="/faucet" data-testnet-text="Free test funds">Test funds</a><a id="vaultLink" target="_blank" rel="noopener">Vault ↗</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></nav><button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="appMenu"><svg class="bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div></header>
+<nav class="menu" id="appMenu" aria-label="Menu">
+  <a href="/">How Cubby works</a><a href="/approver">Approver device <small>post-quantum</small></a><a href="/faucet" data-testnet-href="/faucet" data-testnet-text="Free test funds (testnet)">Test funds</a>
+  <hr><a id="vaultLink2" target="_blank" rel="noopener">Vault on Stellar Expert <small>↗</small></a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub <small>↗</small></a>
+</nav>
 
 <main>
   <section class="hero">
@@ -402,7 +424,7 @@ async function boot() {
   cfg = await api("/api/config");
   cfg.tokens.forEach((t) => (tokens[t.contract] = t));
   $("eyebrow").textContent = `Stellar ${cfg.network} · one vault`;
-  $("vaultLink").href = cfg.vaultUrl;
+  $("vaultLink").href = cfg.vaultUrl; $("vaultLink2").href = cfg.vaultUrl;
   if (cfg.pq?.registered) $("pqPill").hidden = false;
   document.querySelectorAll(".netlabel").forEach((e) => (e.textContent = cfg.network === "mainnet" ? "Mainnet" : "Testnet"));
   if (cfg.readOnly) {
@@ -766,5 +788,6 @@ $("gOpen").onclick = async () => {
 boot().catch((e) => { $("brief").textContent = "Couldn't reach the Cubby server. Is it running?"; console.error(e); });
 </script>
 <script src="/netswitch.js"></script>
+<script src="/menu.js"></script>
 </body>
 </html>

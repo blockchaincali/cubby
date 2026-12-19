@@ -37,6 +37,9 @@
   @media (max-width:1380px){.nav .links a[href="#problem"],.nav .links a[href="#dev"]{display:none}}
   @media (max-width:1100px){.nav .links a[href="#pq"],.nav .links a[href="#live"]{display:none}}
   @media (max-width:760px){.nav .links a:not(.cta){display:none}}
+  .nav .burger{border-color:rgba(255,255,255,.22);color:#fff;margin-left:4px}.nav.solid .burger{border-color:var(--line2);color:var(--ink)}
+  @media (max-width:420px){.nav .links .cta{display:none}}
+  @media (max-width:560px){.nav .wrap{gap:10px}.nav .links{margin-left:0}.nav [data-netswitch]{margin-left:auto}.nav .links .cta{padding:7px 11px;font-size:13px;margin-left:0}.nav .cta .long{display:none}}
 
   /* hero */
   .hero{position:relative;overflow:hidden;background:radial-gradient(110% 120% at 80% -10%,#1B4A3A 0%,var(--night) 58%);color:#E9F1ED;padding:96px 0 0}
@@ -237,8 +240,13 @@
 
 <nav class="nav" id="nav"><div class="wrap">
   <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14936F"/><stop offset="1" stop-color="#0B5A43"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
-  <span data-netswitch class="dark" id="navSwitch"></span><div class="links"><a href="#problem">Problem</a><a href="#try">Try it</a><a href="#how">How it works</a><a href="#pq">Quantum-safe</a><a href="#live">Live proof</a><a href="#dev">Developers</a><a href="/faucet" data-testnet-href="/" data-testnet-text="Try free on testnet">Get test funds</a><a class="cta" href="/app">Open dashboard</a></div>
+  <span data-netswitch class="dark" id="navSwitch"></span><div class="links"><a href="#problem">Problem</a><a href="#try">Try it</a><a href="#how">How it works</a><a href="#pq">Quantum-safe</a><a href="#live">Live proof</a><a href="#dev">Developers</a><a href="/faucet" data-testnet-href="/" data-testnet-text="Try free on testnet">Get test funds</a><a class="cta" href="/app"><span class="long">Open </span>Dashboard</a></div><button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="siteMenu"><svg class="bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div></nav>
+<nav class="menu" id="siteMenu" aria-label="Menu">
+  <a href="#problem">The problem</a><a href="#try">Try it</a><a href="#how">How it works</a><a href="#pq">Quantum-safe approvals</a><a href="#live">Live proof</a><a href="#dev">Developers</a>
+  <hr><a href="/approver">Approver device</a><a href="/faucet" data-testnet-href="/faucet" data-testnet-text="Free test funds (testnet)">Get test funds</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub <small>↗</small></a>
+  <a class="cta" href="/app">Open the dashboard</a>
+</nav>
 
 <header class="hero">
   <div class="wrap">
@@ -660,5 +668,6 @@ showCode(0);
 })();
 </script>
 <script src="/netswitch.js"></script>
+<script src="/menu.js"></script>
 </body>
 </html>
