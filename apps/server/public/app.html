@@ -169,8 +169,9 @@
   @media (max-width:640px){
     header .in{padding:0 14px;gap:10px;height:58px}
     header .live{padding:6px;border-radius:50%}header .live #netText{display:none}
-    header [data-netswitch]{margin-left:auto}
-    header .burger{border-color:var(--line2)}
+    header #appSwitch{display:none!important}
+    header .burger{margin-left:auto}
+    header .burger{margin-right:-8px}
     .flow{display:none}
     .brief{min-height:0}.brief .txt{font-size:14.5px}
     .sech{flex-wrap:wrap}.search{max-width:none;flex-basis:100%}
@@ -192,8 +193,11 @@
   <nav><a href="/">How it works</a><a href="/faucet" data-testnet-href="/faucet" data-testnet-text="Free test funds">Test funds</a><a id="vaultLink" target="_blank" rel="noopener">Vault ↗</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></nav><button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="appMenu"><svg class="bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div></header>
 <nav class="menu" id="appMenu" aria-label="Menu">
-  <a href="/">How Cubby works</a><a href="/approver">Approver device <small>post-quantum</small></a><a href="/faucet" data-testnet-href="/faucet" data-testnet-text="Free test funds (testnet)">Test funds</a>
-  <hr><a id="vaultLink2" target="_blank" rel="noopener">Vault on Stellar Expert <small>↗</small></a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub <small>↗</small></a>
+  <div class="mhead"><a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="9" fill="#0F6E54"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a><button class="mclose" type="button" data-close aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="mlist"><a href="/"><span>How Cubby works</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="/approver"><span>Approver device</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a id="vaultLink2" target="_blank" rel="noopener"><span>Vault on Stellar Expert</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener"><span>GitHub</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></div>
+  <div class="mfoot"><div class="menunet"><span>Network</span><span data-netswitch class="big"></span></div>
+    <a class="mbtn" href="/faucet" data-testnet-href="/faucet" data-testnet-text="Get free test funds">Get test funds</a>
+    <a class="mbtn solid" href="#" id="menuNewInv">New invoice</a></div>
 </nav>
 
 <main>
@@ -789,5 +793,6 @@ boot().catch((e) => { $("brief").textContent = "Couldn't reach the Cubby server.
 </script>
 <script src="/netswitch.js"></script>
 <script src="/menu.js"></script>
+<script>document.getElementById("menuNewInv").addEventListener("click",(e)=>{e.preventDefault();[...document.querySelectorAll(".hero .acts button")].find((b)=>/New invoice/.test(b.textContent))?.click();});</script>
 </body>
 </html>

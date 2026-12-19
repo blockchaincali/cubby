@@ -89,20 +89,39 @@ label{display:block;font-size:12.5px;color:var(--mute);margin:0 0 5px;font-weigh
 }
 
 /* Hamburger menu (menu.js): shown on small screens only */
-.burger{display:none;width:40px;height:40px;min-height:0;padding:0;border-radius:11px;align-items:center;justify-content:center;flex:none;background:transparent;border:1px solid var(--line2);color:inherit;cursor:pointer}
-.burger svg{width:20px;height:20px}
+.burger{display:none;width:44px;height:44px;min-height:0;padding:0;border-radius:12px;align-items:center;justify-content:center;flex:none;background:transparent;border:none;box-shadow:none;color:inherit;cursor:pointer}
+.burger:hover{background:rgba(127,127,127,.12)}
+.burger svg{width:26px;height:26px}
 .burger .x{display:none}.burger[aria-expanded="true"] .x{display:block}.burger[aria-expanded="true"] .bars{display:none}
-.menu{position:fixed;left:10px;right:10px;top:66px;z-index:80;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 30px 60px -20px rgba(11,19,16,.35);padding:8px;display:none;animation:pop .22s var(--ease);max-height:calc(100dvh - 80px);overflow:auto}
-.menu.open{display:block}
-.menu a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
-.menu a:hover,.menu a:focus-visible{background:var(--sunk)}
-.menu a small{color:var(--dim);font-weight:400;font-size:12.5px}
-.menu hr{border:none;border-top:1px solid var(--line);margin:6px 8px}
-.menu .cta{background:linear-gradient(180deg,#3DDC97,#22B37E);color:#06231A;justify-content:center;font-weight:600;margin-top:4px}
-.menu-scrim{position:fixed;inset:0;z-index:79;background:rgba(11,19,16,.25);display:none}
-.menu-scrim.open{display:block}
+.menu{position:fixed;inset:0;z-index:90;background:#FAFAF8;color:var(--ink);display:none;flex-direction:column;overflow:auto;animation:menuin .25s var(--ease)}
+.menu.open{display:flex}
+@keyframes menuin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.menu .mhead{display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 16px 0 18px;border-bottom:1px solid var(--line);flex:none}
+.menu .mhead .logo{color:var(--ink)}
+.menu .mclose{width:44px;height:44px;min-height:0;padding:0;border:none;background:none;box-shadow:none;display:grid;place-items:center;color:var(--ink);border-radius:12px;margin-right:-8px}
+.menu .mclose svg{width:26px;height:26px}
+.menu .mlist{padding:18px 10px;flex:1}
+.menu .mlist a{display:flex;align-items:center;justify-content:space-between;padding:17px 14px;border-radius:14px;color:var(--ink);text-decoration:none;font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-.01em}
+.menu .mlist a:active,.menu .mlist a:hover{background:var(--sunk)}
+.menu .chev{width:22px;height:22px;color:var(--dim);flex:none}
+.menu .mfoot{border-top:1px solid var(--line);padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:12px;flex:none}
+.menu .mbtn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:16px;border:1px solid var(--line2);color:var(--ink);text-decoration:none;font-weight:600;font-size:16px;background:#fff}
+.menu .mbtn.solid{background:linear-gradient(180deg,#14936F,#0F6E54);border-color:#0F6E54;color:#fff;box-shadow:0 14px 30px -14px rgba(15,110,84,.8)}
+body.menu-open{overflow:hidden}
 @media (max-width:760px){.burger{display:inline-flex}}
 /* the dark switch on a nav that has turned light on scroll */
 .nav.solid .netswitch.dark{background:var(--sunk);border-color:var(--line)}
 .nav.solid .netswitch.dark a{color:var(--mute)}.nav.solid .netswitch.dark a:hover{color:var(--ink);background:rgba(255,255,255,.6)}
 .nav.solid .netswitch.dark .on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+
+/* Big segmented switch (hero on phones, inside the menu), like a two-way toggle */
+.netswitch.big{font-size:15px;padding:5px;gap:4px}
+.netswitch.big a,.netswitch.big span{padding:10px 20px;font-weight:700}
+.netswitch.big .on{background:linear-gradient(180deg,#3DDC97,#22B37E);color:#06231A;box-shadow:0 8px 20px -10px rgba(61,220,151,.9)}
+.netswitch.big .on::before{background:#06231A}
+.netswitch.big .on.testnet{background:linear-gradient(180deg,#F2C35B,#E0A93B);color:#2A1D02}
+.netswitch.big .on.testnet::before{background:#2A1D02}
+.netswitch.dark.big{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18)}
+.netswitch.dark.big a{color:#DDE8E3}
+.menunet{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 4px 4px;font-size:13px;color:var(--dim)}
+.menunet .netswitch.big a,.menunet .netswitch.big span{padding:8px 14px;font-size:14px}
