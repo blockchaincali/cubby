@@ -648,17 +648,17 @@ const approvalBody = (what) => `<p style="margin:0 0 4px">${what} is above the v
 async function pqApproval(req, label) {
   const link = `${location.origin}/approver#${req.id}`;
   const mod = await import("/vendor/approve.js").catch(() => null);
-  const key = mod?.loadKey(cfg.vault);
-  const here = key && key.fingerprint === req.fingerprint;
+  const key = mod?.keyStatus(cfg.vault);
+  const here = key?.present && key.fingerprint === req.fingerprint;
   modal("Post-quantum approval needed", `<p style="margin:0 0 10px">${esc(label)} is above the vault's approval threshold. The vault only releases it with a <b>post-quantum signature</b> (ML-DSA-65, FIPS 204), which it checks on-chain. The approver key isn't on this server, so a stolen server key can't move this money.</p>
   <div class="signers"><div class="signer ok">Admin · Ed25519<div class="mono dim">${short(cfg.admin)}</div><div class="st">✓ signs automatically</div></div>
-  <div class="signer pq">Approver device · ML-DSA-65<div class="mono dim">key ${esc(req.fingerprint || "")}…</div><div class="st" id="pqSt">${here ? "This browser holds the key" : "Waiting for the approver"}</div></div></div>
+  <div class="signer pq">Approver device · ML-DSA-65<div class="mono dim">key ${esc(req.fingerprint || "")}…</div><div class="st" id="pqSt">${here ? (key.protected ? "This browser holds the key 🔒" : "This browser holds the key") : "Waiting for the approver"}</div></div></div>
   <div style="display:flex;gap:14px;align-items:center;margin-top:12px"><img src="/qr.svg?d=${encodeURIComponent(link)}" alt="" width="104" height="104" style="border-radius:10px;border:1px solid var(--line)">
   <div style="font-size:13.5px;color:var(--mute)">Scan on the approver's phone, or open <a href="${esc(link)}" target="_blank" rel="noopener">the approver page ↗</a>. Request <span class="mono">${esc(req.id)}</span> · nonce ${esc(req.nonce)}.</div></div>`,
     [["Cancel", "ghost", async () => { closeModal(); await api(`/api/approvals/${req.id}/reject`, {}).catch(() => {}); }],
      ...(here ? [["Approve on this device", "primary", async (b) => {
-       b.disabled = true; b.textContent = "Signing with ML-DSA-65…";
-       try { await mod.approve(req, key); } catch (e) { $("mBody").insertAdjacentHTML("beforeend", `<p style="color:var(--out)">${esc(e.message)}</p>`); b.disabled = false; b.textContent = "Approve on this device"; }
+       b.disabled = true; b.textContent = key.protected ? "Unlock with your passkey…" : "Signing with ML-DSA-65…";
+       try { await mod.approve(req, cfg.vault); } catch (e) { $("mBody").insertAdjacentHTML("beforeend", `<p style="color:var(--out)">${esc(e.message)}</p>`); b.disabled = false; b.textContent = "Approve on this device"; }
      }]] : [])]);
   const onUpdate = (ev) => {
     const r = ev.detail; if (r.id !== req.id) return;

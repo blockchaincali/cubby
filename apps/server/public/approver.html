@@ -37,6 +37,7 @@
   .req dt{color:var(--mute)} .req dd{margin:0;overflow-wrap:anywhere}
   .req .st{font-size:13px;margin-top:10px}
   .pqbtn{background:linear-gradient(180deg,#6A4FD6,#5B3FC4);border-color:#4E35AE;color:#fff;font-weight:600}
+  .lockchip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5B3FC4;background:#EFEBFD;border-radius:999px;padding:2px 9px;margin-left:4px}
   .empty{color:var(--dim);font-size:14px;padding:18px 0 4px}
   .note{margin-top:16px;font-size:12.5px;color:var(--dim);line-height:1.6}
   .res.ok{color:var(--brand)}.res.bad{color:var(--out)}
@@ -65,7 +66,7 @@
         <button id="import">Import</button>
         <button id="demo" hidden>Use the testnet demo key</button>
       </div>
-      <div class="row" id="keyActions" hidden><button class="ghost" id="forget">Remove key from this device</button></div>
+      <div class="row" id="keyActions" hidden><button class="pqbtn" id="lock" hidden>Lock with a passkey</button><button class="ghost" id="forget">Remove key from this device</button></div>
 
       <h2 style="margin-top:26px">Waiting for approval</h2>
       <div id="list"><div class="empty">Nothing to approve right now. Requests appear here the moment a large outflow is asked for.</div></div>
@@ -74,25 +75,27 @@
   </div>
 </div>
 <script type="module">
-import { loadKey, saveKey, forgetKey, approve, reject } from "/vendor/approve.js";
+import { keyStatus, saveKey, forgetKey, approve, reject, protectWithPasskey, passkeySupported } from "/vendor/approve.js";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = (units, d) => { const s = String(units).padStart(d + 1, "0"); return Number(s.slice(0, -d)).toLocaleString() + "." + s.slice(-d).replace(/0+$/, "").padEnd(2, "0"); };
 const cfg = await fetch("/api/config").then((r) => r.json());
-let key = loadKey(cfg.vault);
+let key = keyStatus(cfg.vault);
 const reqs = new Map();
 const focusId = location.hash.slice(1);
 
 function renderKey() {
   const vaultFp = cfg.pq?.fingerprint;
   const box = $("keybox");
-  $("importRow").hidden = !!key; $("keyActions").hidden = !key; $("demo").hidden = !cfg.demoApproverSeed;
+  const has = key?.present;
+  $("importRow").hidden = has; $("keyActions").hidden = !has; $("demo").hidden = !cfg.demoApproverSeed;
+  $("lock").hidden = !has || key.protected || !passkeySupported();
   if (!cfg.pq?.registered) { box.className = "keybox"; $("keyTxt").innerHTML = "This vault has no post-quantum approver registered yet."; return; }
-  if (!key) { box.className = "keybox"; $("keyTxt").innerHTML = `No approver key on this device. The vault's key is <span class="fp">${esc(vaultFp)}…</span>`; return; }
+  if (!has) { box.className = "keybox"; $("keyTxt").innerHTML = `No approver key on this device. The vault's key is <span class="fp">${esc(vaultFp)}…</span>`; return; }
   const ok = key.fingerprint === vaultFp;
   box.className = ok ? "keybox ok" : "keybox bad";
   $("keyTxt").innerHTML = ok
-    ? `<b>Ready to approve.</b> This device holds the vault's approver key <span class="fp">${esc(key.fingerprint)}…</span>`
+    ? `<b>Ready to approve.</b> This device holds the vault's approver key <span class="fp">${esc(key.fingerprint)}…</span>${key.protected ? ` <span class="lockchip">🔒 locked with a passkey</span>` : `<br><span style="color:var(--mute)">Lock it with a passkey so only your Face ID, fingerprint or PIN can approve.</span>`}`
     : `This device holds key <span class="fp">${esc(key.fingerprint)}…</span>, but the vault's approver is <span class="fp">${esc(vaultFp)}…</span>. Its signatures would be rejected.`;
 }
 function render() {
@@ -117,14 +120,20 @@ $("list").addEventListener("click", async (e) => {
   const r = reqs.get(id), st = $(`s-${id}`);
   e.target.disabled = true;
   try {
-    if (a) { st.className = "st res"; st.textContent = "Signing on this device…"; reqs.set(id, await approve(r, key)); }
+    if (a) { st.className = "st res"; st.textContent = key?.protected ? "Unlock with your passkey…" : "Signing on this device…"; reqs.set(id, await approve(r, cfg.vault)); }
     else reqs.set(id, await reject(r));
   } catch (err) { st.className = "st res bad"; st.textContent = err.message; e.target.disabled = false; return; }
   render();
 });
 $("import").onclick = () => { try { key = saveKey(cfg.vault, $("seed").value); $("seed").value = ""; renderKey(); } catch (e) { alertBox(e.message); } };
 $("demo").onclick = () => { key = saveKey(cfg.vault, cfg.demoApproverSeed); renderKey(); };
-$("forget").onclick = () => { forgetKey(cfg.vault); key = null; renderKey(); };
+$("forget").onclick = () => { forgetKey(cfg.vault); key = keyStatus(cfg.vault); renderKey(); };
+$("lock").onclick = async () => {
+  $("lock").disabled = true; $("lock").textContent = "Follow your device's prompt…";
+  try { key = await protectWithPasskey(cfg.vault); renderKey(); }
+  catch (e) { alertBox(e.name === "NotAllowedError" ? "Passkey cancelled. The key is still on this device, unlocked." : e.message); setTimeout(renderKey, 3500); }
+  $("lock").disabled = false; $("lock").textContent = "Lock with a passkey";
+};
 function alertBox(m) { $("keybox").className = "keybox bad"; $("keyTxt").textContent = m; }
 
 for (const r of await fetch("/api/approvals").then((x) => x.json())) reqs.set(r.id, r);
