@@ -101,6 +101,7 @@ GitHub Actions runs both on every push, builds the contract with `stellar contra
 | A customer paying an invoice into their own W-address, from a wallet (first vault, before the post-quantum upgrade: [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ)) | [`1fce6a92…1f72`](https://stellar.expert/explorer/testnet/tx/1fce6a927b22a9716774aeb7de8420b5a63370e4da14e7328509bcd9d5ac1f72) |
 | x402: an AI agent's paid API call, settled into its API key's own W-address | [`57405842…4c06`](https://stellar.expert/explorer/testnet/tx/57405842827fbf1f5cf010358e2956ed4fc2f64aa596981f22e1f3c562284c06) |
 | A 550 TUSD refund above the threshold, signed with ML-DSA-65 on the approver device (the server never held the key) | [`170f25ef…edc6`](https://stellar.expert/explorer/testnet/tx/170f25ef932586b0e9a0ca77d3aab8f323f2066967b441ab22375dac9b93edc6) |
+| **Cross-chain:** 2.00 USDC burned on Base Sepolia, minted on Stellar through Circle CCTP V2 and credited to API key rk_agent's cubby (id 4), paying inv_5 in full | [`ac5b9890…9bfb`](https://stellar.expert/explorer/testnet/tx/ac5b9890aad17c4afe0d647ebdaa7a4dfd9c8e7df9bdb63fbb4a8c2451749bfb) |
 | Every other payment | listed with explorer links on the vault page above, under “Live proof” on the product page, and in the dashboard's activity feed |
 
 ## Verify it on Stellar (mainnet)
