@@ -219,6 +219,7 @@
       <div class="l"><span>Held in the vault</span><span id="vaultTag" class="mono"></span></div>
       <div class="v"><span id="kVault">–</span><small id="kVaultSym"></small></div>
       <div class="s" id="kVault2"></div>
+      <div class="s" id="kRisk" hidden></div>
       <svg class="flow" id="flow" viewBox="0 0 520 190" role="img" aria-label="Each customer's address feeds one vault, which feeds your books">
         <defs>
           <radialGradient id="vg"><stop offset="0" stop-color="#1E5A45"/><stop offset="1" stop-color="#10251D"/></radialGradient>
@@ -475,6 +476,10 @@ async function refresh() {
   const main = overview.balances[0], t0 = overview.totals[0];
   if (main && main.vault !== null) { countTo($("kVault"), num(main.vault)); $("kVaultSym").textContent = main.token; }
   else { $("kVault").textContent = "–"; $("kVaultSym").textContent = main?.token || ""; }
+  const risky = cfg.tokens.filter((t) => t.issuerFlags);
+  $("kRisk").hidden = !risky.length;
+  $("kRisk").textContent = risky.map((t) => `${t.symbol}: ${t.issuerFlags.clawback ? "⚠ issuer can claw back" : "✓ no clawback"}`).join(" · ");
+  $("kRisk").title = cfg.tokens.filter((t) => t.issuerFlags).map((t) => { const f = t.issuerFlags; return `${t.symbol} issuer controls: ${f.clawback ? "CAN claw back balances" : "no clawback"} · ${f.freeze ? "can freeze trustlines" : "cannot freeze"} · ${f.allowlist ? "allowlist required" : "no allowlist"}`; }).join("\n");
   $("kVault2").textContent = overview.balances.slice(1).filter((b) => b.vault !== null && b.vault !== "0").map((b) => `+ ${fmt(b.vault)} ${b.token}`).join(" · ");
   countTo($("kIn"), num(t0.received, t0.decimals)); $("kInSym").textContent = t0.token;
   countTo($("kDue"), num(t0.outstanding, t0.decimals)); $("kDueSym").textContent = t0.token;

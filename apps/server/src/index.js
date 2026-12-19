@@ -289,8 +289,28 @@ app.get("/api/cctp/:burnTx", (req, res) => {
   send(res, j);
 });
 
+// Issuer controls on each classic asset the vault accepts. A business holding customer money should know
+// whether the issuer can freeze balances (auth_revocable) or take them back (auth_clawback_enabled).
+const KNOWN_ISSUERS = { USDC: { mainnet: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", testnet: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5" } };
+const HORIZON = DEPLOYMENT.network === "mainnet" ? "https://horizon.stellar.org" : "https://horizon-testnet.stellar.org";
+const issuerFlags = {};
+async function loadIssuerFlags() {
+  for (const t of TOKENS) {
+    const issuer = t.assetIssuer || t.issuer || KNOWN_ISSUERS[t.symbol]?.[DEPLOYMENT.network];
+    if (!issuer) continue;
+    try {
+      const r = await fetch(`${HORIZON}/accounts/${issuer}`, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) continue;
+      const f = (await r.json()).flags || {};
+      issuerFlags[t.contract] = { issuer, freeze: Boolean(f.auth_revocable), clawback: Boolean(f.auth_clawback_enabled), allowlist: Boolean(f.auth_required), immutable: Boolean(f.auth_immutable) };
+      if (f.auth_clawback_enabled) console.warn(`[cubby] ${t.symbol}: the issuer can claw back balances (auth_clawback_enabled).`);
+    } catch {}
+  }
+}
+loadIssuerFlags();
+
 app.get("/api/config", (_req, res) => send(res, {
-  network: DEPLOYMENT.network, networkPassphrase: NETWORK, vault: VAULT, explorer: EXPLORER, tokens: TOKENS,
+  network: DEPLOYMENT.network, networkPassphrase: NETWORK, vault: VAULT, explorer: EXPLORER, tokens: TOKENS.map((t) => (issuerFlags[t.contract] ? { ...t, issuerFlags: issuerFlags[t.contract] } : t)),
   cctp: cctpToken() ? { usdc: cctp.config.usdc, forwarder: cctp.config.forwarder, relays: Boolean(admin), sources: cctp.sources.map(({ key, name, chainId, usdc, tokenMessenger, explorer, faucet, rpcUrl }) => ({ key, name, chainId, usdc, tokenMessenger, explorer, faucet, rpcUrl })) } : null,
   readOnly: !admin, x402: x402 ? { network: x402.caip, price: X402_PRICE, token: TOKENS[0].symbol } : null, faucet: DEPLOYMENT.network !== "mainnet" ? { xlm: true, tokens: demoPayer ? TOKENS.filter((t) => t.issuer).map((t) => t.symbol) : [] } : null, admin: ADMIN_ADDRESS, approver: approver?.publicKey() ?? DEPLOYMENT.approver,
   demoPayer: demoPayer?.publicKey() ?? null, vaultUrl: `${EXPLORER}/contract/${VAULT}`,
