@@ -22,7 +22,8 @@ Cubby turns that id into a customer:
 2. **A cubby per customer:** `cubbyAddress(vault, customerId)` gives each customer, invoice payer or API key their own W-address.
 3. **Books that update themselves:** a watcher reads transfer events, credits the right customer, pays their oldest invoice (partial payments and overpayments included), keeps credit, and sends signed webhooks.
 4. **Quantum-safe approvals, signed on the approver's own device:** the business registers an **ML-DSA-65** (NIST FIPS 204) public key with the vault. From then on every outflow above the threshold, every policy change and every key rotation needs an ML-DSA-65 signature over exactly that action (token, recipient, amount, customer, one-time nonce), verified on-chain through Protocol 30's ML-DSA host function (CAP-87). The key never touches the server: the server opens an approval request, and the approver's phone or laptop (the `/approver` page) rebuilds the message from the request's details, signs it in the browser and sends back only the signature. A stolen server key is limited to the threshold per outflow and the daily cap.
-5. **x402 pay-per-call into a W-address:** each API key or AI agent is a customer with its own cubby. A call to `/api/agent/quote` answers HTTP 402 with that key's W-address as `payTo`; the caller pays and gets the data, and the money lands in the vault already labelled with the key. Built on the official x402 packages, with the two-method extension W-addresses need (see [docs/x402-w-addresses.md](docs/x402-w-addresses.md)).
+5. **Pay from another chain, still into your cubby:** a customer holding USDC on Base (Ethereum L2) pays the same invoice through **Circle CCTP V2**. The pay page burns USDC on Base with `depositForBurnWithHook` to Circle's `CctpForwarder` on Stellar, naming the vault as the forward recipient and the customer's id in the hook's integrator payload. Cubby fetches Circle's attestation, calls `mint_and_forward` on Stellar, and credits the deposit to that customer's cubby, the same way as a native payment. If someone else relays the mint, Cubby still attributes it by reading the CCTP message from the transaction.
+6. **x402 pay-per-call into a W-address:** each API key or AI agent is a customer with its own cubby. A call to `/api/agent/quote` answers HTTP 402 with that key's W-address as `payTo`; the caller pays and gets the data, and the money lands in the vault already labelled with the key. Built on the official x402 packages, with the two-method extension W-addresses need (see [docs/x402-w-addresses.md](docs/x402-w-addresses.md)).
 
 ## Who it's for
 
@@ -41,7 +42,7 @@ Or skip the install and use the live app at https://cubby.up.railway.app.
 
 Open http://localhost:3000. That's the product page (with an interactive before-and-after demo), and the merchant dashboard is at http://localhost:3000/app.
 
-Without any keys, the server runs **read-only** against the deployed testnet vault. It watches the chain and reconciles payments live, and you can add customers, create invoices and pay them from your own testnet wallet (Freighter or a compatible wallet, set to Testnet). The `/faucet` page funds a new wallet with test XLM through Friendbot. XLM invoices work with any funded testnet account. Refunds, sweeps and the TUSD test-token faucet are switched off until you add keys.
+Without any keys, the server runs **read-only** against the deployed testnet vault. It watches the chain and reconciles payments live, and you can add customers, create invoices and pay them from your own testnet wallet (any major Stellar wallet through the [Stellar Wallets Kit](https://stellarwalletskit.dev): Varial (formerly Freighter), xBull, Lobstr, Albedo, Hana and more, set to Testnet). The `/faucet` page funds a new wallet with test XLM through Friendbot. XLM invoices work with any funded testnet account. Refunds, sweeps and the TUSD test-token faucet are switched off until you add keys.
 
 ### Run with your own vault (full mode)
 
@@ -54,7 +55,14 @@ cd .. && npm start
 
 `setup:demo` keeps the post-quantum seed on your machine (`scripts/.env`) and, on testnet only, publishes it in `deployments/testnet.json` so visitors can try the approver page. `npm run pq:rotate` registers a new approver key, signed by the old one.
 
-Try the paid API as an AI agent (testnet): `npm run agent -- https://cubby-testnet.up.railway.app rk_myagent`.
+Try the paid API as an AI agent (testnet): `npm run agent -- https://cubby-testnet.up.railway.app rk_myagent`. To pay from an identity made with the Stellar CLI instead, as in Stellar's agent-CLI x402 guide:
+
+```bash
+stellar keys generate agent-1 --network testnet --fund
+cd apps/server && STELLAR_SECRET="$(stellar keys secret agent-1)" npm run agent -- https://cubby-testnet.up.railway.app rk_myagent
+```
+
+Pay a testnet USDC invoice from Base Sepolia: create a USDC invoice in the testnet dashboard, open its pay page and use **Pay from another chain**. You need an EVM wallet (MetaMask, Rabby, Coinbase Wallet) with a little Base Sepolia ETH and test USDC from [faucet.circle.com](https://faucet.circle.com). Fast transfers settle in about a minute; standard ones wait for Base finality.
 
 On Railway (or any host), attach a volume and set `DATA_DIR` to it so the SQLite database survives redeploys.
 
@@ -76,7 +84,7 @@ On Railway (or any host), attach a volume and set `DATA_DIR` to it so the SQLite
 ```bash
 cd packages/sdk && npm install && npm test      # 23 SDK tests
 cd contracts && cargo test                      # 18 vault contract tests (needs Rust)
-cd apps/server && npm test                      # 6 server tests: approver device, x402, SQLite
+cd apps/server && npm test                      # 9 server tests: approver device, x402, SQLite, CCTP hook data and messages
 ```
 
 GitHub Actions runs both on every push, builds the contract with `stellar contract build`, and publishes the WASM and its SHA-256 to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest). `deploy:vault` checks that hash before deploying.
@@ -119,10 +127,12 @@ Deploy your own with `cd scripts && npm run deploy:mainnet` (it never asks for a
 | Path | What |
 | --- | --- |
 | `contracts/vault` | The vault contract (Rust, soroban-sdk 30): refunds, payouts and sweeps with an approval threshold, a daily limit and ML-DSA-65 post-quantum approval, each emitting an event tagged with the customer id |
-| `packages/sdk` | `cubby-sdk` (TypeScript): W-address helpers, event decoder, `Books` reconciliation engine, `Watcher` for Stellar RPC |
+| `packages/sdk` | `cubby-sdk` 0.3.0 (TypeScript): W-address helpers, event decoder, `Books` reconciliation engine, `Watcher` for Stellar RPC with an `attribute` hook for deposits that arrive through a forwarder |
 | `apps/server` | Express server: REST API, live watcher, event stream, HMAC-signed webhooks, product page, dashboard (`/app`) and hosted checkout (`/pay/:invoice`) |
 | `apps/server/public/approver.html` | The approver device: holds the ML-DSA-65 key in the browser and signs approval requests |
 | `apps/server/src/x402.js` | x402 pay-per-call into W-addresses (official x402 packages + W-address extension) |
+| `apps/server/src/cctp.js` | Circle CCTP V2: quotes, hook data, attestation polling, `mint_and_forward` relay and attribution |
+| `apps/server/public/vendor` | Browser bundles: Stellar Wallets Kit, ML-DSA-65, the approver device, the EVM burn for CCTP |
 | `scripts` | `deploy:vault`, `setup:demo`, `deploy:mainnet`, `recover:mainnet`, `pq:demo-key`, `pq:rotate`, Node only |
 | `docs` | The x402 W-address write-up and the DoraHacks graphics |
 | `spike` | The first end-to-end check that W-addresses work on testnet |
@@ -132,7 +142,9 @@ Deploy your own with `cd scripts && npm run deploy:mainnet` (it never asks for a
 Finished and running:
 - **Vault contract** with an on-chain approval policy, daily limit and ML-DSA-65 post-quantum approval: replay, tampered amount, wrong recipient and wrong key are all rejected, and a signature made by the TypeScript SDK verifies in the contract (18 tests). Post-quantum approval costs about 2.9 million CPU instructions per outflow, well inside a transaction's budget.
 - **Payments to per-customer W-addresses**, attributed from the transfer event and reconciled against invoices: exact, partial and overpayments, with credit (23 SDK tests). Live on mainnet with real USDC, including a payment sent from a wallet's own send screen straight to a W-address ([`b751656e…545f`](https://stellar.expert/explorer/public/tx/b751656e8c45a61b0b73baaf76accdad852f9022b24b87b02729f2c410e5545f)).
-- **Approver device:** the post-quantum key lives in the approver's browser (`/approver`), never on the server. Messages built in the browser match the SDK and the contract byte for byte (server tests).
+- **Approver device:** the post-quantum key lives in the approver's browser (`/approver`), never on the server. Messages built in the browser match the SDK and the contract byte for byte (server tests). The key can be **locked with a passkey** (Face ID, Touch ID, Windows Hello or a security key): the seed is encrypted with AES-GCM under a key derived from the passkey's PRF output, so a copied browser profile can't approve anything.
+- **Any Stellar wallet** at checkout and on the faucet through the Stellar Wallets Kit, with a network check before signing.
+- **Issuer controls on show:** the dashboard reads each accepted asset's issuer flags from Horizon and shows whether the issuer can claw back or freeze balances. Circle's USDC: no clawback, trustlines revocable.
 - **x402 pay-per-call** into each API key's own W-address, on the official x402 packages, with an AI-agent demo in the dashboard and `npm run agent` (server tests cover the W-address checks).
 - **SQLite storage** (WAL, one transaction per save) for customers, invoices, activity, webhooks, API keys and x402 payments; a legacy `state.json` is imported automatically.
 - Dashboard with a live activity feed, invoices, statements, refunds, sweeps and HMAC-signed webhooks; hosted checkout with wallet and network checks; a testnet faucet.
@@ -141,7 +153,9 @@ Honest limits:
 - **The mainnet vault is unaudited**, so its limits are deliberately small (approval above 5 USDC, at most 50 USDC out per day). Both are on-chain settings the owner can raise.
 - **The "Try it" section on the product page is an in-page simulation** that explains the idea. The live behaviour is in the dashboard and on-chain.
 - **On testnet, the approver key is published** (`demoApproverSeed` in `deployments/testnet.json`) so anyone can try the approver device. The mainnet approver key has never left the owner's machine.
-- The `TUSD` token is a test dollar issued for the demo, not real USDC.
+- The `TUSD` token is a test dollar issued for the demo, not real USDC. The testnet vault also accepts Circle's testnet USDC, which is what cross-chain deposits use.
+- **Cross-chain deposits are testnet-only on the hosted app.** The mainnet copy has no relayer key, so it hides the option rather than let a payer's USDC wait for someone else to relay the mint. Circle's documentation lists G, C and M addresses as forward recipients, not W, so Cubby forwards to the vault's C-address and carries the customer id in the hook payload instead of a W-address.
+- Only Base (Sepolia on testnet) is wired up as a source chain; other CCTP chains need their domain and contract addresses added to `cctp.js`.
 
 ## Findings
 
