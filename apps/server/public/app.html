@@ -573,7 +573,7 @@ let lastPayment = null; // {el, customerId, at}
 function addFeed(a, isNew) {
   const feed = $("feed"); if (feed.querySelector(".empty")) feed.innerHTML = "";
   // Effects that follow a payment (invoice paid, credit) become steps in its trace instead of new rows.
-  const follow = { "invoice.paid": (x) => `Matched to ${esc(x.invoiceId)} · paid in full`, "invoice.partially_paid": (x) => `Applied to ${esc(x.invoiceId)} · ${fmt(x.remaining)} left`, "credit.added": (x) => `Overpayment kept as credit` };
+  const follow = { "invoice.paid": (x) => `Matched to ${esc(x.invoiceId)} · paid in full`, "invoice.partially_paid": (x) => `Applied to ${esc(x.invoiceId)} · ${fmt(x.remaining)} left`, "credit.added": (x) => lastPayment.via ? `Unused part of Circle's fee buffer (${fmt(x.amount, tok(x.token).decimals)} ${tok(x.token).symbol || ""}) kept as credit` : `Overpayment kept as credit` };
   if (follow[a.type] && lastPayment && String(lastPayment.customerId) === String(a.customerId) && Math.abs(new Date(a.at) - lastPayment.at) < 15000) {
     const li = document.createElement("li"); li.textContent = follow[a.type](a);
     li.style.animationDelay = isNew ? "0.9s" : "0s";
@@ -587,11 +587,11 @@ function addFeed(a, isNew) {
   d.innerHTML = `<div class="ic ${cls}">${icon}</div><div><div class="t">${title}</div><div class="m">${meta ? meta + " · " : ""}<span data-at="${a.at}">${ago(a.at)}</span>${a.explorer ? ` · <a href="${a.explorer}" target="_blank" rel="noopener">tx ↗</a>` : ""}</div></div>`;
   if (a.type === "payment.received" && a.known !== false) {
     const ul = document.createElement("ul"); ul.className = "trace";
-    const steps = ["Seen on Stellar", `Attributed by address · id ${a.customerId}`];
+    const steps = a.via ? [`Burned on ${esc(String(a.via).replace(/ via CCTP$/, ""))}, attested by Circle`, "Minted on Stellar into the vault", `Attributed from the CCTP hook data · id ${a.customerId}`] : ["Seen on Stellar", `Attributed by address · id ${a.customerId}`];
     if (isNew && cfg && document.querySelectorAll("#hooks .hook").length) steps.push("Webhook delivered");
     steps.forEach((s, i) => { const li = document.createElement("li"); li.textContent = s; li.style.animationDelay = isNew ? `${0.25 + i * 0.35}s` : "0s"; ul.appendChild(li); });
     d.children[1].appendChild(ul);
-    lastPayment = { customerId: a.customerId, at: new Date(a.at), trace: ul };
+    lastPayment = { customerId: a.customerId, at: new Date(a.at), trace: ul, via: a.via };
   }
   feed.prepend(d);
   while (feed.children.length > 14) feed.lastElementChild.remove();
