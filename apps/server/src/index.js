@@ -13,6 +13,7 @@ import { chain } from "./chain.js";
 import { openStore } from "./store.js";
 import { deliver } from "./webhooks.js";
 import { mountX402, runAgent, lastError as x402Error } from "./x402.js";
+import { createCctp } from "./cctp.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // A failed background task (an RPC hiccup, a dropped stream) shouldn't take the whole server down.
@@ -108,7 +109,10 @@ function record(effects, events = []) {
     const entry = { id: crypto.randomUUID(), at: new Date().toISOString(), ...fx };
     if (fx.customerId && books.customers.has(String(fx.customerId))) entry.customerLabel = books.customers.get(String(fx.customerId)).label;
     if (fx.txHash) entry.explorer = txUrl(fx.txHash);
-    if (fx.type === "payment.received") store.lastPayer[`${fx.customerId}|${fx.token}`] = fx.from;
+    // A cross-chain deposit arrives from Circle's forwarder contract: never refund to that.
+    if (fx.type === "payment.received" && fx.from !== cctp?.config.forwarder) store.lastPayer[`${fx.customerId}|${fx.token}`] = fx.from;
+    const via = (fx.txHash || entry.txHash) && cctp?.viaFor(fx.txHash || entry.txHash);
+    if (via) entry.via = via;
     if (!entry.txHash && byTx.size === 1) entry.txHash = [...byTx.keys()][0];
     if (entry.txHash && store.pqTxs?.includes(entry.txHash)) entry.pq = true;
     store.activity.unshift(entry);
@@ -119,8 +123,16 @@ function record(effects, events = []) {
   store.save();
 }
 
+// ------------------------------------------------------------------ cross-chain deposits (CCTP)
+const cctp = createCctp({
+  network: DEPLOYMENT.network, vault: VAULT, rpcUrl: RPC_URL, books, store, admin, txUrl,
+  invoke: (o) => net.invoke(o),
+  onUpdate: (j) => { for (const c of sseClients) c.write(`event: cctp\ndata: ${json(j)}\n\n`); if (j.status === "minted") setTimeout(() => watcher.poll().catch(() => {}), 2000); },
+});
+
 // ------------------------------------------------------------------ watcher
 const watcher = new Watcher({
+  attribute: (e) => cctp.attribute(e),
   rpcUrl: RPC_URL,
   vault: VAULT,
   tokens: TOKENS.map((t) => t.contract),
@@ -257,8 +269,29 @@ app.get("/api/agent/payments", (req, res) => {
   send(res, { apiKey: k, customerId: id ?? null, cubby: id ? cubbyAddress(VAULT, id) : null, price: X402_PRICE, token: TOKENS[0].symbol, enabled: Boolean(x402), payments: store.x402Payments(k).map((p) => ({ ...p, explorer: txUrl(p.txHash) })) });
 });
 
+// ------------------------------------------------------------------ cross-chain deposits (CCTP)
+const cctpToken = () => TOKENS.find((t) => t.contract === cctp.config.usdc);
+app.post("/api/cctp/quote", wrap(async (req, res) => {
+  if (!cctpToken()) throw httpError(404, "This vault doesn't take USDC, so cross-chain deposits are off.");
+  const inv = books.invoices.get(String(req.body?.invoiceId || ""));
+  if (!inv) throw httpError(404, "No invoice with that id.");
+  if (inv.token !== cctp.config.usdc) throw httpError(400, "Cross-chain deposits arrive as USDC, so they can pay USDC invoices only.");
+  try { send(res, await cctp.quote(inv, req.body?.source)); } catch (e) { throw httpError(e.status || 502, e.message); }
+}));
+app.post("/api/cctp/track", wrap(async (req, res) => {
+  const inv = req.body?.invoiceId ? books.invoices.get(String(req.body.invoiceId)) : null;
+  try { send(res, cctp.track({ burnTx: String(req.body?.burnTx || ""), sourceKey: req.body?.source, invoiceId: inv?.id, customerId: inv?.customerId })); }
+  catch (e) { throw httpError(e.status || 400, e.message); }
+}));
+app.get("/api/cctp/:burnTx", (req, res) => {
+  const j = cctp.view(req.params.burnTx);
+  if (!j) return res.status(404).json({ error: "Not following that burn." });
+  send(res, j);
+});
+
 app.get("/api/config", (_req, res) => send(res, {
   network: DEPLOYMENT.network, networkPassphrase: NETWORK, vault: VAULT, explorer: EXPLORER, tokens: TOKENS,
+  cctp: cctpToken() ? { usdc: cctp.config.usdc, forwarder: cctp.config.forwarder, relays: Boolean(admin), sources: cctp.sources.map(({ key, name, chainId, usdc, tokenMessenger, explorer, faucet, rpcUrl }) => ({ key, name, chainId, usdc, tokenMessenger, explorer, faucet, rpcUrl })) } : null,
   readOnly: !admin, x402: x402 ? { network: x402.caip, price: X402_PRICE, token: TOKENS[0].symbol } : null, faucet: DEPLOYMENT.network !== "mainnet" ? { xlm: true, tokens: demoPayer ? TOKENS.filter((t) => t.issuer).map((t) => t.symbol) : [] } : null, admin: ADMIN_ADDRESS, approver: approver?.publicKey() ?? DEPLOYMENT.approver,
   demoPayer: demoPayer?.publicKey() ?? null, vaultUrl: `${EXPLORER}/contract/${VAULT}`,
   pq: pqPublic(),

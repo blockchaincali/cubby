@@ -14,6 +14,12 @@ export interface WatcherOptions {
   /** Resume from a saved cursor. */
   cursor?: string;
   onEffects?: (effects: Effect[], events: CubbyEvent[]) => void | Promise<void>;
+  /**
+   * Attribute a deposit that arrived at the plain vault address (no muxed id), e.g. a cross-chain
+   * mint whose customer id travels in CCTP hook data. Return the customer id, or null to leave it
+   * unattributed.
+   */
+  attribute?: (event: CubbyEvent & { kind: "deposit" }) => Promise<bigint | null> | bigint | null;
   /** Called after each poll with the cursor to persist. */
   onCursor?: (cursor: string) => void | Promise<void>;
   intervalMs?: number;
@@ -85,6 +91,15 @@ export class Watcher {
       }
       this.cursor = res.cursor;
       if (res.events.length < 200) break;
+    }
+    if (this.opts.attribute) {
+      for (const e of events) {
+        if (e.kind !== "deposit" || e.customerId !== null) continue;
+        try {
+          const id = await this.opts.attribute(e);
+          if (id !== null && id !== undefined) e.customerId = BigInt(id);
+        } catch { /* leave it unattributed */ }
+      }
     }
     const effects = this.opts.books.applyAll(events);
     if (this.cursor) await this.opts.onCursor?.(this.cursor);

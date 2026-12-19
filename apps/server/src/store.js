@@ -42,6 +42,7 @@ function openSqlite({ DatabaseSync }, dir, vault) {
     CREATE TABLE IF NOT EXISTS last_payer (key TEXT PRIMARY KEY, address TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS pq_txs (hash TEXT PRIMARY KEY, at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS api_keys (key TEXT PRIMARY KEY, customer_id TEXT NOT NULL, created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS cctp_jobs (burn_tx TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS x402_payments (tx_hash TEXT PRIMARY KEY, api_key TEXT NOT NULL, amount TEXT NOT NULL, payer TEXT, at TEXT NOT NULL);
   `);
   const getMeta = (k) => db.prepare("SELECT value FROM meta WHERE key = ?").get(k)?.value ?? null;
@@ -90,6 +91,7 @@ function openSqlite({ DatabaseSync }, dir, vault) {
   const lastPayer = Object.fromEntries(db.prepare("SELECT key, address FROM last_payer").all().map((r) => [r.key, r.address]));
   let pqTxs = db.prepare("SELECT hash FROM pq_txs ORDER BY at DESC").all().map((r) => r.hash);
   const apiKeys = Object.fromEntries(db.prepare("SELECT key, customer_id FROM api_keys").all().map((r) => [r.key, r.customer_id]));
+  const cctp = Object.fromEntries(db.prepare("SELECT burn_tx, data FROM cctp_jobs").all().map((r) => [r.burn_tx, JSON.parse(r.data)]));
 
   const q = {
     customer: db.prepare("INSERT INTO customers VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET label = excluded.label"),
@@ -101,6 +103,7 @@ function openSqlite({ DatabaseSync }, dir, vault) {
     pq: db.prepare("INSERT OR IGNORE INTO pq_txs VALUES (?, ?)"),
     apiKey: db.prepare("INSERT OR IGNORE INTO api_keys VALUES (?, ?, ?)"),
     x402: db.prepare("INSERT OR IGNORE INTO x402_payments VALUES (?, ?, ?, ?, ?)"),
+    cctp: db.prepare("INSERT INTO cctp_jobs VALUES (?, ?) ON CONFLICT(burn_tx) DO UPDATE SET data = excluded.data"),
     trim: db.prepare("DELETE FROM activity WHERE id NOT IN (SELECT id FROM activity ORDER BY at DESC LIMIT 2000)"),
   };
 
@@ -120,6 +123,7 @@ function openSqlite({ DatabaseSync }, dir, vault) {
       for (const [k, v] of Object.entries(lastPayer)) q.payer.run(k, v);
       for (const h of pqTxs) q.pq.run(h, new Date().toISOString());
       for (const [k, c] of Object.entries(apiKeys)) q.apiKey.run(k, c, new Date().toISOString());
+      for (const [k, j] of Object.entries(cctp)) q.cctp.run(k, JSON.stringify(j));
       q.trim.run();
       db.exec("COMMIT");
     } catch (e) {
@@ -144,6 +148,8 @@ function openSqlite({ DatabaseSync }, dir, vault) {
     set pqTxs(v) { pqTxs = v; },
     /** API key → customer id, for per-key x402 billing. */
     apiKeys,
+    /** Cross-chain (CCTP) deposits being followed, by burn transaction hash. */
+    cctp,
     /** Remember an x402 payment, so the same transaction can never pay twice. */
     recordX402(txHash, apiKey, amount, payer) {
       return q.x402.run(txHash, apiKey, String(amount), payer ?? null, new Date().toISOString()).changes === 1;
@@ -159,7 +165,7 @@ function openSqlite({ DatabaseSync }, dir, vault) {
 
 function openJson(dir, vault) {
   const file = path.join(dir, "state.json");
-  let state = { books: null, cursor: null, activity: [], webhooks: [], lastPayer: {}, pqTxs: [], apiKeys: {}, x402: [] };
+  let state = { books: null, cursor: null, activity: [], webhooks: [], lastPayer: {}, pqTxs: [], apiKeys: {}, x402: [], cctp: {} };
   if (fs.existsSync(file)) {
     const saved = JSON.parse(fs.readFileSync(file, "utf8"));
     if (vault && saved.vault && saved.vault !== vault) {
@@ -189,6 +195,7 @@ function openJson(dir, vault) {
     get pqTxs() { return state.pqTxs; },
     set pqTxs(v) { state.pqTxs = v; },
     apiKeys: state.apiKeys,
+    cctp: state.cctp,
     recordX402(txHash, apiKey, amount, payer) {
       if (state.x402.some((p) => p.txHash === txHash)) return false;
       state.x402.unshift({ txHash, apiKey, amount: String(amount), payer, at: new Date().toISOString() });

@@ -1,6 +1,6 @@
 {
   "name": "cubby-sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Virtual accounts for stablecoins on Stellar: one vault, a W-address for every customer, books that reconcile themselves.",
   "type": "module",
   "main": "dist/index.js",

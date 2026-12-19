@@ -43,6 +43,18 @@
   .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
   .fund{padding:14px;border-radius:13px;background:var(--brand-soft);border:1px solid #BFE0D1;font-size:13.5px;display:grid;gap:10px;animation:pop .3s var(--ease)}
   .fund[hidden]{display:none}
+  .xchain{margin-top:16px;padding:14px;border-radius:14px;border:1px solid #CFE0F7;background:#F5F9FF;display:grid;gap:10px}
+  .xchain[hidden]{display:none}
+  .xchain h4{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
+  .xchain h4 .chip{font-size:11px;font-weight:700;color:#1B4FA8;background:#E1ECFC;padding:2px 8px;border-radius:999px}
+  .xchain p{margin:0;font-size:12.5px;color:var(--mute)}
+  .xchain button{background:linear-gradient(180deg,#2F6FDB,#1F57B8);border-color:#1B4FA8;color:#fff;font-weight:600}
+  .xsteps{display:grid;gap:6px;font-size:12.5px}
+  .xsteps div{display:flex;gap:8px;align-items:center;color:var(--dim)}
+  .xsteps div i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);flex:none}
+  .xsteps div.on{color:var(--ink)}.xsteps div.on i{border-color:#2F6FDB;background:#2F6FDB;box-shadow:inset 0 0 0 3px #fff}
+  .xsteps div.work i{border-color:#2F6FDB;border-top-color:transparent;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
   .err{color:var(--out);font-size:13px;margin-top:10px;min-height:1em}
   .done{display:none;text-align:center;padding:6px 0 2px}
   .done.show{display:block;animation:pop .45s var(--ease)}
@@ -100,6 +112,20 @@
           <div class="fund" id="fund" hidden><div id="fundText"></div><button class="primary" id="fundBtn">Get test funds and pay</button></div>
         </div>
         <div class="err" id="err"></div>
+        <div class="xchain" id="xchain" hidden>
+          <h4>Pay from another chain <span class="chip">Circle CCTP</span></h4>
+          <p id="xIntro">Have USDC on <b id="xName">Base</b>? Burn it there and it arrives in this customer's cubby on Stellar, already matched to the invoice. No Stellar wallet needed.</p>
+          <button id="xBtn">Pay with USDC on <span id="xName2">Base</span></button>
+          <div class="xsteps" id="xSteps" hidden>
+            <div id="x1"><i></i><span>Approve USDC for Circle's TokenMessenger</span></div>
+            <div id="x2"><i></i><span>Burn on <span class="xn">Base</span>, headed for this cubby</span></div>
+            <div id="x3"><i></i><span>Circle attests the burn</span></div>
+            <div id="x4"><i></i><span>Minted on Stellar and forwarded into the vault</span></div>
+            <div id="x5"><i></i><span>Matched to this invoice</span></div>
+          </div>
+          <div class="err" id="xErr" style="margin:0"></div>
+        </div>
+
         <div class="why" id="faucetLink" style="text-align:center;margin-top:12px">New to testnet? <a href="/faucet" target="_blank" rel="noopener">Get free test XLM and TUSD</a></div>
       </div>
 
@@ -245,6 +271,63 @@ async function payFromWallet(retried = false) {
   btn("Pay with your Stellar wallet");
 }
 $("walletBtn").onclick = () => payFromWallet();
+// ---------- pay from another chain (Circle CCTP into the customer's cubby)
+function xStep(n, working) { for (let i = 1; i <= 5; i++) { $(`x${i}`).classList.toggle("on", i < n || (i === n && !working)); $(`x${i}`).classList.toggle("work", i === n && working); } }
+function setupCrossChain() {
+  const c = cfg.cctp;
+  if (!c || !c.relays || !inv || inv.token !== c.usdc || inv.status === "paid") { $("xchain").hidden = true; return; }
+  const src = c.sources[0];
+  $("xchain").hidden = false;
+  $("xName").textContent = $("xName2").textContent = src.name;
+  document.querySelectorAll(".xn").forEach((e) => (e.textContent = src.name));
+  if (src.faucet) $("xIntro").insertAdjacentHTML("beforeend", ` Test USDC: <a href="${src.faucet}" target="_blank" rel="noopener">Circle faucet</a> (pick ${src.name}).`);
+}
+let xBusy = false;
+$("xBtn").onclick = async () => {
+  if (xBusy) return; xBusy = true;
+  const src = cfg.cctp.sources[0], b = $("xBtn");
+  $("xErr").textContent = ""; $("xSteps").hidden = false;
+  try {
+    const evm = await import("/vendor/evm.js");
+    b.disabled = true; b.textContent = "Connecting your wallet…";
+    const from = await evm.connect(src);
+    const q = await post("/api/cctp/quote", { invoiceId, source: src.key });
+    const need = BigInt(q.amount);
+    const bal = await evm.usdcBalance(src, from);
+    if (bal < need) throw new Error(`This wallet has ${(Number(bal) / 1e6).toFixed(2)} USDC on ${src.name} and needs ${(Number(need) / 1e6).toFixed(2)}.${src.faucet ? " Get test USDC from the Circle faucet." : ""}`);
+    xStep(1, true);
+    if ((await evm.allowance(src, from)) < need) {
+      b.textContent = "Approve in your wallet…";
+      await evm.waitFor(await evm.approve(src, from, need));
+    }
+    xStep(2, true); b.textContent = "Confirm the burn in your wallet…";
+    const burnTx = await evm.depositForBurnWithHook(src, from, q);
+    b.textContent = `Burning on ${src.name}…`;
+    await evm.waitFor(burnTx);
+    xStep(3, true); b.textContent = "Waiting for Circle…";
+    await post("/api/cctp/track", { burnTx, source: src.key, invoiceId });
+    await followBurn(burnTx);
+  } catch (e) {
+    $("xErr").textContent = e.message || String(e);
+  }
+  b.disabled = false; b.innerHTML = `Pay with USDC on <span>${src.name}</span>`; xBusy = false;
+};
+async function followBurn(burnTx) {
+  for (let i = 0; i < 400; i++) {
+    const j = await fetch(`/api/cctp/${burnTx}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (j?.status === "failed") throw new Error(j.error || "The cross-chain transfer failed.");
+    if (j?.status === "attested") xStep(4, true);
+    if (j?.status === "minted") {
+      xStep(5, true);
+      for (let k = 0; k < 20 && inv.status !== "paid"; k++) { await new Promise((r) => setTimeout(r, 1500)); await load(); }
+      xStep(6, false);
+      toast(`USDC from ${cfg.cctp.sources[0].name} landed in the cubby`);
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+
 
 $("fundBtn").onclick = async () => {
   $("err").textContent = ""; $("fundBtn").disabled = true; $("fundBtn").textContent = "Confirm in your wallet…";
@@ -262,6 +345,7 @@ $("fundBtn").onclick = async () => {
 cfg = await (await fetch("/api/config")).json();
 if (!cfg.faucet) $("faucetLink").hidden = true;
 await load();
+setupCrossChain();
 setInterval(() => { if (inv && inv.status !== "paid") load(); }, 4000);
 </script>
 <script src="/netswitch.js"></script>

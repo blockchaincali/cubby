@@ -407,6 +407,7 @@ function narrate(a) {
   switch (a.type) {
     case "payment.received": return a.known === false
       ? `<b>${amt}</b> arrived for cubby <b>#${a.customerId}</b>, which isn't registered yet. I've kept it on its own line so nothing gets lost.`
+      : a.via ? `<b>${amt}</b> came in from <b>${esc(a.via)}</b> and landed in <b>${who}</b>'s cubby. Circle minted it on Stellar and I read the customer from the transfer's hook data, so nothing to match by hand.`
       : `<b>${amt}</b> just landed in <b>${who}</b>'s cubby. I read their id straight off the address, so there was nothing to match by hand.`;
     case "invoice.paid": return `That clears <b>${esc(a.invoiceId)}</b>, so ${who} is paid up and the books already show it.`;
     case "invoice.partially_paid": return `${who} paid part of <b>${esc(a.invoiceId)}</b>. <b>${fmt(a.remaining)}</b> is still due, and I'll apply the next payment to it automatically.`;
@@ -548,7 +549,7 @@ function describe(a) {
   const t = tok(a.token), amt = a.amount !== undefined && t.symbol ? `${fmt(a.amount, t.decimals)} ${t.symbol}` : "";
   const who = `<b>${esc(a.customerLabel || `cubby #${a.customerId}`)}</b>`;
   switch (a.type) {
-    case "payment.received": return ["in", "↓", `${amt} landed in ${who}'s cubby`, a.known === false ? "Unregistered id, kept on its own line" : `from ${short(a.from)}`];
+    case "payment.received": return ["in", "↓", `${amt} landed in ${who}'s cubby`, a.known === false ? "Unregistered id, kept on its own line" : a.via ? `from ${esc(a.via)}` : `from ${short(a.from)}`];
     case "invoice.paid": return ["in", "✓", `${esc(a.invoiceId)} paid in full`, esc(a.customerLabel || "")];
     case "invoice.partially_paid": return ["warn", "½", `${esc(a.invoiceId)} partly paid`, `${fmt(a.remaining)} still due`];
     case "credit.added": return ["inv", "+", `Overpayment kept as credit: ${amt}`, `${esc(a.customerLabel || "")}, applied to their next invoice`];

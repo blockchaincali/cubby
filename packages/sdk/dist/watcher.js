@@ -71,6 +71,18 @@ export class Watcher {
             if (res.events.length < 200)
                 break;
         }
+        if (this.opts.attribute) {
+            for (const e of events) {
+                if (e.kind !== "deposit" || e.customerId !== null)
+                    continue;
+                try {
+                    const id = await this.opts.attribute(e);
+                    if (id !== null && id !== undefined)
+                        e.customerId = BigInt(id);
+                }
+                catch { /* leave it unattributed */ }
+            }
+        }
         const effects = this.opts.books.applyAll(events);
         if (this.cursor)
             await this.opts.onCursor?.(this.cursor);
