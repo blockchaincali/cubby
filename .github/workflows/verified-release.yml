@@ -1,0 +1,33 @@
+# Verifiable vault builds (SEP-55): StellarExpert's build workflow compiles the contract in a fixed
+# environment, embeds this repository in the WASM's metadata, publishes the WASM with its SHA-256 as a
+# GitHub release, and attests the build with GitHub's provenance. A vault deployed from that release
+# shows its source as verified on StellarExpert, and `stellar contract verify --id <vault>` checks it.
+#
+# Run: push a tag like vault-v1.0.0 (or start it by hand from the Actions tab).
+name: Verified vault release
+
+on:
+  push:
+    tags: ["vault-v*"]
+  workflow_dispatch:
+    inputs:
+      release_name:
+        description: "Release name, e.g. vault-v1.0.0"
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: write
+  attestations: write
+
+jobs:
+  release:
+    uses: stellar-expert/soroban-build-workflow/.github/workflows/release.yml@main
+    with:
+      release_name: ${{ github.ref_name != 'main' && github.ref_name || inputs.release_name }}
+      release_description: "Cubby vault contract, verifiable build"
+      relative_path: '["contracts"]'
+      package: "cubby-vault"
+    secrets:
+      release_token: ${{ secrets.GITHUB_TOKEN }}
