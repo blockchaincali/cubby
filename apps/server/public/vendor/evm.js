@@ -5,15 +5,35 @@ const word = (v) => BigInt(v).toString(16).padStart(64, "0");
 const addr = (a) => a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
 const b32 = (h) => h.replace(/^0x/, "").padStart(64, "0");
 
+// EIP-6963: every installed wallet announces itself, so we can talk to the one the payer picks instead
+// of whichever extension grabbed window.ethereum (with several wallets installed, that one may never
+// have been authorised for this site, and it refuses with "not authorized").
+const announced = new Map();
+if (typeof window !== "undefined") {
+  window.addEventListener("eip6963:announceProvider", (e) => { const d = e.detail; if (d?.info?.uuid) announced.set(d.info.uuid, d); });
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+}
+export function wallets() {
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+  const list = [...announced.values()].map((d) => ({ id: d.info.uuid, name: d.info.name, icon: d.info.icon, rdns: d.info.rdns, provider: d.provider }));
+  if (!list.length && window.ethereum) list.push({ id: "injected", name: window.ethereum.isMetaMask ? "MetaMask" : "Browser wallet", provider: window.ethereum });
+  return list;
+}
+let provider = null;
+export const use = (w) => { provider = w.provider; try { localStorage.setItem("cubby.evmWallet", w.rdns || w.name); } catch {} };
+export const remembered = () => { try { return localStorage.getItem("cubby.evmWallet"); } catch { return null; } };
+
 function eth() {
-  const p = window.ethereum;
-  if (!p) throw Object.assign(new Error("No EVM wallet found. Install MetaMask or Coinbase Wallet to pay from another chain."), { noWallet: true });
+  const p = provider || window.ethereum;
+  if (!p) throw Object.assign(new Error("No EVM wallet found. Install MetaMask, Rabby or Coinbase Wallet to pay from another chain."), { noWallet: true });
   return p;
 }
 const req = (method, params = []) => eth().request({ method, params });
+let account = null;
 
 export async function connect(src) {
-  const [account] = await req("eth_requestAccounts");
+  [account] = await req("eth_requestAccounts");
+  if (!account) throw new Error("The wallet didn't share an account.");
   const want = `0x${src.chainId.toString(16)}`;
   if ((await req("eth_chainId")) !== want) {
     try { await req("wallet_switchEthereumChain", [{ chainId: want }]); }
@@ -30,7 +50,15 @@ export const usdcBalance = (src, owner) => call(src.usdc, SEL.balanceOf + addr(o
 export const allowance = (src, owner) => call(src.usdc, SEL.allowance + addr(owner) + addr(src.tokenMessenger));
 
 async function send(from, to, data) {
-  return req("eth_sendTransaction", [{ from, to, data: `0x${data}` }]);
+  const tx = () => req("eth_sendTransaction", [{ from: account || from, to, data: `0x${data}` }]);
+  try { return await tx(); }
+  catch (e) {
+    if (e?.code !== 4100) throw e;
+    // The wallet hasn't authorised this account for this site yet: ask again, then retry once.
+    await req("wallet_requestPermissions", [{ eth_accounts: {} }]).catch(() => {});
+    [account] = await req("eth_requestAccounts");
+    return tx();
+  }
 }
 export async function waitFor(hash, onTick) {
   for (let i = 0; i < 180; i++) {

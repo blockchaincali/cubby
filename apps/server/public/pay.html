@@ -49,6 +49,7 @@
   .xchain h4 .chip{font-size:11px;font-weight:700;color:#1B4FA8;background:#E1ECFC;padding:2px 8px;border-radius:999px}
   .xchain p{margin:0;font-size:12.5px;color:var(--mute)}
   .xchain button{background:linear-gradient(180deg,#2F6FDB,#1F57B8);border-color:#1B4FA8;color:#fff;font-weight:600}
+  .xpick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.xpick .xpl{width:100%;font-size:13px;color:var(--mute)}.xpick button{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;border:1px solid var(--line,#ddd);background:#fff;font:inherit;font-size:14px;cursor:pointer}.xpick button:hover{border-color:#2563eb}.xpick img{width:20px;height:20px;border-radius:5px}
   .xsteps{display:grid;gap:6px;font-size:12.5px}
   .xsteps div{display:flex;gap:8px;align-items:center;color:var(--dim)}
   .xsteps div i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);flex:none}
@@ -116,6 +117,7 @@
           <h4>Pay from another chain <span class="chip">Circle CCTP</span></h4>
           <p id="xIntro">Have USDC on <b id="xName">Base</b>? Burn it there and it arrives in this customer's cubby on Stellar, already matched to the invoice. No Stellar wallet needed.</p>
           <button id="xBtn">Pay with USDC on <span id="xName2">Base</span></button>
+          <div class="xpick" id="xPick" hidden></div>
           <div class="xsteps" id="xSteps" hidden>
             <div id="x1"><i></i><span>Approve USDC for Circle's TokenMessenger</span></div>
             <div id="x2"><i></i><span>Burn on <span class="xn">Base</span>, headed for this cubby</span></div>
@@ -289,7 +291,9 @@ $("xBtn").onclick = async () => {
   $("xErr").textContent = ""; $("xSteps").hidden = false;
   try {
     const evm = await import("/vendor/evm.js");
-    b.disabled = true; b.textContent = "Connecting your wallet…";
+    const w = await pickWallet(evm);
+    evm.use(w);
+    b.disabled = true; b.textContent = `Connecting ${w.name}…`;
     const from = await evm.connect(src);
     const q = await post("/api/cctp/quote", { invoiceId, source: src.key });
     const need = BigInt(q.amount);
@@ -312,6 +316,17 @@ $("xBtn").onclick = async () => {
   }
   b.disabled = false; b.innerHTML = `Pay with USDC on <span>${src.name}</span>`; xBusy = false;
 };
+// With several wallet extensions installed, let the payer choose which one pays.
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
+function pickWallet(evm) {
+  const list = evm.wallets();
+  if (!list.length) throw new Error("No EVM wallet found. Install MetaMask, Rabby or Coinbase Wallet to pay from another chain.");
+  if (list.length === 1) return Promise.resolve(list[0]);
+  const box = $("xPick");
+  box.innerHTML = `<div class="xpl">Pay with which wallet?</div>` + list.map((w, i) => `<button data-i="${i}">${w.icon ? `<img src="${w.icon}" alt="">` : ""}${esc(w.name)}</button>`).join("");
+  box.hidden = false;
+  return new Promise((resolve) => box.querySelectorAll("button").forEach((btn) => (btn.onclick = () => { box.hidden = true; resolve(list[+btn.dataset.i]); })));
+}
 async function followBurn(burnTx) {
   for (let i = 0; i < 400; i++) {
     const j = await fetch(`/api/cctp/${burnTx}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
