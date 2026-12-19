@@ -6,13 +6,14 @@
 //      their whole XLM balance, minimum reserves included.
 //
 // Run:  cd scripts && npm run recover:mainnet -- G...YOUR_ADDRESS [--usdc-to G...] [--skip-usdc]
+//       add --xlm-only to take back only the spare XLM and keep the demo live
 //
 // Only fees already paid are gone. The vault contract and every transaction stay on
 // the ledger, so the README's mainnet proof remains valid after this.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Keypair, Networks, Operation, StrKey, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Asset, Keypair, Networks, Operation, StrKey, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { outflowMessage, pqKeypair, pqSign } from "cubby-sdk";
 import { chain } from "./lib.mjs";
 
@@ -29,6 +30,10 @@ const dest = process.argv[2];
 const flag = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const tokenDest = flag("--usdc-to");
 const skipTokens = process.argv.includes("--skip-usdc");
+// --xlm-only: take back the admin account's spare XLM but keep the live demo running: the vault,
+// its USDC, both accounts and the mainnet site stay as they are. Run the full recovery later.
+const xlmOnly = process.argv.includes("--xlm-only");
+const KEEP_XLM = 2; // covers the 1 XLM minimum balance plus fees for the final recovery
 if (tokenDest && !StrKey.isValidEd25519PublicKey(tokenDest)) { console.error("--usdc-to needs a G... address"); process.exit(1); }
 if (!dest || !StrKey.isValidEd25519PublicKey(dest)) {
   console.error("Usage: npm run recover:mainnet -- G...YOUR_ADDRESS");
@@ -41,7 +46,19 @@ const admin = Keypair.fromSecret(env.VAULT_ADMIN_SECRET);
 const approver = Keypair.fromSecret(env.VAULT_APPROVER_SECRET);
 if (dest === admin.publicKey() || dest === approver.publicKey()) throw new Error("Send it to your own wallet, not to the vault's keys");
 
+async function xlmOnlyRecovery() {
+  const r0 = await fetch(`https://horizon.stellar.org/accounts/${admin.publicKey()}`);
+  if (!r0.ok) throw new Error(`Couldn't read the admin account (${r0.status})`);
+  const native = (await r0.json()).balances.find((b) => b.asset_type === "native");
+  const spare = Math.floor((Number(native.balance) - KEEP_XLM) * 1e7) / 1e7;
+  if (spare <= 0) { console.log(`  · admin holds ${native.balance} XLM, nothing spare to send`); return; }
+  const r = await classic(admin, [Operation.payment({ destination: dest, asset: Asset.native(), amount: spare.toFixed(7) })]);
+  console.log(`  ✔ sent ${spare} XLM from the admin account to you (kept ${KEEP_XLM} XLM so the live demo keeps working)\n    ${tx(r.hash)}`);
+  console.log("\nThe vault, its USDC and the mainnet site are untouched. After judging, run the full recovery without --xlm-only.");
+}
+
 async function main() {
+  if (xlmOnly) { console.log(`Sending the spare XLM to ${dest}\n`); return xlmOnlyRecovery(); }
   console.log(`Returning everything to ${dest}\n`);
   // 1. Empty the vault. Both keys sign, so the approval threshold never blocks it.
   for (const t of deploy.tokens) {
