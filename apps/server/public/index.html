@@ -325,7 +325,7 @@
     </div>
     <div class="steps">
       <div class="card step reveal"><div class="k">01 · Soroban</div><h3>Deploy one vault</h3><p>A small contract holds every customer's money. Refunds and payouts leave through it, and it enforces your approval rules on-chain: a second signer above a threshold, and a daily cap.</p></div>
-      <div class="card step reveal"><div class="k">02 · CAP-84</div><h3>Give each customer a cubby</h3><p><code>cubbyAddress(vault, 42)</code> returns a W-address that's theirs forever. Whatever is sent to it lands in the vault. The hosted checkout lets customers pay from Freighter today.</p></div>
+      <div class="card step reveal"><div class="k">02 · CAP-84</div><h3>Give each customer a cubby</h3><p><code>cubbyAddress(vault, 42)</code> returns a W-address that's theirs forever. Whatever is sent to it lands in the vault. The hosted checkout lets customers pay from any major Stellar wallet today.</p></div>
       <div class="card step reveal"><div class="k">03 · SDK + webhooks</div><h3>Books update themselves</h3><p>Every transfer event carries the customer id. The SDK credits that customer, pays their oldest invoice, keeps overpayments as credit, and fires a signed webhook.</p></div>
     </div>
     <div class="card anatomy reveal">
@@ -372,7 +372,7 @@
     </div>
     <div class="map reveal">
       <div class="col">
-        <div class="tile">Wallets<small>Freighter-compatible wallets, through the hosted checkout</small></div>
+        <div class="tile">Wallets<small>Varial, xBull, Lobstr, Albedo and more, through the Stellar Wallets Kit</small></div>
         <div class="tile">Exchanges and anchors<small>send straight to a cubby once they support Protocol 30 addresses</small></div>
         <div class="tile">Payroll and payouts<small>USDC, EURC or any Stellar asset</small></div>
         <div class="tile hl">AI agents<small>one cubby per API key · pay per call with x402</small></div>
@@ -462,7 +462,7 @@
       </div>
       <div><h4>Product</h4><ul><li><a href="/app">Dashboard</a></li><li><a href="#try">Try it</a></li><li><a href="#how">How it works</a></li><li><a href="#who">Use cases</a></li><li><a href="#live">Live proof</a></li><li><a href="/faucet" data-testnet-href="/faucet">Testnet faucet</a></li></ul></div>
       <div><h4>Developers</h4><ul><li><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></li><li><a href="https://github.com/blockchaincali/cubby/tree/main/packages/sdk" target="_blank" rel="noopener">TypeScript SDK ↗</a></li><li><a href="https://github.com/blockchaincali/cubby/tree/main/contracts/vault" target="_blank" rel="noopener">Vault contract ↗</a></li><li><a id="fVault" href="#live" target="_blank" rel="noopener">Vault on Stellar Expert ↗</a></li></ul></div>
-      <div><h4>Built on</h4><ul><li><a href="https://stellar.org" target="_blank" rel="noopener">Stellar ↗</a></li><li><a href="https://developers.stellar.org/docs/build/smart-contracts/overview" target="_blank" rel="noopener">Soroban smart contracts ↗</a></li><li><a href="https://github.com/stellar/stellar-protocol/blob/master/core/cap-0084.md" target="_blank" rel="noopener">CAP-84 muxed contract addresses ↗</a></li><li><a href="https://www.freighter.app" target="_blank" rel="noopener">Freighter wallet ↗</a></li></ul></div>
+      <div><h4>Built on</h4><ul><li><a href="https://stellar.org" target="_blank" rel="noopener">Stellar ↗</a></li><li><a href="https://developers.stellar.org/docs/build/smart-contracts/overview" target="_blank" rel="noopener">Soroban smart contracts ↗</a></li><li><a href="https://github.com/stellar/stellar-protocol/blob/master/core/cap-0084.md" target="_blank" rel="noopener">CAP-84 muxed contract addresses ↗</a></li><li><a href="https://stellarwalletskit.dev" target="_blank" rel="noopener">Stellar Wallets Kit ↗</a></li></ul></div>
     </div>
     <div class="bottom"><span>© 2026 Cubby. Open source.</span><span>Built for Stellar Hacks: Full Orbit</span></div>
   </div>

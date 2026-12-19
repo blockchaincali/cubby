@@ -65,7 +65,7 @@
         <div class="num"><span>1</span></div>
         <div>
           <h3>Pick your wallet</h3>
-          <p>Connect Freighter or a compatible wallet (set it to Testnet), or paste an address.</p>
+          <p>Connect any Stellar wallet (Varial, xBull, Lobstr, Albedo…) set to Testnet, or paste an address.</p>
           <div class="row" id="pick">
             <button class="primary" id="connect">Connect wallet</button>
             <input id="addr" placeholder="or paste a G… address" aria-label="Stellar address">
@@ -129,15 +129,11 @@ function choose(a, viaWallet) {
 }
 $("connect").onclick = async () => {
   try {
-    const f = await import("https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6/+esm");
-    const api = f.default || f;
-    const c = await api.isConnected();
-    if (!c || c.isConnected === false) throw new Error("No Stellar wallet found. Install Freighter, or paste an address instead.");
-    const a = await api.requestAccess();
-    if (a.error) throw new Error(a.error.message || a.error);
-    const n = await (api.getNetworkDetails || api.getNetwork)?.().catch(() => null);
-    if (n?.networkPassphrase && cfg.networkPassphrase && n.networkPassphrase !== cfg.networkPassphrase) throw new Error(`Your wallet is set to ${n.network || "another network"}. Switch it to Testnet in the wallet's settings first.`);
-    wallet = api; choose(a.address, true);
+    const W = await import("/vendor/wallet.js");
+    const a = await W.connect(cfg.networkPassphrase);
+    await W.checkNetwork(cfg.networkPassphrase, "Testnet");
+    wallet = { signTransaction: async (xdr, o) => ({ signedTxXdr: await W.sign(xdr, o.networkPassphrase) }) };
+    choose(a, true);
   } catch (e) { res("r1", e.message, false); }
 };
 $("useAddr").onclick = () => {

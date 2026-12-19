@@ -92,7 +92,7 @@
           <div>
             <label>Send to this customer's own address</label>
             <div class="addr mono"><span id="addr">–</span><button class="copy" id="copyAddr" aria-label="Copy address">Copy</button></div>
-            <div class="why">Pay with Freighter or a compatible wallet.<span data-only="testnet"> On testnet, the button below adds test funds to your wallet if it needs them.</span></div>
+            <div class="why">Pay with any major Stellar wallet: Varial (formerly Freighter), xBull, Lobstr, Albedo, Hana and more.<span data-only="testnet"> On testnet, the button below adds test funds to your wallet if it needs them.</span></div>
           </div>
         </div>
         <div class="actions">
@@ -190,33 +190,19 @@ const post = async (path, body) => {
   if (r.error) throw Object.assign(new Error(r.error), r);
   return r;
 };
+// Any major Stellar wallet, through the Stellar Wallets Kit (vendor/wallet.js).
 let wallet = null;
+let W = null;
 async function connect() {
   if (wallet) return wallet;
-  const f = await import("https://cdn.jsdelivr.net/npm/@stellar/freighter-api@6/+esm");
-  const api = f.default || f;
-  const conn = await api.isConnected();
-  if (!conn || conn.isConnected === false) throw Object.assign(new Error("No Stellar wallet found in this browser."), { noWallet: true });
-  const access = await api.requestAccess();
-  if (access.error) throw new Error(access.error.message || access.error);
-  wallet = { api, address: access.address };
+  W = W || await import("/vendor/wallet.js");
+  wallet = { address: await W.connect(cfg.networkPassphrase) };
   return wallet;
 }
-/** Catch the most common mistake before anything is signed: the wallet is on the other network. */
 async function checkNetwork() {
-  const get = wallet.api.getNetworkDetails || wallet.api.getNetwork;
-  if (!get || !cfg.networkPassphrase) return;
-  const n = await get().catch(() => null);
-  if (n && n.networkPassphrase && n.networkPassphrase !== cfg.networkPassphrase) {
-    const want = cfg.network === "mainnet" ? "Mainnet" : "Testnet";
-    throw new Error(`Your wallet is set to ${n.network || "another network"}. Switch it to ${want} in the wallet's settings, then press Pay again.`);
-  }
+  if (cfg.networkPassphrase) await W.checkNetwork(cfg.networkPassphrase, cfg.network === "mainnet" ? "Mainnet" : "Testnet");
 }
-async function sign(xdr, networkPassphrase) {
-  const s = await wallet.api.signTransaction(xdr, { networkPassphrase, address: wallet.address });
-  if (s.error) throw new Error(s.error.message || s.error);
-  return s.signedTxXdr;
-}
+const sign = (xdr, networkPassphrase) => W.sign(xdr, networkPassphrase);
 const btn = (label, busy) => { $("walletBtn").disabled = Boolean(busy); $("walletBtn").textContent = label; };
 
 async function payFromWallet(retried = false) {
@@ -253,7 +239,7 @@ async function payFromWallet(retried = false) {
     await inFlight(() => post("/api/pay/submit", { xdr: signed }));
   } catch (e) {
     if (e.html) $("err").innerHTML = e.html;
-    else if (e.noWallet) $("err").innerHTML = `No Stellar wallet found in this browser. <a href="https://www.freighter.app" target="_blank" rel="noopener">Install Freighter</a> (free, about a minute), set it to ${cfg.network === "mainnet" ? "Mainnet" : "Testnet"}, then press Pay again.`;
+    else if (e.cancelled) $("err").textContent = e.message;
     else $("err").textContent = e.message || String(e);
   }
   btn("Pay with your Stellar wallet");
