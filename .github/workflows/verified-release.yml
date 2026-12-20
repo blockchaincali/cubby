@@ -1,9 +1,10 @@
-# Verifiable vault builds (SEP-55): StellarExpert's build workflow compiles the contract in a fixed
-# environment, embeds this repository in the WASM's metadata, publishes the WASM with its SHA-256 as a
-# GitHub release, and attests the build with GitHub's provenance. A vault deployed from that release
-# shows its source as verified on StellarExpert, and `stellar contract verify --id <vault>` checks it.
+# Verifiable vault builds (SEP-55). Same steps as StellarExpert's soroban-build-workflow, which is
+# pinned to Stellar CLI 28 and can't build a soroban-sdk 30 contract: build in a clean GitHub runner
+# with the source repo embedded in the WASM's metadata, publish the WASM as a release, attest the
+# build with GitHub's provenance, and tell StellarExpert about it. A vault deployed from that WASM
+# can then be checked with `stellar contract verify --id <vault>` and shows its source on StellarExpert.
 #
-# Run: push a tag like vault-v1.0.0 (or start it by hand from the Actions tab).
+# Run: Actions -> Verified vault release -> Run workflow (or push a tag like vault-v1.0.0).
 name: Verified vault release
 
 on:
@@ -23,11 +24,49 @@ permissions:
 
 jobs:
   release:
-    uses: stellar-expert/soroban-build-workflow/.github/workflows/release.yml@main
-    with:
-      release_name: ${{ github.ref_name != 'main' && github.ref_name || inputs.release_name }}
-      release_description: "Cubby vault contract, verifiable build"
-      relative_path: "contracts"
-      package: "cubby-vault"
-    secrets:
-      release_token: ${{ secrets.GITHUB_TOKEN }}
+    runs-on: ubuntu-latest
+    env:
+      RELEASE: ${{ github.event_name == 'push' && github.ref_name || inputs.release_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust and the wasm target
+        run: |
+          rustup update stable
+          rustup target add wasm32v1-none
+      - name: Install Stellar CLI (latest prebuilt release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R stellar/stellar-cli --pattern 'stellar-cli-*-x86_64-unknown-linux-gnu.tar.gz' -D /tmp/stellar
+          tar -xzf /tmp/stellar/*.tar.gz -C /tmp/stellar
+          sudo install /tmp/stellar/stellar /usr/local/bin/stellar
+          stellar --version
+      - name: Build with the source repo in the WASM metadata
+        working-directory: contracts
+        run: |
+          stellar contract build --package cubby-vault --optimize --out-dir ../out \
+            --meta source_repo=github:${{ github.repository }}
+          cd ../out
+          VERSION=$(cargo metadata --format-version=1 --no-deps --manifest-path ../contracts/Cargo.toml | jq -r '.packages[] | select(.name=="cubby-vault") | .version')
+          WASM="cubby-vault_v${VERSION}.wasm"
+          mv "$(ls *.wasm | head -1)" "$WASM"
+          HASH=$(sha256sum "$WASM" | cut -d ' ' -f 1)
+          echo "WASM=$WASM" >> "$GITHUB_ENV"; echo "HASH=$HASH" >> "$GITHUB_ENV"
+          echo "### $WASM" >> "$GITHUB_STEP_SUMMARY"; echo "sha256 \`$HASH\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Attest the build
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/${{ env.WASM }}
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE" "out/$WASM" --target "$GITHUB_SHA" --title "$RELEASE" \
+            --notes "Cubby vault contract, verifiable build. WASM sha256: \`$HASH\`. Built from ${GITHUB_SHA::7} by GitHub Actions run ${{ github.run_id }}, with source_repo=github:${{ github.repository }} in its metadata and a GitHub build attestation."
+      - name: Tell StellarExpert
+        run: |
+          BODY=$(jq -nc --arg r "${{ github.server_url }}/${{ github.repository }}" --arg c "$GITHUB_SHA" --arg j "${{ github.job }}" --arg id "${{ github.run_id }}" --arg h "$HASH" \
+            '{repository:$r, commitHash:$c, jobId:$j, runId:$id, contractHash:$h, packageName:"cubby-vault"}')
+          for net in public testnet; do
+            curl -sS -X POST "https://api.stellar.expert/explorer/$net/contract-validation/match" -H "Content-Type: application/json" -d "$BODY" --max-time 15 || true; echo
+          done
