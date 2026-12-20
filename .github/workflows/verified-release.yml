@@ -27,7 +27,7 @@ jobs:
     with:
       release_name: ${{ github.ref_name != 'main' && github.ref_name || inputs.release_name }}
       release_description: "Cubby vault contract, verifiable build"
-      relative_path: '["contracts"]'
+      relative_path: "contracts"
       package: "cubby-vault"
     secrets:
       release_token: ${{ secrets.GITHUB_TOKEN }}
