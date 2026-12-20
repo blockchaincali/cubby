@@ -78,7 +78,9 @@ export type Effect = {
     amount: bigint;
     to: string;
     txHash: string;
-} | {
+}
+/** A refund or payout was larger than the customer's unused credit; `unapplied` is minus the excess. */
+ | {
     type: "balance.negative";
     customerId: string;
     token: string;
@@ -130,6 +132,11 @@ export declare class Books {
     /** Serialise everything, including bigints, for storage. */
     toJSON(): string;
     static fromJSON(json: string): Books;
+    /**
+     * Rebuild these books by replaying invoices and statement lines in time order with the current
+     * rules. Used to repair books stored by an older version.
+     */
+    replay(): Books;
     private position;
     private statement;
     private openInvoices;

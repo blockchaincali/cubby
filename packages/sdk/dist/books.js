@@ -90,11 +90,17 @@ export class Books {
         const customerId = e.customerId.toString();
         const pos = this.position(customerId, e.token);
         pos.sent += e.amount;
-        pos.unapplied -= e.amount;
         this.statement(customerId).push(line);
         const effects = [{ type: e.kind === "refund" ? "refund.sent" : "payout.sent", customerId, token: e.token, amount: e.amount, to: e.to, txHash: e.txHash }];
-        if (pos.unapplied < 0n)
-            effects.push({ type: "balance.negative", customerId, token: e.token, unapplied: pos.unapplied });
+        // A refund bigger than the customer's unused credit comes out of money already applied to paid
+        // invoices. Flag it, but don't carry a debt: the customer's next payment still pays their next invoice.
+        const credit = pos.unapplied > 0n ? pos.unapplied : 0n;
+        if (e.amount > credit) {
+            pos.unapplied = 0n;
+            effects.push({ type: "balance.negative", customerId, token: e.token, unapplied: credit - e.amount });
+        }
+        else
+            pos.unapplied -= e.amount;
         return effects;
     }
     /** Apply events in order and collect every effect. */
@@ -148,6 +154,50 @@ export class Books {
         b.unattributed.push(...d.unattributed);
         b.sweeps.push(...d.sweeps);
         for (const s of d.seen)
+            b.seen.add(s);
+        return b;
+    }
+    /**
+     * Rebuild these books by replaying invoices and statement lines in time order with the current
+     * rules. Used to repair books stored by an older version.
+     */
+    replay() {
+        const b = new Books();
+        b.nextCustomer = this.nextCustomer;
+        for (const c of this.customers.values())
+            b.customers.set(c.id, { ...c });
+        const steps = [];
+        let n = 0;
+        const invs = [...this.invoices.values()].sort((x, y) => x.createdAt.localeCompare(y.createdAt) || x.id.localeCompare(y.id, undefined, { numeric: true }));
+        for (const i of invs)
+            steps.push({ at: i.createdAt, n: n++, run: () => {
+                    const inv = { ...i, paid: 0n, status: "open", paidAt: undefined };
+                    b.invoices.set(inv.id, inv);
+                    if (i.status === "void")
+                        inv.status = "void";
+                    else {
+                        const paidAt = i.paidAt;
+                        b.allocate(inv.customerId, inv.token);
+                        if (inv.status === "paid" && paidAt)
+                            inv.paidAt = paidAt;
+                    }
+                } });
+        const out = (l, customerId) => ({ eventId: l.eventId, ledger: 0, at: l.at, txHash: l.txHash, token: l.token, amount: -l.amount, customerId, to: l.counterparty, toMuxedId: null, kind: l.kind });
+        for (const [cid, lines] of this.lines)
+            for (const l of lines)
+                steps.push({ at: l.at, n: n++, run: () => {
+                        if (l.kind === "deposit")
+                            b.apply({ eventId: l.eventId, ledger: 0, at: l.at, txHash: l.txHash, token: l.token, amount: l.amount, kind: "deposit", customerId: BigInt(cid), from: l.counterparty });
+                        else
+                            b.apply(out(l, BigInt(cid)));
+                    } });
+        for (const l of this.unattributed)
+            steps.push({ at: l.at, n: n++, run: () => b.apply({ eventId: l.eventId, ledger: 0, at: l.at, txHash: l.txHash, token: l.token, amount: l.amount, kind: "deposit", customerId: null, from: l.counterparty }) });
+        for (const l of this.sweeps)
+            steps.push({ at: l.at, n: n++, run: () => b.apply(out(l, null)) });
+        steps.sort((x, y) => x.at.localeCompare(y.at) || x.n - y.n).forEach((s) => s.run());
+        b.nextInvoice = this.nextInvoice;
+        for (const s of this.seen)
             b.seen.add(s);
         return b;
     }

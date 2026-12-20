@@ -81,8 +81,16 @@ function openSqlite({ DatabaseSync }, dir, vault) {
   setMeta.run("vault", vault || "");
 
   const booksJson = getMeta("books");
-  const books = booksJson ? Books.fromJSON(booksJson) : new Books();
+  let books = booksJson ? Books.fromJSON(booksJson) : new Books();
   const fresh = !booksJson;
+  // Books rules v2: a refund larger than the credit no longer carries a debt into the next payment.
+  // Rebuild books stored under the old rules once.
+  if (!fresh && getMeta("books_rules") !== "2" && typeof books.replay === "function") {
+    books = books.replay();
+    setMeta.run("books", books.toJSON());
+    console.log("[cubby] books rebuilt under rules v2");
+  }
+  setMeta.run("books_rules", "2");
   let cursor = getMeta("cursor");
   const activity = db.prepare("SELECT data FROM activity ORDER BY at DESC LIMIT 300").all().map((r) => JSON.parse(r.data));
   const stored = new Set(activity.map((a) => a.id));
@@ -174,8 +182,10 @@ function openJson(dir, vault) {
     } else state = { ...state, ...saved };
   }
   state.vault = vault;
-  const books = state.books ? Books.fromJSON(state.books) : new Books();
+  let books = state.books ? Books.fromJSON(state.books) : new Books();
   const fresh = !state.books;
+  if (!fresh && state.booksRules !== 2 && typeof books.replay === "function") books = books.replay();
+  state.booksRules = 2;
   let pending;
   function flush() {
     const tmp = `${file}.tmp`;

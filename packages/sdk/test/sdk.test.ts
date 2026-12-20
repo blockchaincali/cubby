@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Keypair, nativeToScVal, xdr, StrKey } from "@stellar/stellar-sdk";
 import { Books, cubbyAddress, decodeEvent, isCubbyOf, parseCubbyAddress, type CubbyEvent, type RawEvent } from "../src/index.js";
 
@@ -149,6 +149,28 @@ describe("Books", () => {
     expect(books.balance(ada.id, USDC)).toMatchObject({ received: 50n, sent: 20n, held: 30n, unapplied: 30n });
     expect(books.apply(dec(vaultEvent("payout", 40n, 1n))).map((f) => f.type)).toEqual(["payout.sent", "balance.negative"]);
     expect(books.statementFor(ada.id).map((l) => l.amount)).toEqual([50n, -20n, -40n]);
+  });
+
+  it("a refund bigger than the credit doesn't eat the next payment, and replay rebuilds the same books", () => {
+    vi.useFakeTimers();
+    let t = Date.parse("2026-12-01T00:00:00Z");
+    const tick = () => { t += 1000; vi.setSystemTime(t); return new Date(t).toISOString(); };
+    const at = (raw: RawEvent) => { const e = dec(raw); return { ...e, at: tick() }; };
+    tick();
+    const { books, ada } = setup();
+    tick(); books.addInvoice({ customerId: ada.id, token: USDC, amount: 50n });
+    books.apply(at(transferEvent(VAULT, 50n, 1n)));
+    const fx = books.apply(at(vaultEvent("refund", 30n, 1n)));
+    expect(fx.find((f) => f.type === "balance.negative")).toMatchObject({ unapplied: -30n });
+    expect(books.balance(ada.id, USDC).unapplied).toBe(0n);
+    tick(); const { invoice } = books.addInvoice({ customerId: ada.id, token: USDC, amount: 40n });
+    const paid = books.apply(at({ ...transferEvent(VAULT, 40n, 1n), id: "later-1" }));
+    expect(paid.map((f) => f.type)).toContain("invoice.paid");
+    expect(books.invoices.get(invoice.id)?.status).toBe("paid");
+    const again = books.replay();
+    expect(JSON.parse(again.toJSON()).invoices.map((i: { status: string }) => i.status)).toEqual(["paid", "paid"]);
+    expect(again.balance(ada.id, USDC)).toMatchObject(books.balance(ada.id, USDC));
+    vi.useRealTimers();
   });
 
   it("records sweeps against treasury, not a customer", () => {
