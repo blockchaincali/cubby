@@ -61,6 +61,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Re-running for an existing release (e.g. to notify StellarExpert again after a deploy) keeps it,
+          # as long as the rebuilt WASM is byte-identical, which is what makes the build verifiable.
+          if gh release view "$RELEASE" >/dev/null 2>&1; then
+            gh release download "$RELEASE" -p "$WASM" -O /tmp/published.wasm --clobber
+            OLD=$(sha256sum /tmp/published.wasm | cut -d ' ' -f 1)
+            [ "$OLD" = "$HASH" ] || { echo "Rebuilt WASM $HASH differs from the published $OLD"; exit 1; }
+            echo "Release $RELEASE already holds this exact WASM ($HASH): reproducible build confirmed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           gh release create "$RELEASE" "out/$WASM" --target "$GITHUB_SHA" --title "$RELEASE" \
             --notes "Cubby vault contract, verifiable build. WASM sha256: \`$HASH\`. Built from ${GITHUB_SHA::7} by GitHub Actions run ${{ github.run_id }}, with source_repo=github:${{ github.repository }} in its metadata and a GitHub build attestation."
       - name: Tell StellarExpert
