@@ -103,6 +103,8 @@ function invoiceView(inv) {
 }
 
 // ------------------------------------------------------------------ activity, webhooks, live stream
+// Older activity: mark payments that paid for an x402 call (the flag was added later).
+{ const x = new Set(store.activity.filter((e) => e.type === "x402.paid").map((e) => e.txHash)); for (const e of store.activity) if (e.type !== "x402.paid" && x.has(e.txHash)) e.x402 = true; }
 function record(effects, events = []) {
   const byTx = new Map(events.map((e) => [e.txHash, e]));
   for (const fx of effects) {
@@ -115,6 +117,7 @@ function record(effects, events = []) {
     if (via) entry.via = via;
     if (!entry.txHash && byTx.size === 1) entry.txHash = [...byTx.keys()][0];
     if (entry.txHash && store.pqTxs?.includes(entry.txHash)) entry.pq = true;
+    if (fx.type !== "x402.paid" && entry.txHash && store.activity.some((x) => x.type === "x402.paid" && x.txHash === entry.txHash)) entry.x402 = true;
     store.activity.unshift(entry);
     for (const c of sseClients) c.write(`data: ${json(entry)}\n\n`);
     if (store.webhooks.length) void deliver(store.webhooks, entry, json);
