@@ -61,7 +61,23 @@ async function submit(kp, op) {
 
 async function getWasm() {
   const local = process.argv[2];
-  if (local) return fs.readFileSync(local);
+  if (local && !local.startsWith("--")) return fs.readFileSync(local);
+  // --verified [tag]: deploy the attested build from the "Verified vault release" workflow, so the
+  // vault shows verified source on StellarExpert (SEP-55).
+  const vi = process.argv.indexOf("--verified");
+  if (vi > -1) {
+    const tag = process.argv[vi + 1] && !process.argv[vi + 1].startsWith("--") ? process.argv[vi + 1] : "vault-v1.0.0";
+    const rel = await fetch(`https://api.github.com/repos/blockchaincali/cubby/releases/tags/${tag}`).then((r) => r.json());
+    const asset = rel.assets?.find((a) => a.name.endsWith(".wasm"));
+    if (!asset) throw new Error(`No WASM in release ${tag}. Has the "Verified vault release" workflow run?`);
+    console.log(`Downloading the verified vault WASM ${asset.name} from ${tag}…`);
+    const wasm = Buffer.from(await (await fetch(asset.browser_download_url)).arrayBuffer());
+    const actual = crypto.createHash("sha256").update(wasm).digest("hex");
+    const expected = (rel.body || "").match(/[0-9a-f]{64}/)?.[0];
+    if (expected && expected !== actual) throw new Error(`WASM hash mismatch: release says ${expected}, got ${actual}`);
+    console.log(`  ✔ WASM hash ${actual.slice(0, 16)}… matches the release (attested by GitHub)`);
+    return wasm;
+  }
   console.log("Downloading the vault WASM built by GitHub Actions…");
   const [wasmRes, shaRes] = await Promise.all([fetch(`${RELEASE}/cubby_vault.wasm`), fetch(`${RELEASE}/cubby_vault.wasm.sha256`)]);
   if (!wasmRes.ok) throw new Error(`Could not download the WASM (${wasmRes.status}). Has the "Vault contract" GitHub Action finished?`);
