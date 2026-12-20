@@ -8,7 +8,7 @@ Built during Stellar Hacks: Full Orbit (14 to 29 December 2026). Runs on Stellar
 - **Live app (mainnet, real USDC):** https://cubby.up.railway.app · [dashboard](https://cubby.up.railway.app/app)
 - **Live app (testnet, free):** https://cubby-testnet.up.railway.app · [dashboard](https://cubby-testnet.up.railway.app/app) · [faucet](https://cubby-testnet.up.railway.app/faucet)
 - Every page has a **Mainnet / Testnet** switch. The mainnet copy is read-only: anyone can create and pay an invoice, but no keys that move money are on the server.
-- **Vault contract (testnet):** [`CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A`](https://stellar.expert/explorer/testnet/contract/CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A)
+- **Vault contract (testnet):** [`CD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVELZZ`](https://stellar.expert/explorer/testnet/contract/CD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVELZZ), deployed from the [verified build](https://github.com/blockchaincali/cubby/releases/tag/vault-v1.0.0)
 
 ## What it does
 
@@ -89,16 +89,21 @@ cd apps/server && npm test                      # 9 server tests: approver devic
 
 GitHub Actions runs both on every push, builds the contract with `stellar contract build`, and publishes the WASM and its SHA-256 to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest). `deploy:vault` checks that hash before deploying.
 
+**Verifiable builds (SEP-55).** The *Verified vault release* workflow builds the vault in a clean GitHub runner with `source_repo=github:blockchaincali/cubby` in its metadata, publishes it as a release, attests it with GitHub's build provenance and registers it with StellarExpert. `npm run deploy:vault -- --verified` deploys that exact file (hash checked), and anyone can check a vault with `stellar contract verify --id <vault>`. The testnet vault runs this build; the mainnet vault predates it and will move to it on its next deployment.
+
 ## Verify it on Stellar (testnet)
 
 | What | ID |
 | --- | --- |
-| Vault contract | [`CCC3FQ4S…3N6A`](https://stellar.expert/explorer/testnet/contract/CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A) |
-| Vault WASM upload | [`3a3dfdd9…4326`](https://stellar.expert/explorer/testnet/tx/3a3dfdd9d61680db03390454d7f14475205e5125a8e6457948965856b65b4326) |
-| Vault deployment | [`8bf61e70…4b0b`](https://stellar.expert/explorer/testnet/tx/8bf61e70cdcb6b81a53b099a3d9d858754916fa9a6fd23a13b2f663f15db4b0b) |
+| Vault contract, deployed from the verified build | [`CD72R6LX…ELZZ`](https://stellar.expert/explorer/testnet/contract/CD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVELZZ) |
+| Verified build: release `vault-v1.0.0`, WASM sha256 `95e29d1a…0004`, GitHub build attestation | [release](https://github.com/blockchaincali/cubby/releases/tag/vault-v1.0.0) · [attestations](https://github.com/blockchaincali/cubby/attestations) |
+| Vault WASM upload | [`2812d521…2a0f`](https://stellar.expert/explorer/testnet/tx/2812d5213de6146418344d5de886203851871a1ff08a32ecde9fa98979772a0f) |
+| Vault deployment | [`e031d6c2…e642`](https://stellar.expert/explorer/testnet/tx/e031d6c2f3013035f77405992b88520e3a8a9b7f569df42763d14766cabbe642) |
+| Post-quantum approver registered on this vault | [`c62483a1…c7de`](https://stellar.expert/explorer/testnet/tx/c62483a15e0bcaea3f31c8331e29cea4905ebc8e530f5884a6c061554b1ac7de) |
 | TUSD test token (SAC) | [`CDLIHHXL…ZBXK`](https://stellar.expert/explorer/testnet/contract/CDLIHHXLB7ND5L6LBDXFNGL7KXEJRFRGS7EUUCSHPEBNQU3PLX4DZBXK) |
 | TUSD token deployment | [`09aa3cee…8e89`](https://stellar.expert/explorer/testnet/tx/09aa3cee2eeddc6cb9f0d59e3b1939cacb58b2298054d04ab7f314191a4a8e89) |
 | A customer paying an invoice into their own W-address, from a wallet (first vault, before the post-quantum upgrade: [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ)) | [`1fce6a92…1f72`](https://stellar.expert/explorer/testnet/tx/1fce6a927b22a9716774aeb7de8420b5a63370e4da14e7328509bcd9d5ac1f72) |
+| *The rows below ran on the previous testnet vault [`CCC3FQ4S…3N6A`](https://stellar.expert/explorer/testnet/contract/CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A), before the redeploy from the verified build* | |
 | x402: an AI agent's paid API call, settled into its API key's own W-address | [`57405842…4c06`](https://stellar.expert/explorer/testnet/tx/57405842827fbf1f5cf010358e2956ed4fc2f64aa596981f22e1f3c562284c06) |
 | A 550 TUSD refund above the threshold, signed with ML-DSA-65 on the approver device (the server never held the key) | [`170f25ef…edc6`](https://stellar.expert/explorer/testnet/tx/170f25ef932586b0e9a0ca77d3aab8f323f2066967b441ab22375dac9b93edc6) |
 | **Cross-chain:** 2.00 USDC burned on Base Sepolia, minted on Stellar through Circle CCTP V2 and credited to API key rk_agent's cubby (id 4), paying inv_5 in full | [`ac5b9890…9bfb`](https://stellar.expert/explorer/testnet/tx/ac5b9890aad17c4afe0d647ebdaa7a4dfd9c8e7df9bdb63fbb4a8c2451749bfb) |

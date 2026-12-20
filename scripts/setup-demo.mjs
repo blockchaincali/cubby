@@ -107,6 +107,8 @@ async function main() {
   // 5. Record tokens and write the server env
   deploy.tokens = [
     { symbol: "TUSD", name: "Test dollar", contract: tusdContract, decimals: 7, issuer: issuer.publicKey() },
+    // Circle's testnet USDC: what cross-chain (CCTP) deposits mint on Stellar.
+    { symbol: "USDC", name: "USD Coin (Circle testnet)", contract: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA", decimals: 7, assetIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5", faucetUrl: "https://faucet.circle.com" },
     { symbol: "XLM", name: "Stellar Lumens", contract: xlmContract, decimals: 7 },
   ];
   deploy.demoPayer = payer.publicKey();

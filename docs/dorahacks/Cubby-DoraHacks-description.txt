@@ -11,7 +11,7 @@ Live app (testnet, free): https://cubby-testnet.up.railway.app
 Testnet faucet: https://cubby-testnet.up.railway.app/faucet
 Source: https://github.com/blockchaincali/cubby
 Vault contract on mainnet: CCXHRFGIATT7EQJQL6OYUBFDVYI3Q2UK6TC7HVL4GUR5K75Q3VVVSDI3
-Vault contract on testnet: CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A
+Vault contract on testnet: CD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVELZZ
 Demo video: https://youtu.be/XUtxr26peYY
 
 
@@ -193,7 +193,7 @@ Stellar RPC events
 The watcher follows transfer events into the vault ledger by ledger and streams them to the dashboard live.
 
 Wallets
-Checkout builds the transaction with stellar-sdk 17.5 and hands it to any wallet in the Stellar Wallets Kit (Varial, xBull, Lobstr, Albedo, Hana and more) to sign. On testnet, Friendbot funds new wallets in one click.
+The testnet vault is deployed from a verifiable build (SEP-55): GitHub Actions builds it with the repository embedded in its metadata, attests the build and registers it with StellarExpert, so anyone can check the code running on-chain with stellar contract verify. Checkout builds the transaction with stellar-sdk 17.5 and hands it to any wallet in the Stellar Wallets Kit (Varial, xBull, Lobstr, Albedo, Hana and more) to sign. On testnet, Friendbot funds new wallets in one click.
 
 
 FOR DEVELOPERS
@@ -258,7 +258,8 @@ Live app (mainnet): https://cubby.up.railway.app
 Live app (testnet): https://cubby-testnet.up.railway.app
 Source: https://github.com/blockchaincali/cubby
 Mainnet vault: https://stellar.expert/explorer/public/contract/CCXHRFGIATT7EQJQL6OYUBFDVYI3Q2UK6TC7HVL4GUR5K75Q3VVVSDI3
-Testnet vault: https://stellar.expert/explorer/testnet/contract/CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A
+Testnet vault: https://stellar.expert/explorer/testnet/contract/CD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVELZZ
 Mainnet payments: https://stellar.expert/explorer/public/tx/b91a830ba8aae9258a7dedd30a90c5d3e642ac205e661fbdcdedc3ae95dc301c and https://stellar.expert/explorer/public/tx/b751656e8c45a61b0b73baaf76accdad852f9022b24b87b02729f2c410e5545f
 Contract build: https://github.com/blockchaincali/cubby/releases/tag/vault-latest
+Verified build (SEP-55, GitHub-attested): https://github.com/blockchaincali/cubby/releases/tag/vault-v1.0.0
 Demo video: https://youtu.be/XUtxr26peYY

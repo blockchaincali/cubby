@@ -16,6 +16,14 @@
       "issuer": "GCSXPTVYOCZZRWCCCG3ZGIDPDQZQYWB2VY277LM3AQ73SDQ35RIFV7HZ"
     },
     {
+      "symbol": "USDC",
+      "name": "USD Coin (Circle testnet)",
+      "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "decimals": 7,
+      "assetIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "faucetUrl": "https://faucet.circle.com"
+    },
+    {
       "symbol": "XLM",
       "name": "Stellar Lumens",
       "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
