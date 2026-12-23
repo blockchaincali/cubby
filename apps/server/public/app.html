@@ -764,7 +764,7 @@ $("runAgent").onclick = async () => {
     const acc = r.steps?.[0]?.accepts?.[0] || {};
     out.innerHTML = line(true, `Got <b>HTTP 402</b>: pay ${fmt(acc.amount || r.price)} ${r.token} to <span class="mono">${short(acc.payTo)}</span>, this key's own cubby`)
       + line(true, `Agent signed the payment and retried · settled on Stellar${r.explorer ? ` · <a href="${esc(r.explorer)}" target="_blank" rel="noopener">tx ↗</a>` : ""}`)
-      + line(true, `Got the data back: <span class="mono" style="font-size:12px">${esc(JSON.stringify(r.body?.data || {}).slice(0, 120))}</span>`);
+      + line(true, `Got the data back: <span class="mono" style="font-size:12px">${esc(JSON.stringify(r.body?.data || {}, null, 1).replace(/\n\s*/g, " "))}</span>`);
     toast("x402 call paid into the key's own cubby"); refresh();
   } catch (e) {
     out.innerHTML += `<p style="color:var(--out);font-size:13.5px;margin:6px 0 0">${esc(e.message)}</p>`;
