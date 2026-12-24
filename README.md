@@ -4,7 +4,7 @@
 
 Built during Stellar Hacks: Full Orbit (14 to 29 December 2026). Runs on Stellar **testnet** (hosted demo) and **mainnet** (real USDC proof).
 
-- **Demo video:** https://youtu.be/XUtxr26peYY
+- **Demo video:** https://youtu.be/iLiIn0dAZzg
 - **Live app (mainnet, real USDC):** https://cubby.up.railway.app · [dashboard](https://cubby.up.railway.app/app)
 - **Live app (testnet, free):** https://cubby-testnet.up.railway.app · [dashboard](https://cubby-testnet.up.railway.app/app) · [faucet](https://cubby-testnet.up.railway.app/faucet)
 - Every page has a **Mainnet / Testnet** switch. The mainnet copy is read-only: anyone can create and pay an invoice, but no keys that move money are on the server.
