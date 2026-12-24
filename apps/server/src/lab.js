@@ -156,6 +156,13 @@ export function createLab({ server, passphrase, vault, tokens, admin, outsider, 
       .setTimeout(90).build();
   }
 
+  /** The same auth entry, made for different call arguments (the admin honestly signs the attack call). */
+  function withArgs(e, args) {
+    const c = xdr.SorobanAuthorizationEntry.fromXDR(e.toXDR());
+    if (c.rootInvocation?.function?.contractFn) c.rootInvocation.function.contractFn.args = args;
+    return c;
+  }
+
   /** Sign any address-credential auth entries: with `kp`, or with a stranger's key to forge it. */
   async function signAuth(entries, kp) {
     const until = (await server.getLatestLedger()).sequence + 100;
@@ -255,7 +262,7 @@ export function createLab({ server, passphrase, vault, tokens, admin, outsider, 
       }
 
       // 2. The attack, judged with signatures enforced against the live vault.
-      const attackAuth = await signAuth(twinSim.result?.auth ?? [], signer);
+      const attackAuth = await signAuth((twinSim.result?.auth ?? []).map((e) => withArgs(e, refundArgs(attack))), signer);
       const attackTx0 = await build(source, refundArgs(attack), attackAuth);
       const verdictSim = await server.simulateTransaction(attackTx0, undefined, "enforce");
       const refusedInSim = rpc.Api.isSimulationError(verdictSim);
