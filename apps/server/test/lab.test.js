@@ -104,7 +104,7 @@ test("runs are spaced out so the lab can't be spammed", async () => {
 
 test("explains what to top up when the vault can't cover the honest refund", async () => {
   const lab = makeLab(fakeServer({ balance: 1000n }));
-  await assert.rejects(lab.run("no-pq"), /needs a little more test money/);
+  await assert.rejects(lab.run("no-pq"), /holds too little test money/);
 });
 
 test("every attack names the contract test that covers it", () => {

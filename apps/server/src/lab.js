@@ -96,6 +96,8 @@ export const ATTACKS = [
   },
 ];
 
+const fmtUnits = (u) => (Number(BigInt(u)) / 1e7).toLocaleString("en-US", { maximumFractionDigits: 2 });
+
 /** Plain-language reading of a Soroban host error. */
 export function explain(raw) {
   const s = String(raw || "");
@@ -167,19 +169,20 @@ export function createLab({ server, passphrase, vault, tokens, admin, outsider, 
   }
 
   async function prepare(id) {
+    const smallOnly = id === "forged-admin" || id === "negative";
     let policy = null;
     let best = null;
     for (const t of tokens) {
       const p = await read("policy", [nativeToScVal(t, { type: "address" })]).catch(() => null);
       if (!p) continue;
       const bal = BigInt(await read("balance", [nativeToScVal(vault, { type: "address" })], t).catch(() => 0n));
-      if (bal > BigInt(p.approval_threshold) + 1n) { policy = p; token = t; break; }
+      if (bal > (smallOnly ? 1n : BigInt(p.approval_threshold) + 1n)) { policy = p; token = t; break; }
       if (!best || bal > best.bal) best = { t, p, bal };
     }
     if (!policy) {
       const need = best ? BigInt(best.p.approval_threshold) + 2n - best.bal : 0n;
       throw new Error(best
-        ? `The vault needs a little more test money before the lab can run its honest control: add at least ${need} base units of this token at /faucet, then pay it into any cubby.`
+        ? `The vault holds too little test money for this attack's honest twin (a refund just above the ${fmtUnits(best.p.approval_threshold)} approval limit). Pay about ${fmtUnits(need)} more test dollars into any cubby, then run it again.`
         : "No token on this vault has a payout policy.");
     }
     const nonce = BigInt(await read("pq_nonce"));
