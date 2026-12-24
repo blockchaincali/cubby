@@ -16,7 +16,9 @@
   header{position:sticky;top:0;z-index:30;background:rgba(5,5,5,.8);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
   header .in{max-width:1280px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;gap:16px}
   header nav{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13.5px}
-  header nav a{color:var(--mute);text-decoration:none;padding:7px 10px;border-radius:9px}
+  header nav a{color:var(--mute);text-decoration:none;padding:7px 10px;border-radius:9px;white-space:nowrap}
+  @media (max-width:1200px){.pqpill{display:none}}
+  @media (max-width:1040px){header nav a:first-child,header nav a:last-child{display:none}}
   header nav a:hover{color:var(--ink);background:var(--sunk)}
   .pqpill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#C3B5FF;background:rgba(123,97,224,.14);border:1px solid rgba(123,97,224,.38);padding:4px 11px;border-radius:999px;white-space:nowrap}
   .pqpill svg{width:14px;height:14px}
