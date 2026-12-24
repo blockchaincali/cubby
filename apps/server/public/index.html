@@ -3,677 +3,600 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cubby: Stablecoin Virtual Accounts on Stellar</title>
-<meta name="description" content="Give every customer their own Stellar deposit address. Every payment lands in one vault, already labelled with who paid. No memos, no spreadsheets.">
+<title>Cubby: every payment, already labelled</title>
+<meta name="claude:search" content="A dark, minimal landing page prototype for Cubby, a stablecoin virtual-accounts product on Stellar. It has a flowing-lines hero, live vault numbers, an animated address decoder, a three-check refund demo, SDK code tabs and a try-to-break-it section. Similar to a modern fintech or developer-tool homepage.">
+<meta name="description" content="Give each customer their own Stellar address. Money lands in one vault, already labelled with who paid. No memos, no spreadsheets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#0B1310">
-<link rel="stylesheet" href="/shared.css">
+<meta name="theme-color" content="#050505">
 <style>
-  body{background:var(--bg)}
-  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
-  section{padding:88px 0}
-  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--brand)}
-  .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--brand2)}
-  h2.big{font-size:clamp(28px,3.6vw,42px);line-height:1.12;margin:12px 0 14px;font-weight:800;letter-spacing:-.025em}
-  .lead{font-size:17.5px;color:var(--mute);max-width:660px;line-height:1.6}
-  .center{text-align:center}.center .lead{margin:0 auto}
+:root{--bg:#050505;--ink:#F2F2F0;--mute:#9A9A96;--dim:#62625F;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);--card:#0C0C0C;--ok:#3DDC97;--no:#FF7A6B;--sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(.2,.7,.1,1)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.55}
+a{color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:0 28px}
+section{padding:120px 0;border-top:1px solid var(--line)}
+h2{font-weight:400;font-size:clamp(32px,4.2vw,54px);letter-spacing:-.035em;line-height:1.05;margin:0 0 16px}
+.lead{color:var(--mute);font-size:18px;max-width:560px;margin:0}
+.mono{font-family:var(--mono)}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease)}.reveal.on{opacity:1;transform:none}
 
-  /* nav */
-  .nav{position:fixed;top:0;left:0;right:0;z-index:40;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
-  .nav.solid{background:rgba(245,245,241,.86);backdrop-filter:saturate(1.4) blur(12px);border-color:var(--line)}
-  .nav .wrap{height:66px;display:flex;align-items:center;gap:22px}
-  .nav .logo{color:#fff;transition:color .3s}.nav.solid .logo{color:var(--ink)}
-  .nav #navSwitch{margin-left:8px}
-  .nav .links{margin-left:auto;display:flex;align-items:center;gap:4px}
-  .nav .links a{white-space:nowrap;color:#BFD6CC;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:9px;transition:color .2s,background .2s}
-  .nav.solid .links a{color:var(--mute)}
-  .nav .links a:hover{color:#fff;background:rgba(255,255,255,.08)}.nav.solid .links a:hover{color:var(--ink);background:var(--sunk)}
-  .nav .links .cta{background:#3DDC97;color:#06231A!important;font-weight:600;margin-left:6px}
-  .nav.solid .links .cta{background:var(--brand);color:#fff!important}
-  @media (max-width:1380px){.nav .links a[href="#problem"],.nav .links a[href="#dev"]{display:none}}
-  @media (max-width:1100px){.nav .links a[href="#pq"],.nav .links a[href="#live"]{display:none}}
-  @media (max-width:760px){.nav .links a:not(.cta){display:none}}
-  .nav .burger{color:#fff;margin-right:-8px}.nav.solid .burger{color:var(--ink)}
-  .heroswitch{display:none}
-  @media (max-width:760px){.nav #navSwitch{display:none!important}.nav .links{margin-left:auto}.heroswitch{display:block;margin:4px 0 22px}}
-  @media (max-width:420px){.nav .links{display:none}.nav .burger{margin-left:auto}}
-  @media (max-width:560px){.nav .wrap{gap:10px}.nav .links{margin-left:0}.nav [data-netswitch]{margin-left:auto}.nav .links .cta{padding:7px 11px;font-size:13px;margin-left:0}.nav .cta .long{display:none}}
+/* nav */
+.nav{position:fixed;inset:0 0 auto;z-index:50;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+.nav.solid{background:rgba(5,5,5,.78);backdrop-filter:blur(14px) saturate(1.3);border-color:var(--line)}
+.nav .wrap{height:68px;display:flex;align-items:center;gap:26px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:19px;letter-spacing:-.02em}
+.logo svg{width:24px;height:24px}
+.links{margin-left:auto;display:flex;gap:4px;align-items:center}
+.links a{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-size:14px;color:#CFCFCB;padding:8px 11px;border-radius:9px;transition:background .2s,color .2s}
+.links a:hover{background:rgba(255,255,255,.07);color:#fff}
+.links a svg{width:14px;height:14px;opacity:.75}
+@media (max-width:900px){.links a.opt{display:none}}
+@media (max-width:520px){.links a:not(.btn){display:none}}
 
-  /* hero */
-  .hero{position:relative;overflow:hidden;background:radial-gradient(110% 120% at 80% -10%,#1B4A3A 0%,var(--night) 58%);color:#E9F1ED;padding:96px 0 0}
-  .hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--nightline) 1px,transparent 1px),linear-gradient(90deg,var(--nightline) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(70% 70% at 70% 30%,#000,transparent 75%);opacity:.55}
-  .hero .wrap{position:relative;display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
-  @media (max-width:980px){.hero .wrap{grid-template-columns:1fr}}
-  .badge{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;padding:6px 12px;border-radius:999px;background:rgba(61,220,151,.1);border:1px solid rgba(61,220,151,.28);color:#9FE8C6}
-  .badge i{width:7px;height:7px;border-radius:50%;background:#3DDC97;animation:pulse 2s infinite}
-  .hero h1{font-size:clamp(36px,4.3vw,56px);line-height:1.02;letter-spacing:-.035em;margin:18px 0 18px;color:#fff;font-weight:800}
-  .hero h1 em{font-style:normal;background:linear-gradient(90deg,#3DDC97,#A8F0CF);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .hero p.sub{font-size:18.5px;line-height:1.6;color:#BFD6CC;max-width:540px;margin:0}
-  .hero .ctas{display:flex;gap:12px;margin:30px 0 0;flex-wrap:wrap}
-  .btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;font-size:15px;padding:13px 20px;border-radius:13px;transition:transform .15s,box-shadow .2s,background .2s}
-  .btn:hover{transform:translateY(-1px)}
-  .btn.glow{background:linear-gradient(180deg,#3DDC97,#22B37E);color:#06231A;box-shadow:0 14px 34px -14px rgba(61,220,151,.9)}
-  .btn.line{color:#E9F1ED;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04)}
-  .btn.line:hover{background:rgba(255,255,255,.09)}
-  .btn.dark{background:var(--ink);color:#fff}
-  .btn.soft{background:#fff;color:var(--ink);border:1px solid var(--line2)}
-  .proofline{display:flex;gap:22px;flex-wrap:wrap;margin-top:34px;font-size:13px;color:#8FB9A6}
-  .proofline b{color:#fff;font-family:var(--mono);font-weight:500}
-  .hero .stage{position:relative;padding-bottom:70px}
-  .hero .wrap>div:first-child{padding-bottom:70px}
-  @media (max-width:980px){.hero .stage{padding-bottom:50px}.hero .wrap>div:first-child{padding-bottom:0}}
+/* buttons with rolling letters */
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-size:15.5px;font-weight:500;padding:15px 24px;border-radius:14px;border:1px solid var(--line2);color:#fff;background:transparent;cursor:pointer;transition:background .25s,transform .25s,box-shadow .25s;overflow:hidden}
+.btn:hover{background:rgba(255,255,255,.06)}
+.btn.solid{background:#F4F4F2;color:#0A0A0A;border-color:#F4F4F2;box-shadow:0 0 0 4px rgba(255,255,255,.06),inset 0 -2px 0 rgba(0,0,0,.08)}
+.btn.solid:hover{background:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.09)}
+.btn.sm{padding:9px 15px;font-size:14px;border-radius:11px}
+.btn svg{width:17px;height:17px;flex:none}
+.roll{display:inline-flex;gap:.28em}.roll .w{display:inline-flex}
+.roll .ch{display:inline-block;transition:transform .45s var(--ease)}
+.btn:hover .roll .ch{transform:translateY(var(--dy,0)) rotate(var(--rot,0))}
 
-  /* hero device: an address resolving into a labelled ledger line */
-  .device{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:20px;box-shadow:0 40px 80px -40px rgba(0,0,0,.7);backdrop-filter:blur(6px)}
-  .device .row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8FB9A6;margin-bottom:10px}
-  .addrbig{font-family:var(--mono);font-size:13.5px;line-height:1.6;color:#fff;word-break:break-all;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);min-height:72px}
-  .addrbig .v{color:#9FE8C6}.addrbig .c{color:#F5C46B}
-  .decode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-  .decode div{padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);font-size:12px;color:#8FB9A6}
-  .decode b{display:block;color:#fff;font-size:14px;margin-top:2px;font-weight:600}
-  .decode .k1{border-color:rgba(159,232,198,.35)}.decode .k2{border-color:rgba(245,196,107,.4)}
-  .entry{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:#fff;color:var(--ink);opacity:0;transform:translateY(8px);transition:all .5s var(--ease)}
-  .entry.on{opacity:1;transform:none}
-  .entry .ic{width:34px;height:34px;border-radius:10px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:800}
-  .entry small{display:block;color:var(--dim);font-size:12px}
-  .entry .amt{font-family:var(--display);font-weight:800}
-  .float{position:absolute;right:-8px;bottom:18px;background:#fff;color:var(--ink);border-radius:14px;padding:10px 14px;font-size:13px;box-shadow:0 20px 40px -18px rgba(0,0,0,.5);display:flex;gap:8px;align-items:center;opacity:0;transform:translateY(10px);transition:all .5s var(--ease)}
-  .float.on{opacity:1;transform:none}
-  .float i{width:8px;height:8px;border-radius:50%;background:var(--brand2)}
+/* spec chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips span{font-family:var(--mono);font-size:12px;color:#BDBDB9;border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.spec{font-family:var(--mono);font-size:12.5px;color:var(--dim);margin:-14px 0 30px;letter-spacing:.01em}
+.spec b{font-weight:400;color:#9A9A96}
+/* network switch */
+.netswitch{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line2);gap:2px;font-size:12px;font-weight:500;white-space:nowrap}
+.netswitch[hidden]{display:none}
+.netswitch a,.netswitch span{padding:4px 10px;border-radius:999px;text-decoration:none;color:#9A9A96;display:inline-flex;align-items:center;gap:6px}
+.netswitch a:hover{color:#fff;background:rgba(255,255,255,.07)}
+.netswitch .on{background:#F4F4F2;color:#0A0A0A}
+.netswitch .on::before{content:"";width:6px;height:6px;border-radius:50%;background:#22B37E}
+.netswitch .on.testnet::before{background:#E0A93B}
+@media (max-width:640px){.nav .netswitch{display:none}}
 
-  /* problem */
-  .pains{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:40px}
-  @media (max-width:900px){.pains{grid-template-columns:1fr}}
-  .pain{padding:22px}
-  .pain .n{font-family:var(--display);font-weight:800;font-size:13px;color:var(--out);background:var(--out-soft);width:30px;height:30px;border-radius:9px;display:grid;place-items:center}
-  .pain h3{font-size:17px;margin:14px 0 6px}
-  .pain p{margin:0;color:var(--mute);font-size:14.5px}
-  .quote{margin:34px auto 0;max-width:760px;text-align:center;font-family:var(--display);font-size:21px;line-height:1.45;font-weight:700;letter-spacing:-.01em}
-  .quote span{color:var(--brand)}
+/* hero */
+.hero{position:relative;min-height:100vh;display:flex;align-items:flex-end;padding:120px 0 0;overflow:hidden}
+#waves{position:absolute;inset:0;width:100%;height:100%;opacity:.95}
+.hero::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.hero .wrap{position:relative;z-index:2;width:100%}
+h1{font-weight:400;font-size:clamp(52px,9.4vw,132px);line-height:.95;letter-spacing:-.055em;margin:0 0 30px}
+h1 .l2{display:block;color:#fff}
+h1 .l1{display:block;color:#D9D9D5}
+.sub{font-size:clamp(17px,1.5vw,20px);color:#C4C4C0;max-width:620px;margin:0 0 34px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line2);margin-top:64px}
+.stats div{padding:22px 0 30px}
+.stats dt{font-size:13.5px;color:var(--mute)}
+.stats dd{margin:8px 0 0;font-size:clamp(22px,2.4vw,30px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+@media (max-width:760px){.stats{grid-template-columns:1fr 1fr}}
+.marquee{position:relative;z-index:2;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.marquee .track{display:flex;width:max-content;animation:slide 48s linear infinite}
+.marquee:hover .track{animation-play-state:paused}
+.marquee a{display:flex;align-items:center;gap:14px;padding:20px 26px;color:#BDBDB9;text-decoration:none;font-size:15px;white-space:nowrap;transition:color .2s}
+.marquee a:hover{color:#fff}
+.marquee a::before{content:"";width:5px;height:5px;border-radius:50%;background:#555}
+@keyframes slide{to{transform:translateX(-50%)}}
 
-  /* simulator */
-  .simsec{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-  .toggle{display:inline-flex;padding:4px;border-radius:14px;background:var(--sunk);border:1px solid var(--line);margin:26px 0 0}
-  .toggle button{border:none;background:none;border-radius:10px;padding:9px 18px;font-weight:600;color:var(--mute)}
-  .toggle button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
-  .toggle button.on.bad{color:var(--out)}.toggle button.on.good{color:var(--brand)}
-  .sim{display:grid;grid-template-columns:1fr 150px 1.25fr;gap:26px;align-items:center;margin-top:34px;position:relative}
-  @media (max-width:980px){.sim{grid-template-columns:1fr}}
-  .payers{display:grid;gap:12px}
-  .payer{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--bg)}
-  .payer .av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff;font-family:var(--display)}
-  .payer .nm{font-weight:600}
-  .payer .to{font-family:var(--mono);font-size:11.5px;color:var(--dim);transition:color .3s}
-  .payer .to.memo{color:var(--warn)}
-  .payer button{min-height:36px;padding:7px 14px;font-size:13.5px}
-  .hub{display:grid;place-items:center;gap:10px;text-align:center}
-  .vault{width:132px;height:132px;border-radius:30px;display:grid;place-items:center;align-content:center;gap:2px;background:radial-gradient(circle at 30% 20%,#1E5A45,var(--night));color:#fff;box-shadow:0 24px 50px -24px rgba(11,19,16,.8);position:relative;transition:transform .3s}
-  .vault b{font-family:var(--display);font-size:17px}.vault small{font-size:11px;color:#8FB9A6}
-  .vault.bump{animation:bump .5s var(--ease)}
-  @keyframes bump{40%{transform:scale(1.07)}}
-  .vault .bal{font-family:var(--mono);font-size:12px;color:#9FE8C6}
-  .hub .lab{font-size:12px;color:var(--dim);max-width:150px}
-  .books{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;box-shadow:var(--shadow)}
-  .books .bh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);background:#FBFAF7}
-  .books .bh b{font-family:var(--display)}
-  .needs{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);transition:all .3s}
-  .needs.bad{background:var(--out-soft);color:var(--out)}
-  .lines{min-height:244px;padding:6px 8px}
-  .line{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px;border-radius:12px;animation:slidein .45s var(--ease)}
-  .line+.line{border-top:1px solid #F0EEE8;border-radius:0}
-  .line .t{font-size:13.5px;font-weight:600}
-  .line .m{font-size:12px;color:var(--dim);margin-top:2px}
-  .line .a{font-family:var(--mono);font-size:13px;text-align:right}
-  .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;margin-top:4px}
-  .tag.ok{background:var(--brand-soft);color:var(--brand)}.tag.no{background:var(--out-soft);color:var(--out)}.tag.wait{background:var(--warn-soft);color:var(--warn)}
-  .lines .ph{color:var(--dim);font-size:13.5px;padding:18px 10px}
-  @keyframes slidein{from{opacity:0;transform:translateY(-6px)}}
-  .coin{position:fixed;z-index:60;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#A8F0CF,#14936F);box-shadow:0 0 16px #3DDC97;pointer-events:none;transition:transform .75s cubic-bezier(.5,0,.2,1),opacity .2s}
-  .simnote{margin-top:22px;font-size:13.5px;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .simnote .verdict{font-weight:600;color:var(--ink)}
+/* before / after */
+.seg{display:inline-flex;padding:4px;border:1px solid var(--line2);border-radius:14px;gap:4px}
+.seg button{font:inherit;font-size:14px;color:#BDBDB9;background:transparent;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;transition:all .25s}
+.seg button.on{background:#F4F4F2;color:#0A0A0A}
+.ba{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;margin-top:44px}
+@media (max-width:860px){.ba{grid-template-columns:1fr}}
+.payers,.books{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px}
+.payer{display:flex;align-items:center;gap:14px;padding:14px}
+.payer+.payer{border-top:1px solid var(--line)}
+.payer .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#161616;font-size:14px}
+.payer .nm{flex:1}.payer .nm b{display:block;font-weight:500}.payer .nm small{color:var(--dim);font-family:var(--mono);font-size:12px}
+.payer button{font:inherit;font-size:13.5px;border:1px solid var(--line2);background:transparent;color:#fff;border-radius:10px;padding:8px 14px;cursor:pointer}
+.payer button:disabled{opacity:.35;cursor:default}
+.books .bh{display:flex;justify-content:space-between;padding:12px 14px 14px;color:var(--mute);font-size:13.5px;border-bottom:1px solid var(--line)}
+#needs.bad{color:var(--no)}#needs.good{color:var(--ok)}
+.bl2{display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid var(--line);animation:in .5s var(--ease)}
+.bl2:last-child{border-bottom:0}
+.bl2 .tg{font-family:var(--mono);font-size:11.5px;border-radius:999px;padding:2px 9px;border:1px solid}
+.bl2 .tg.ok{color:var(--ok);border-color:rgba(61,220,151,.4)}.bl2 .tg.no{color:var(--no);border-color:rgba(255,122,107,.4)}
+.bl2 .w{flex:1}.bl2 .w small{display:block;color:var(--dim);font-size:12.5px}.bl2 .a{font-family:var(--mono);font-size:13.5px}
+.ph{padding:40px 14px;color:var(--dim);text-align:center;font-size:14px}
+.note{color:var(--dim);font-size:13px;margin:16px 0 0}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
 
-  /* how */
-  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px;counter-reset:s}
-  @media (max-width:900px){.steps{grid-template-columns:1fr}}
-  .step{padding:24px;position:relative}
-  .step .k{font-family:var(--mono);font-size:12px;color:var(--brand);font-weight:500}
-  .step h3{font-size:19px;margin:10px 0 8px}
-  .step p{margin:0;color:var(--mute);font-size:14.5px}
-  .step code,.mini code{font-family:var(--mono);font-size:12.5px;background:var(--sunk);padding:1px 6px;border-radius:6px}
-  .anatomy{margin-top:22px;padding:22px;display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
-  @media (max-width:760px){.anatomy{grid-template-columns:1fr}}
-  .eq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:13px}
-  .chip{padding:8px 12px;border-radius:11px;border:1px solid var(--line2);background:#fff}
-  .chip small{display:block;font-family:Inter;font-size:11px;color:var(--dim)}
-  .chip.v{border-color:#9FD8BE;background:#F1FAF5}.chip.c{border-color:#EED9A8;background:#FFFBF1}.chip.w{border-color:var(--ink);background:var(--ink);color:#fff}.chip.w small{color:#AAB5B0}
-  .op{color:var(--dim);font-weight:700}
+/* address decoder */
+.split{display:grid;grid-template-columns:1fr 1.1fr;gap:70px;align-items:center}
+@media (max-width:960px){.split{grid-template-columns:1fr;gap:44px}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;position:relative;overflow:hidden}
+.panel::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 80% 0%,rgba(255,255,255,.05),transparent 70%);pointer-events:none}
+.plabel{font-size:12.5px;color:var(--mute);display:flex;justify-content:space-between;margin-bottom:12px}
+.addr{font-family:var(--mono);font-size:15px;line-height:1.6;word-break:break-all;min-height:76px;padding:16px;border-radius:14px;background:#080808;border:1px solid var(--line)}
+.addr .v{color:#fff}.addr .c{color:#3DDC97}.caret{display:inline-block;width:8px;height:18px;vertical-align:-3px;background:#fff;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.parts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.parts div{padding:13px 15px;border-radius:13px;border:1px solid var(--line);font-size:12.5px;color:var(--mute);transition:border-color .4s}
+.parts b{display:block;font-weight:500;color:#fff;font-size:15px;margin-top:3px}
+.parts .lit{border-color:rgba(255,255,255,.35)}.parts .lit.c{border-color:rgba(61,220,151,.5)}
+.landed{display:flex;align-items:center;gap:14px;padding:15px 16px;border-radius:14px;background:#F4F4F2;color:#0A0A0A;opacity:0;transform:translateY(8px);transition:all .55s var(--ease)}
+.landed.on{opacity:1;transform:none}
+.landed .ic{width:34px;height:34px;border-radius:10px;background:#0A0A0A;color:#3DDC97;display:grid;place-items:center;font-size:16px}
+.landed b{display:block;font-weight:600;font-size:14.5px}.landed small{color:#666;font-size:12.5px}
+.landed .amt{margin-left:auto;font-family:var(--mono);font-size:14px}
+.who{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.who button{font:inherit;font-size:13px;color:#BDBDB9;background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer;transition:all .2s}
+.who button.on,.who button:hover{color:#fff;border-color:rgba(255,255,255,.4)}
 
-  /* post-quantum */
-  .pqband{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;padding:40px;border-radius:28px;background:linear-gradient(135deg,#F7F5FE,#fff 60%);border:1px solid #E4DDFB}
-  @media (max-width:900px){.pqband{grid-template-columns:1fr;padding:26px}}
-  .pqcard{background:#16112B;color:#E6E1FA;border-radius:20px;padding:20px;box-shadow:0 30px 60px -30px rgba(43,26,110,.6);font-size:13.5px}
-  .pqrow{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-  .pqrow b{color:#fff;font-family:var(--mono);font-weight:500}
-  .pqsig{margin-top:14px;padding:12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(160,140,255,.25)}
-  .pqh{display:flex;justify-content:space-between;font-size:12px;color:#B3A6F5;margin-bottom:8px}
-  .pqsig code{display:block;font-family:var(--mono);font-size:11px;line-height:1.55;color:#CFC6FB;word-break:break-all;height:88px;overflow:hidden;mask-image:linear-gradient(#000 60%,transparent)}
-  .pqok{margin-top:14px;font-weight:600;color:#8EF0C4;opacity:0;transform:translateY(6px);transition:all .5s var(--ease)}
-  .pqok.on{opacity:1;transform:none}
+/* checks */
+.checks{display:grid;grid-template-columns:1fr 1.15fr;gap:60px;align-items:center}
+@media (max-width:960px){.checks{grid-template-columns:1fr}}
+.steps{display:flex;flex-direction:column;gap:8px;margin-top:30px}
+.steps button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;color:#BDBDB9;background:transparent;border:1px solid var(--line);border-radius:14px;padding:15px 18px;cursor:pointer;transition:all .25s}
+.steps button .n{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.steps button.on{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.035)}
+.steps button .bar{margin-left:auto;width:42px;height:2px;border-radius:2px;background:var(--line);overflow:hidden}
+.steps button.on .bar::after{content:"";display:block;height:100%;background:#fff;animation:fill 4.2s linear forwards}
+@keyframes fill{from{width:0}to{width:100%}}
+.refund{font-size:14px}
+.refund .top{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.refund .top big{font-size:40px;letter-spacing:-.03em;font-weight:400}
+.refund .top small{color:var(--mute);font-size:13px}
+.crow{display:flex;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--line);color:var(--dim);transition:color .4s}
+.crow:last-of-type{border-bottom:0}
+.crow .lbl{flex:1}.crow .lbl b{display:block;font-weight:500;color:inherit;font-size:15px}.crow .lbl small{font-size:12.5px;font-family:var(--mono)}
+.crow .st{font-family:var(--mono);font-size:12.5px;opacity:0;transition:opacity .4s}
+.crow.done{color:#E6E6E2}.crow.done .st{opacity:1;color:var(--ok)}
+.crow.cur{color:#fff}.crow.cur .st{opacity:1;color:#fff}
+.verdict{margin-top:14px;padding:14px 16px;border-radius:13px;border:1px dashed var(--line2);font-size:13.5px;color:var(--mute);transition:all .4s}
+.verdict.ok{border-style:solid;border-color:rgba(61,220,151,.45);color:#CFF5E2}
 
-  /* ecosystem */
-  .eco{background:var(--night);color:#E9F1ED;position:relative;overflow:hidden}
-  .eco h2.big{color:#fff}.eco .lead{color:#BFD6CC}.eco .eyebrow{color:#3DDC97}.eco .eyebrow i{background:#3DDC97}
-  .map{display:grid;grid-template-columns:1fr 70px 200px 70px 1fr;align-items:center;margin-top:48px}
-  @media (max-width:980px){.map{grid-template-columns:1fr}.map .arrow{transform:rotate(90deg);margin:8px auto}}
-  .col{display:grid;gap:10px}
-  .tile{padding:13px 15px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:14px}
-  .tile small{display:block;color:#8FB9A6;font-size:12px;margin-top:2px}
-  .tile.hl{border-color:rgba(61,220,151,.45);background:rgba(61,220,151,.07)}
-  .arrow{height:2px;background:linear-gradient(90deg,transparent,#3DDC97,transparent);position:relative;overflow:hidden}
-  .arrow::after{content:"";position:absolute;top:-3px;width:8px;height:8px;border-radius:50%;background:#A8F0CF;box-shadow:0 0 10px #3DDC97;animation:flowx 2.2s linear infinite}
-  @keyframes flowx{from{left:-10%}to{left:105%}}
-  .core{padding:22px 18px;border-radius:22px;text-align:center;background:radial-gradient(circle at 30% 0%,#1E5A45,#10251D);border:1px solid rgba(61,220,151,.5);box-shadow:0 0 60px -20px rgba(61,220,151,.6)}
-  .core b{font-family:var(--display);font-size:20px;color:#fff;display:block}
-  .core small{color:#9FE8C6;font-size:12.5px}
-  .core ul{list-style:none;padding:0;margin:12px 0 0;font-size:12.5px;color:#BFD6CC;display:grid;gap:5px;text-align:left}
-  .core li::before{content:"✓ ";color:#3DDC97}
+/* feature cards */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:56px}
+@media (max-width:960px){.cards{grid-template-columns:1fr}}
+.fcard{display:flex;flex-direction:column;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;transition:border-color .3s,transform .3s}
+.fcard:hover{border-color:var(--line2);transform:translateY(-3px)}
+.mock{background:#080808;border:1px solid var(--line);border-radius:16px;padding:18px;font-size:13px;min-height:226px}
+.mock .h{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-bottom:12px}
+.mock .h span:last-child{border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.mock .big{font-size:30px;letter-spacing:-.03em}
+.mock .row{display:flex;justify-content:space-between;padding:7px 0;color:#CFCFCB}
+.mock .row span:last-child{color:var(--ok)}
+.mock hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.mock .bars{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 6px}
+.mock .bars i{height:4px;border-radius:4px;background:#2A2A2A}.mock .bars i.on{background:var(--ok)}
+.mock .bl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:11.5px;color:var(--mute)}
+.mock .pill{margin-top:14px;text-align:center;padding:10px;border-radius:11px;background:#F4F4F2;color:#0A0A0A;font-weight:500}
+.mock .addrs{font-family:var(--mono);font-size:12px;color:#BDBDB9}
+.fcard h3{font-weight:500;font-size:20px;letter-spacing:-.02em;margin:22px 0 6px}
+.fcard p{color:var(--mute);margin:0;font-size:15px}
+.fcard .go{margin-top:18px;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:14px}
+.fcard .go i{font-style:normal;width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;transition:transform .3s}
+.fcard:hover .go i{transform:rotate(-45deg)}
 
-  /* who */
-  .who{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px}
-  @media (max-width:980px){.who{grid-template-columns:1fr 1fr}}@media (max-width:560px){.who{grid-template-columns:1fr}}
-  .who .card{padding:22px}
-  .who .em{font-size:22px}
-  .who h3{font-size:16.5px;margin:12px 0 6px}
-  .who p{margin:0;color:var(--mute);font-size:14px}
+/* code */
+.code{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.code .bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.code .bar i{width:10px;height:10px;border-radius:50%;background:#2A2A2A}
+.code .bar span{margin-left:10px;font-family:var(--mono);font-size:12.5px;color:var(--mute)}
+.code .bar button{margin-left:auto;font:inherit;font-size:12px;color:var(--mute);background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.code pre{margin:0;padding:22px;font-family:var(--mono);font-size:13.5px;line-height:1.75;color:#D6D6D2;overflow:auto;min-height:290px}
+.code .foot{display:flex;gap:18px;padding:10px 16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.k{color:#fff;font-weight:500}.s{color:#9FE8C6}.f{color:#E9E9E5}.c2{color:#5E5E5B}
+.tabs{display:flex;flex-direction:column;gap:8px;margin-top:30px}
+.tabs button{text-align:left;font:inherit;background:transparent;border:1px solid var(--line);border-radius:14px;padding:14px 18px;color:#BDBDB9;cursor:pointer;transition:all .25s}
+.tabs button small{display:none;color:var(--mute);font-size:13.5px;margin-top:4px}
+.tabs button.on{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.035)}
+.tabs button.on small{display:block}
 
-  /* live proof */
-  .live2{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:36px}
-  @media (max-width:900px){.live2{grid-template-columns:1fr 1fr}}
-  .stat{padding:20px}
-  .stat span{font-size:12.5px;color:var(--mute)}
-  .stat b{display:block;font-family:var(--display);font-size:30px;font-weight:800;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
-  .txs{margin-top:16px;padding:6px 18px}
-  .tx{display:grid;grid-template-columns:1fr auto;gap:12px;padding:12px 0;border-bottom:1px solid #F0EEE8;font-size:14px;align-items:center}
-  .tx:last-child{border:none}
-  .tx a{font-family:var(--mono);font-size:12.5px;text-decoration:none}
-  .ids{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-  @media (max-width:760px){.ids{grid-template-columns:1fr}}
-  .ids .card{padding:16px 18px;font-size:13px}
-  .ids a{font-family:var(--mono);font-size:12px;word-break:break-all;text-decoration:none}
+/* break it */
+.attack{display:grid;grid-template-columns:1fr 1.1fr;gap:60px;align-items:center}
+@media (max-width:960px){.attack{grid-template-columns:1fr}}
+.alist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--card)}
+.alist li{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:18px 22px;border-bottom:1px solid var(--line)}
+.alist li:last-child{border-bottom:0}
+.alist .t{font-size:15.5px}
+.alist .r{font-family:var(--mono);font-size:12px;color:var(--ok);border:1px solid rgba(61,220,151,.35);border-radius:999px;padding:2px 10px;align-self:center}
+.alist .e{grid-column:1/-1;font-family:var(--mono);font-size:12.5px;color:var(--dim)}
+.tally{display:flex;gap:34px;margin:30px 0}
+.tally b{display:block;font-weight:400;font-size:34px;letter-spacing:-.03em}
+.tally span{color:var(--mute);font-size:13.5px}
 
-  /* dev */
-  .dev{display:grid;grid-template-columns:1fr 1.15fr;gap:40px;align-items:center}
-  @media (max-width:980px){.dev{grid-template-columns:1fr}}
-  .mini{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:12px}
-  .mini li{display:flex;gap:12px;font-size:14.5px;color:var(--mute)}
-  .mini li b{color:var(--ink)}
-  .mini li::before{content:"";flex:none;width:20px;height:20px;border-radius:6px;background:var(--brand-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F6E54' stroke-width='3'%3E%3Cpath d='M5 12.5l4 4 10-10'/%3E%3C/svg%3E") center/12px no-repeat;margin-top:2px}
-  .code{background:#0E1512;border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
-  .code .tabs{display:flex;gap:2px;padding:10px 12px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-  .code .tabs button{background:none;border:none;color:#8FB9A6;font-size:12.5px;padding:8px 12px;border-radius:9px 9px 0 0;min-height:0;font-family:var(--mono)}
-  .code .tabs button.on{background:rgba(255,255,255,.06);color:#fff}
-  .code pre{margin:0;padding:20px 22px;font-family:var(--mono);font-size:13px;line-height:1.7;color:#DDE8E3;overflow:auto;min-height:280px}
-  .k{color:#F5C46B}.s{color:#9FE8C6}.c2{color:#6E8A7E}.f{color:#9DB0E3}
+/* trust */
+.facts{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line2);margin-top:50px}
+@media (max-width:860px){.facts{grid-template-columns:1fr}}
+.facts div{padding:26px 26px 0 0}
+.facts dt{font-size:19px;letter-spacing:-.01em;margin-bottom:8px}
+.facts dd{margin:0;color:var(--mute);font-size:15px}
 
-  /* final */
-  .final{background:radial-gradient(90% 120% at 50% 0%,#1B4A3A,var(--night) 70%);color:#fff;text-align:center;border-radius:28px;padding:70px 24px;margin:0 0 60px}
-  .final h2{font-size:clamp(28px,3.6vw,44px);letter-spacing:-.03em}
-  .final p{color:#BFD6CC;font-size:17px;max-width:560px;margin:14px auto 28px}
-  footer{background:var(--night);color:#BFD6CC;padding:64px 0 28px;font-size:14px}
-  footer .top{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px}
-  @media (max-width:860px){footer .top{grid-template-columns:1fr 1fr}}@media (max-width:520px){footer .top{grid-template-columns:1fr}}
-  footer .logo{color:#fff}
-  footer .about{margin:14px 0 18px;line-height:1.6;max-width:320px;color:#8FB9A6}
-  footer h4{font-family:var(--display);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#fff;margin:6px 0 14px}
-  footer ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
-  footer a{color:#BFD6CC;text-decoration:none;transition:color .2s}footer a:hover{color:#3DDC97}
-  footer .status{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(61,220,151,.28);background:rgba(61,220,151,.08);color:#9FE8C6}
-  footer .status i{width:7px;height:7px;border-radius:50%;background:#3DDC97;animation:pulse 2s infinite}
-  footer .bottom{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:48px;padding-top:22px;border-top:1px solid var(--nightline);font-size:13px;color:#6E8A7E}
-  .reveal{opacity:0;transform:translateY(18px);transition:all .7s var(--ease)}
-  .reveal.in{opacity:1;transform:none}
+/* live payments */
+.txs{margin-top:56px;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.txs .th{display:flex;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);color:var(--mute);font-size:13.5px}
+.txs .th a{text-decoration:none;color:#fff}
+.tx{display:flex;justify-content:space-between;gap:16px;padding:15px 20px;border-bottom:1px solid var(--line);font-size:14.5px}
+.tx:last-child{border-bottom:0}.tx a{font-family:var(--mono);font-size:12.5px;color:#BDBDB9;text-decoration:none;white-space:nowrap}.tx a:hover{color:#fff}
+.tx .dim{color:var(--dim)}
+
+/* final */
+.final{text-align:center;padding:150px 0}
+.final h2{font-size:clamp(36px,5vw,64px)}
+.final .ctas{justify-content:center;margin-top:30px}
+footer{border-top:1px solid var(--line);padding:56px 0 40px;font-size:14px}
+footer .cols{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:30px}
+@media (max-width:760px){footer .cols{grid-template-columns:1fr 1fr}}
+footer h5{margin:0 0 12px;font-size:13px;font-weight:500;color:var(--mute)}
+footer a{display:block;text-decoration:none;color:#CFCFCB;padding:4px 0}footer a:hover{color:#fff}
+footer .fine{margin-top:44px;color:var(--dim);font-size:13px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.preview-note{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:60;font-size:12px;color:#BDBDB9;background:rgba(20,20,20,.9);border:1px solid var(--line2);padding:6px 12px;border-radius:999px;display:none}
+@media (prefers-reduced-motion:reduce){.marquee .track{animation:none}.reveal{opacity:1;transform:none}}
 </style>
 </head>
 <body>
 
-<nav class="nav" id="nav"><div class="wrap">
-  <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14936F"/><stop offset="1" stop-color="#0B5A43"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
-  <span data-netswitch class="dark" id="navSwitch"></span><div class="links"><a href="#problem">Problem</a><a href="#try">Try it</a><a href="#how">How it works</a><a href="#pq">Quantum-safe</a><a href="#live">Live proof</a><a href="/lab" data-testnet-href="/lab">Try to break it</a><a href="#dev">Developers</a><a href="/faucet" data-testnet-href="/" data-testnet-text="Try free on testnet">Get test funds</a><a class="cta" href="/app"><span class="long">Open </span>Dashboard</a></div><button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="siteMenu"><svg class="bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-</div></nav>
-<nav class="menu" id="siteMenu" aria-label="Menu">
-  <div class="mhead"><a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="9" fill="#0F6E54"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a><button class="mclose" type="button" data-close aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="mlist"><a href="/lab" data-testnet-href="/lab"><span>Try to break the vault</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="#problem"><span>The problem</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="#try"><span>Try it</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="#how"><span>How it works</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="#pq"><span>Quantum-safe approvals</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="#live"><span>Live proof</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="#dev"><span>Developers</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="/approver"><span>Approver device</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></div>
-  <div class="mfoot"><div class="menunet"><span>Network</span><span data-netswitch class="big"></span></div>
-    <a class="mbtn" href="/faucet" data-testnet-href="/faucet" data-testnet-text="Get free test funds">Get test funds</a>
-    <a class="mbtn solid" href="/app">Open the dashboard</a></div>
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="Cubby home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg>Cubby</a>
+    <span data-netswitch></span>
+    <div class="links">
+      <a class="opt" href="#how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>How it works</a>
+      <a href="/lab" data-testnet-href="/lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Try to break it</a>
+      <a class="opt" href="#build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Developers</a>
+      <a class="opt" href="/faucet" data-testnet-href="/faucet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c3 4 6 7 6 11a6 6 0 01-12 0c0-4 3-7 6-11z"/></svg>Test funds</a>
+      <a class="btn solid sm" href="/app" style="margin-left:8px"><span class="roll" data-roll>Dashboard</span></a>
+    </div>
+  </div>
 </nav>
 
 <header class="hero">
+  <canvas id="waves" aria-hidden="true"></canvas>
   <div class="wrap">
-    <div>
-      <div class="heroswitch"><span data-netswitch class="dark big"></span></div>
-      <span class="badge"><i></i><span id="heroBadge">Live on Stellar testnet · Protocol 30</span></span>
-      <h1>Every customer gets their own address.<br><em>Every payment knows who sent it.</em></h1>
-      <p class="sub">Cubby gives stablecoin businesses virtual accounts on Stellar. One vault contract, a unique deposit address for each customer, and books that reconcile themselves the moment money lands. No memos, no spreadsheets.</p>
-      <div class="ctas">
-        <a class="btn glow" href="#try">See the difference <span aria-hidden="true">↓</span></a>
-        <a class="btn line" href="/app">Open the live dashboard ↗</a>
-      </div>
-      <div class="proofline"><span>Vault <b id="pVault">CC3A…WFBQ</b></span><span>Ledger <b id="pLedger">–</b></span><span>Payments matched <b id="pCount">–</b></span></div>
+    <h1><span class="l1">Every payment,</span><span class="l2">already labelled</span></h1>
+    <p class="sub">Give each customer their own Stellar address. Money lands in one vault, tagged with who paid, and the invoice marks itself paid. No memos, no spreadsheets.</p>
+    <p class="spec">Soroban vault <b>·</b> CAP-84 W-addresses <b>·</b> ML-DSA-65 approvals (CAP-87) <b>·</b> Stellar Protocol 30</p>
+    <div class="ctas">
+      <a class="btn solid" href="/app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h14M13 6l6 6-6 6"/></svg><span class="roll" data-roll>Open the dashboard</span></a>
+      <a class="btn" href="/lab" data-testnet-href="/lab"><span class="roll" data-roll>Try to break it</span></a>
     </div>
-    <div class="stage">
-      <div class="device">
-        <div class="row"><span>A payment arrives at</span><span id="devWho" class="mono">cubby address</span></div>
-        <div class="addrbig" id="devAddr"><span class="caret"></span></div>
-        <div class="decode">
-          <div class="k1">Which vault<b id="devVault">Your vault</b></div>
-          <div class="k2">Which customer<b id="devCust">–</b></div>
-        </div>
-        <div class="entry" id="devEntry"><div class="ic">↓</div><div><b id="devLine">–</b><small id="devSub">matched automatically</small></div><div class="amt" id="devAmt"></div></div>
-      </div>
-      <div class="float" id="devFloat"><i></i><span id="devFloatTxt">Invoice paid · no human needed</span></div>
-    </div>
+    <dl class="stats">
+      <div><dt>Latest ledger</dt><dd id="sLedger">–</dd></div>
+      <div><dt>Held in the vault</dt><dd id="sHeld">–</dd></div>
+      <div><dt>Customers with a cubby</dt><dd id="sCust">–</dd></div>
+      <div><dt>Payments needing a human</dt><dd id="sUn">–</dd></div>
+    </dl>
   </div>
 </header>
 
-<section id="problem">
-  <div class="wrap">
-    <div class="center reveal">
-      <span class="eyebrow"><i></i>The problem</span>
-      <h2 class="big">Stablecoins move in seconds.<br>Working out who paid still takes days.</h2>
-      <p class="lead">Today a business shares one deposit address with every customer and asks each of them to type a memo or reference. When someone forgets or mistypes it, the money arrives with no name on it, and a person has to chase it down.</p>
-    </div>
-    <div class="pains">
-      <div class="card pain reveal"><div class="n">1</div><h3>One address for everyone</h3><p>Hundreds of customers pay into the same address. The only thing that tells their payments apart is a free-text memo field.</p></div>
-      <div class="card pain reveal"><div class="n">2</div><h3>Memos get lost</h3><p>Customers forget them, exchanges strip them, and wallets hide them. Those payments end up in a pile marked “unknown”.</p></div>
-      <div class="card pain reveal"><div class="n">3</div><h3>People fix it by hand</h3><p>Finance teams match payments to invoices in spreadsheets and email customers asking “was this you?”. That work grows with every new customer.</p></div>
-    </div>
-    <p class="quote reveal">Banks solved this years ago with <span>virtual accounts</span>: a unique account number per customer, all landing in one pool. Cubby brings that to stablecoins on Stellar.</p>
-  </div>
-</section>
+<div class="marquee" aria-label="Features"><div class="track" id="track"></div></div>
 
-<section class="simsec" id="try">
+<section id="try">
   <div class="wrap">
-    <div class="center reveal">
-      <span class="eyebrow"><i></i>Try it</span>
-      <h2 class="big">Same customers, same payments. Two outcomes.</h2>
-      <p class="lead">Press <b>Pay</b> on each customer. First with one shared address, then with Cubby. Watch the books on the right.</p>
-      <div class="toggle" role="tablist"><button class="bad on" data-mode="old">One shared address</button><button class="good" data-mode="cubby">With Cubby</button></div>
+    <div class="reveal" style="display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap">
+      <div><h2>Same customers, same payments.<br>Two outcomes.</h2><p class="lead">Three customers pay. Two of them forget the memo, as people do.</p></div>
+      <div class="seg" id="seg"><button class="on" data-m="old">One shared address</button><button data-m="cubby">With Cubby</button></div>
     </div>
-    <div class="sim reveal">
+    <div class="ba reveal">
       <div class="payers" id="payers"></div>
-      <div class="hub"><div class="vault" id="simVault"><small>one</small><b id="vaultName">Wallet</b><span class="bal" id="simBal">0.00</span></div><div class="lab" id="hubLab">Everyone pays the same address</div></div>
-      <div class="books">
-        <div class="bh"><b>Your books</b><span class="needs" id="needs">Nothing to review</span></div>
-        <div class="lines" id="lines"><div class="ph">Payments will appear here.</div></div>
-      </div>
+      <div class="books"><div class="bh"><span>Your books</span><span id="needs">Nothing to review</span></div><div id="lines"><div class="ph">Press Pay on each customer.</div></div></div>
     </div>
-    <div class="simnote"><span class="verdict" id="verdict">This is an in-page simulation.</span><span>The live version runs on Stellar <span class="netname">testnet</span>:</span><a href="/app">open the dashboard</a><span>·</span><a href="#live">see real transactions</a></div>
+    <p class="note">An in-page simulation of the idea. The real thing runs in the <a href="/app">dashboard</a> and on chain.</p>
   </div>
 </section>
 
 <section id="how">
-  <div class="wrap">
-    <div class="center reveal">
-      <span class="eyebrow"><i></i>How it works</span>
-      <h2 class="big">The address does the reconciling.</h2>
-      <p class="lead">Stellar's Protocol 30 added muxed contract addresses (CAP-84): one contract address plus a 64-bit number, written as a single address that starts with W. Cubby turns that number into a customer id.</p>
-    </div>
-    <div class="steps">
-      <div class="card step reveal"><div class="k">01 · Soroban</div><h3>Deploy one vault</h3><p>A small contract holds every customer's money. Refunds and payouts leave through it, and it enforces your approval rules on-chain: a second signer above a threshold, and a daily cap.</p></div>
-      <div class="card step reveal"><div class="k">02 · CAP-84</div><h3>Give each customer a cubby</h3><p><code>cubbyAddress(vault, 42)</code> returns a W-address that's theirs forever. Whatever is sent to it lands in the vault. The hosted checkout lets customers pay from any major Stellar wallet today.</p></div>
-      <div class="card step reveal"><div class="k">03 · SDK + webhooks</div><h3>Books update themselves</h3><p>Every transfer event carries the customer id. The SDK credits that customer, pays their oldest invoice, keeps overpayments as credit, and fires a signed webhook.</p></div>
-    </div>
-    <div class="card anatomy reveal">
-      <div><span class="eyebrow"><i></i>Anatomy of a cubby</span><p class="mute" style="margin:8px 0 0;max-width:300px;font-size:14px">The customer id is part of the address itself, so it can't be forgotten, mistyped or stripped the way a memo can.</p></div>
-      <div class="eq">
-        <span class="chip v"><small>your vault</small><span id="anVault">CC3A…WFBQ</span></span><span class="op">+</span>
-        <span class="chip c"><small>customer id</small>#<span id="anId">2</span></span><span class="op">=</span>
-        <span class="chip w"><small>their deposit address</small><span id="anW">WC3A…KGAK</span></span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="pq" style="padding-top:20px">
-  <div class="wrap">
-    <div class="pqband reveal">
-      <div>
-        <span class="eyebrow" style="color:#7B61E0"><i style="background:#7B61E0"></i>Quantum-safe treasury</span>
-        <h2 class="big">Large outflows need a post-quantum signature.</h2>
-        <p class="lead">Stellar accounts are protected by Ed25519, and a large enough quantum computer could forge those keys. Cubby's vault takes no chances with the big moves: above your threshold, money leaves only with an <b>ML-DSA-65</b> signature (NIST FIPS 204), verified on-chain by the vault through Protocol 30's new host function (CAP-87).</p>
-        <ul class="mini">
-          <li><span><b>Signs exactly what moves:</b> token, recipient, amount, customer and a one-time number. A changed byte or a replay is rejected.</span></li>
-          <li><span><b>Signed on the approver's own device:</b> the key never touches the server. A phone or laptop with the <a href="/approver">approver page</a> rebuilds the request, signs it, and sends back only the signature.</span></li>
-          <li><span><b>Guards the rules too:</b> raising the threshold or rotating the key needs the post-quantum signature as well.</span></li>
-          <li><span><b>Bounded worst case:</b> even with forged classical keys, an attacker is capped at your threshold per payment and your daily limit.</span></li>
-        </ul>
-      </div>
-      <div class="pqcard">
-        <div class="pqrow"><span>Refund to customer #42</span><b>600.00 USDC</b></div>
-        <div class="pqrow"><span>Above threshold</span><b>500.00</b></div>
-        <div class="pqsig"><div class="pqh"><span>ML-DSA-65 signature</span><span>3,309 bytes</span></div><code id="pqBytes"></code></div>
-        <div class="pqok" id="pqOk">✓ Verified by the vault on-chain · nonce 7 consumed</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="eco" id="ecosystem">
-  <div class="wrap">
-    <div class="center reveal">
-      <span class="eyebrow"><i></i>Where it plugs in</span>
-      <h2 class="big">Works with every way money already reaches Stellar.</h2>
-      <p class="lead">A cubby is a normal Stellar address, so payers don't need anything new. On the other side, your app gets clean, per-customer events.</p>
-    </div>
-    <div class="map reveal">
-      <div class="col">
-        <div class="tile">Wallets<small>Varial, xBull, Lobstr, Albedo and more, through the Stellar Wallets Kit</small></div>
-        <div class="tile hl">Other chains<small>USDC from Base via Circle CCTP, credited to the payer's cubby</small></div>
-        <div class="tile">Exchanges and anchors<small>send straight to a cubby once they support Protocol 30 addresses</small></div>
-        <div class="tile">Payroll and payouts<small>USDC, EURC or any Stellar asset</small></div>
-        <div class="tile hl">AI agents<small>one cubby per API key · pay per call with x402</small></div>
-      </div>
-      <div class="arrow"></div>
-      <div class="core"><b>Cubby vault</b><small>one Soroban contract</small><ul><li>a W-address per customer</li><li>post-quantum approval</li><li>daily outflow cap</li></ul></div>
-      <div class="arrow"></div>
-      <div class="col">
-        <div class="tile">Your backend<small>signed webhooks: payment.received, invoice.paid</small></div>
-        <div class="tile">Your books<small>statements, credit and invoices per customer</small></div>
-        <div class="tile">Hosted checkout<small>pay links with a QR code for every invoice</small></div>
-        <div class="tile">Your dashboard<small>live feed, refunds and treasury sweeps</small></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="who">
-  <div class="wrap">
-    <div class="center reveal">
-      <span class="eyebrow"><i></i>Who it's for</span>
-      <h2 class="big">Anyone who gets paid by many people.</h2>
-    </div>
-    <div class="who">
-      <div class="card reveal"><div class="em">🧾</div><h3>B2B and SaaS billing</h3><p>Send invoices that settle in USDC and mark themselves paid, including partial payments and overpayments.</p></div>
-      <div class="card reveal"><div class="em">🏦</div><h3>Exchanges and wallets</h3><p>Deposit addresses per user without creating and funding thousands of Stellar accounts.</p></div>
-      <div class="card reveal"><div class="em">🛒</div><h3>Marketplaces</h3><p>Collect for many sellers into one vault and pay each seller out from their own balance.</p></div>
-      <div class="card reveal"><div class="em">🤖</div><h3>AI and API businesses</h3><p>Give every agent or API key its own cubby. With x402, each paid API call lands in that key's cubby, already attributed.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="live" style="padding-top:20px">
-  <div class="wrap">
-    <div class="center reveal">
-      <span class="eyebrow"><i></i>Live proof</span>
-      <h2 class="big">Not a mockup. This page reads the chain.</h2>
-      <p class="lead">These numbers come from the running vault on Stellar <span id="netName">testnet</span>. Every link opens the real transaction.</p>
-    </div>
-    <div class="live2">
-      <div class="card stat reveal"><span>Held in the vault</span><b id="lVault">–</b></div>
-      <div class="card stat reveal"><span>Customers with a cubby</span><b id="lCust">–</b></div>
-      <div class="card stat reveal"><span>Invoices settled</span><b id="lPaid">–</b></div>
-      <div class="card stat reveal"><span>Payments needing a human</span><b id="lUn">–</b></div>
-    </div>
-    <div class="card txs reveal" id="txs"><div class="tx"><span class="dim">Loading recent payments…</span></div></div>
-    <div class="ids reveal">
-      <div class="card"><div class="dim" style="margin-bottom:4px">Vault contract</div><a id="idVault" target="_blank" rel="noopener">–</a></div>
-      <div class="card"><div class="dim" style="margin-bottom:4px">Source code, tests and SDK</div><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">github.com/blockchaincali/cubby ↗</a></div>
-    </div>
-  </div>
-</section>
-
-<section id="dev">
-  <div class="wrap dev">
+  <div class="wrap split">
     <div class="reveal">
-      <span class="eyebrow"><i></i>For developers</span>
-      <h2 class="big">A few lines to accept payments that reconcile themselves.</h2>
-      <p class="lead">A TypeScript SDK on top of the official Stellar SDK. Bring your own database, or use the hosted dashboard and webhooks.</p>
-      <ul class="mini">
-        <li><span><b>Vault contract</b> in Rust with 18 tests, including ML-DSA-65 post-quantum approval, built and published by CI</span></li>
-        <li><span><b>SDK</b> with addresses, an event decoder, a ledger watcher, a books engine and post-quantum signing (23 tests)</span></li>
-        <li><span><b>Server</b> with a REST API, live event stream, HMAC-signed webhooks and hosted checkout</span></li>
-      </ul>
+      <h2>One address per customer.</h2>
+      <p class="lead">A cubby address carries two things: your vault, and which customer it belongs to. When money arrives, Cubby already knows who sent it.</p>
+      <div class="who" id="who"></div>
+      <div class="chips"><span>CAP-84 muxed contract address</span><span>to_muxed_id in the transfer event</span><span>no account, no trustline</span></div>
+    </div>
+    <div class="panel reveal">
+      <div class="plabel"><span>A payment arrives at</span><span id="whoName">–</span></div>
+      <div class="addr" id="addr"><span class="caret"></span></div>
+      <div class="parts"><div id="pV">Which vault<b id="pVault">Your vault</b></div><div id="pC" class="c">Which customer<b id="pCust">–</b></div></div>
+      <div class="landed" id="landed"><div class="ic">↓</div><div><b id="lLine">–</b><small>Matched automatically · invoice paid</small></div><div class="amt" id="lAmt"></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap checks">
+    <div class="reveal">
+      <h2>Big refunds need three yeses.</h2>
+      <p class="lead">Small payouts go straight through. Above your limit, the vault checks all three inside one transaction. If any one fails, nothing moves.</p>
+      <div class="chips" style="margin-top:18px"><span>ML-DSA-65 · NIST FIPS 204</span><span>verified on chain via CAP-87</span><span>~2.9M CPU instructions</span></div>
+      <div class="steps" id="steps">
+        <button class="on" data-i="0"><span class="n">01</span>The admin signs the refund<span class="bar"></span></button>
+        <button data-i="1"><span class="n">02</span>A post-quantum signature approves the exact amount<span class="bar"></span></button>
+        <button data-i="2"><span class="n">03</span>The day's payouts stay under the cap<span class="bar"></span></button>
+      </div>
+    </div>
+    <div class="panel refund reveal">
+      <div class="top"><div><small>Refund to Northwind Studio</small><br><big>600.00 <span style="color:var(--mute);font-size:20px">USDC</span></big></div><small>limit 500.00</small></div>
+      <div class="crow" data-c="0"><div class="lbl"><b>Admin signature</b><small>Ed25519 · the vault's admin</small></div><span class="st">✓ signed</span></div>
+      <div class="crow" data-c="1"><div class="lbl"><b>Post-quantum approval</b><small>ML-DSA-65 · amount, recipient, one-time number</small></div><span class="st">✓ verified</span></div>
+      <div class="crow" data-c="2"><div class="lbl"><b>Daily limit</b><small>600 of 2,000 USDC used today</small></div><span class="st">✓ within</span></div>
+      <div class="verdict" id="verdict">Waiting for all three…</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="reveal"><h2>Get paid. Pay out. Know who.</h2><p class="lead">Everything a business needs to take stablecoins from many people.</p></div>
+    <div class="cards">
+      <a class="fcard reveal" href="/app">
+        <div class="mock"><div class="h"><span>Invoice inv_6</span><span>Example</span></div><div class="big">500.00 <span style="color:var(--mute);font-size:16px">TUSD</span></div><div class="bars"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="bl"><span>Ready to pay</span><span>Seen on Stellar</span><span>Reconciled</span></div><div class="pill">Paid in full</div></div>
+        <h3>Invoices that close themselves</h3><p>Partial payments, overpayments and credit, all matched without a human.</p>
+        <div class="go">Open the dashboard<i>→</i></div>
+      </a>
+      <a class="fcard reveal" href="/app">
+        <div class="mock"><div class="h"><span>Checkout</span><span>Example</span></div><div class="addrs">Pay to<br><span style="color:#fff">WD72R6…AFCH4</span></div><hr><div class="row"><span>Freighter</span><span>✓</span></div><div class="row"><span>LOBSTR</span><span>✓</span></div><div class="row"><span>Any exchange withdrawal</span><span>✓</span></div><div class="pill">Pay 120.00 USDC</div></div>
+        <h3>Pay from any wallet</h3><p>A hosted checkout page per invoice. Customers pay the way they already do.</p>
+        <div class="go">See a checkout<i>→</i></div>
+      </a>
+      <a class="fcard reveal" href="/approver">
+        <div class="mock"><div class="h"><span>Approval needed</span><span>Example</span></div><div class="big">600.00 <span style="color:var(--mute);font-size:16px">USDC</span></div><div class="row"><span>Above your limit</span><span style="color:#fff">500.00</span></div><div class="row"><span>Signature</span><span style="color:#fff">ML-DSA-65</span></div><div class="row"><span>Key leaves your device</span><span style="color:var(--no)">never</span></div><div class="pill">Approve on this device</div></div>
+        <h3>Payouts that wait for you</h3><p>Large refunds need your approval from your own phone or laptop.</p>
+        <div class="go">Open the approver<i>→</i></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section id="build">
+  <div class="wrap split">
+    <div class="reveal">
+      <h2>One import. Payments that reconcile.</h2>
+      <p class="lead">A TypeScript SDK on top of the official Stellar SDK. Bring your database, or use the hosted dashboard and webhooks.</p>
+      <div class="tabs" id="tabs">
+        <button class="on" data-t="0">Give customers addresses<small>One function turns a customer id into their own deposit address.</small></button>
+        <button data-t="1">Watch payments land<small>Every payment arrives already credited to the right customer and invoice.</small></button>
+        <button data-t="2">Get a signed webhook<small>Unlock an account the moment its invoice is paid.</small></button>
+      </div>
+      <div class="chips"><span>18 contract tests</span><span>24 SDK tests</span><span>17 server tests</span><span>SEP-55 verified build</span></div>
     </div>
     <div class="code reveal">
-      <div class="tabs"><button class="on" data-code="0">address.ts</button><button data-code="1">watch.ts</button><button data-code="2">webhook.ts</button></div>
+      <div class="bar"><i></i><i></i><i></i><span id="fname">address.ts</span><button id="copy">Copy</button></div>
       <pre id="codebox"></pre>
+      <div class="foot"><span>cubby-sdk</span><span id="flines">–</span><span>TypeScript</span></div>
     </div>
   </div>
 </section>
 
-<div class="wrap">
-  <div class="final reveal">
+<section>
+  <div class="wrap attack">
+    <div class="reveal">
+      <h2>Go ahead, try to break it.</h2>
+      <p class="lead">The Vault Lab sends real attacks to the live testnet vault. Each one is refused inside a ledger, and you can open the failed transaction yourself.</p>
+      <div class="tally" id="tally"><div><b id="tRef">–</b><span>refused on chain</span></div><div><b id="tAcc">0</b><span>accepted, ever</span></div></div>
+      <a class="btn solid" href="/lab" data-testnet-href="/lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg><span class="roll" data-roll>Run an attack</span></a>
+    </div>
+    <ul class="alist reveal">
+      <li><span class="t">Change the amount after signing</span><span class="r">refused</span><span class="e">the signature covers the exact amount</span></li>
+      <li><span class="t">Redirect the money</span><span class="r">refused</span><span class="e">the signature covers the exact recipient</span></li>
+      <li><span class="t">Reuse an old approval</span><span class="r">refused</span><span class="e">each approval works once</span></li>
+      <li><span class="t">Refund without the admin's key</span><span class="r">refused</span><span class="e">every outflow needs the admin's signature</span></li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="reveal"><h2>Rules the vault keeps itself.</h2><p class="lead">The limits live in the contract, not on our server. Even if a key is stolen, the damage has a ceiling.</p></div>
+    <dl class="facts reveal">
+      <div><dt>A limit per payout</dt><dd>Above it, money only leaves with your post-quantum approval.</dd></div>
+      <div><dt>A cap per day</dt><dd>Even approved payouts stop once the day's total is reached.</dd></div>
+      <div><dt>Open to check</dt><dd>Vault code, tests and every transaction are public. <a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">Read the code ↗</a></dd></div>
+    </dl>
+    <div class="txs reveal"><div class="th"><span>Recent payments into the vault</span><a id="vLink" href="#" target="_blank" rel="noopener">Vault on Stellar Expert ↗</a></div><div id="txs"><div class="tx"><span class="dim">Loading from the chain…</span></div></div></div>
+  </div>
+</section>
+
+<div class="final">
+  <div class="wrap reveal">
     <h2>Stop matching payments by hand.</h2>
-    <p data-only="testnet">Grab free test funds, open the dashboard, create an invoice and pay it from your wallet. It reconciles while you watch.</p><p data-only="mainnet">Pay a 10-cent invoice in real USDC and watch it reconcile. No USDC on Stellar? The testnet copy is free and works the same way.</p>
-    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn glow" href="/app">Open the live dashboard ↗</a><a class="btn line" href="/faucet" data-testnet-href="/app" data-testnet-text="Try it free on testnet">Get free test funds</a></div>
+    <div class="ctas">
+      <a class="btn solid" href="/app"><span class="roll" data-roll>Open the dashboard</span></a>
+      <a class="btn" href="/faucet" data-testnet-href="/faucet"><span class="roll" data-roll>Get free test funds</span></a>
+    </div>
   </div>
 </div>
+
 <footer>
   <div class="wrap">
-    <div class="top">
-      <div>
-        <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="9" fill="#14936F"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
-        <p class="about">Virtual accounts for stablecoins on Stellar. A deposit address for every customer, one vault, and books that reconcile themselves.</p>
-        <span class="status"><i></i><span id="fStatus">Vault live on Stellar testnet</span></span>
-      </div>
-      <div><h4>Product</h4><ul><li><a href="/app">Dashboard</a></li><li><a href="#try">Try it</a></li><li><a href="#how">How it works</a></li><li><a href="#who">Use cases</a></li><li><a href="#live">Live proof</a></li><li><a href="/faucet" data-testnet-href="/faucet">Testnet faucet</a></li></ul></div>
-      <div><h4>Developers</h4><ul><li><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></li><li><a href="https://github.com/blockchaincali/cubby/tree/main/packages/sdk" target="_blank" rel="noopener">TypeScript SDK ↗</a></li><li><a href="https://github.com/blockchaincali/cubby/tree/main/contracts/vault" target="_blank" rel="noopener">Vault contract ↗</a></li><li><a id="fVault" href="#live" target="_blank" rel="noopener">Vault on Stellar Expert ↗</a></li></ul></div>
-      <div><h4>Built on</h4><ul><li><a href="https://stellar.org" target="_blank" rel="noopener">Stellar ↗</a></li><li><a href="https://developers.stellar.org/docs/build/smart-contracts/overview" target="_blank" rel="noopener">Soroban smart contracts ↗</a></li><li><a href="https://github.com/stellar/stellar-protocol/blob/master/core/cap-0084.md" target="_blank" rel="noopener">CAP-84 muxed contract addresses ↗</a></li><li><a href="https://stellarwalletskit.dev" target="_blank" rel="noopener">Stellar Wallets Kit ↗</a></li><li><a href="https://developers.circle.com/cctp" target="_blank" rel="noopener">Circle CCTP ↗</a></li></ul></div>
+    <div class="cols">
+      <div><a class="logo" href="/" style="padding:0">Cubby</a><p style="color:var(--mute);margin:10px 0 0;max-width:260px">Stablecoin virtual accounts on Stellar.</p></div>
+      <div><h5>Product</h5><a href="/app">Dashboard</a><a href="/approver">Approver</a><a href="/faucet" data-testnet-href="/faucet">Test funds</a></div>
+      <div><h5>Build</h5><a href="#build">SDK</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/blockchaincali/cubby/blob/main/contracts/vault/src/test.rs" target="_blank" rel="noopener">Contract tests</a></div>
+      <div><h5>Verify</h5><a href="/lab" data-testnet-href="/lab">Vault Lab</a><a id="fVault" href="#" target="_blank" rel="noopener">Vault on Stellar Expert</a></div>
     </div>
-    <div class="bottom"><span>© 2026 Cubby. Open source.</span><span>Built for Stellar Hacks: Full Orbit</span></div>
+    <div class="fine"><span id="fNet">Running on Stellar.</span><span>Built on Stellar · Protocol 30</span></div>
   </div>
 </footer>
+<div class="preview-note" id="pnote">Preview · sample numbers until it runs on the Cubby server</div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const short = (a, n = 4) => a ? a.slice(0, n) + "…" + a.slice(-4) : "";
-const fmt = (u, d = 7) => { const s = String(u).padStart(d + 1, "0"); return Number(s.slice(0, -d)).toLocaleString() + "." + s.slice(-d).slice(0, 2); };
 
-// nav + reveal
-const nav = $("nav");
-addEventListener("scroll", () => nav.classList.toggle("solid", scrollY > 40), { passive: true });
-const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { threshold: 0.12 });
-document.querySelectorAll(".reveal").forEach((el, i) => { el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); });
+// rolling letters on buttons
+document.querySelectorAll("[data-roll]").forEach((el) => {
+  el.innerHTML = el.textContent.trim().split(" ").map((w) => `<span class="w">${[...w].map((c, i) => `<span class="ch" style="--dy:${(Math.sin(i * 1.7) * 3).toFixed(1)}px;--rot:${(Math.cos(i * 2.3) * 7).toFixed(0)}deg;transition-delay:${i * 18}ms">${c}</span>`).join("")}</span>`).join("");
+});
 
-// ---------- hero: a payment address decodes into a labelled ledger line, on a loop
-let heroSamples = [
-  { w: "WC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWAAAAAAAAAAAAAHXTK", id: 1, who: "Northwind Studio", what: "inv_1 · December retainer", amt: "120.00 USDC" },
-  { w: "WC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWAAAAAAAAAAAAAKGAK", id: 2, who: "Atlas Analytics", what: "inv_2 · Q4 data licence", amt: "300.00 USDC" },
-  { w: "WC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWAAAAAAAAAAAAA0WRK", id: 3, who: "Research agent rk_7f2", what: "API usage · 1,240 calls", amt: "4.50 USDC" },
-];
-let hi = 0, heroReady, heroGo = new Promise((r) => (heroReady = r));
-setTimeout(() => heroReady(), 2500); // never wait long if the server is slow
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function heroLoop() {
-  await heroGo; // start with this vault's real addresses, not the placeholders
-  while (true) {
-    const s = heroSamples[hi++ % heroSamples.length];
-    $("devEntry").classList.remove("on"); $("devFloat").classList.remove("on");
-    $("devCust").textContent = "…"; $("devWho").textContent = "deposit address";
-    const box = $("devAddr"); box.innerHTML = "";
-    const v = document.createElement("span"); v.className = "v";
-    const c = document.createElement("span"); c.className = "c";
-    const caret = document.createElement("span"); caret.className = "caret";
-    box.append(v, c, caret);
-    const split = s.w.length - 14; // the tail is where the customer id lives
-    for (let i = 2; i <= s.w.length + 1; i += 2) {
-      v.textContent = s.w.slice(0, Math.min(i, split));
-      c.textContent = i > split ? s.w.slice(split, i) : "";
-      await wait(16);
+// nav
+addEventListener("scroll", () => $("nav").classList.toggle("solid", scrollY > 40), { passive: true });
+
+// flowing lines
+(() => {
+  const c = $("waves"), x = c.getContext("2d"); let w, h, dpr, t = 0;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); w = c.clientWidth; h = c.clientHeight; c.width = w * dpr; c.height = h * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size(); addEventListener("resize", size);
+  const N = 64;
+  const draw = () => {
+    x.clearRect(0, 0, w, h);
+    for (let i = 0; i < N; i++) {
+      const p = i / N, base = h * (0.16 + p * 0.36);
+      const g = x.createLinearGradient(0, 0, w, 0);
+      const a = 0.08 + 0.5 * Math.pow(Math.sin(p * Math.PI), 2.5);
+      g.addColorStop(0, `rgba(255,255,255,0)`); g.addColorStop(0.35, `rgba(255,255,255,${a})`); g.addColorStop(0.75, `rgba(255,255,255,${a * 0.6})`); g.addColorStop(1, `rgba(255,255,255,0)`);
+      x.strokeStyle = g; x.lineWidth = i % 11 === 0 ? 1.6 : 0.8; x.beginPath();
+      for (let X = -20; X <= w + 20; X += 14) {
+        const u = X / w;
+        const y = base + Math.sin(u * 2.6 + t * 0.6 + p * 1.6) * h * 0.13 + Math.sin(u * 7.3 - t * 0.35 + p * 5) * h * 0.025 + (u - 0.5) * h * 0.18 * (1 - p);
+        X < 0 ? x.moveTo(X, y) : x.lineTo(X, y);
+      }
+      x.stroke();
     }
-    await wait(350);
-    $("devCust").textContent = `#${s.id} · ${s.who}`;
-    await wait(450);
-    $("devLine").textContent = s.who; $("devSub").textContent = s.what + " · paid"; $("devAmt").textContent = s.amt;
-    $("devEntry").classList.add("on");
-    await wait(500); $("devFloat").classList.add("on");
-    caret.remove();
-    await wait(3200);
-  }
-}
-heroLoop();
-
-// ---------- simulator
-const people = [
-  { n: "Northwind Studio", i: "NS", h: 262, inv: "inv_1", amt: 120, id: 1, memo: "INV-1" },
-  { n: "Atlas Analytics", i: "AA", h: 88, inv: "inv_2", amt: 300, id: 2, memo: "" },        // forgets the memo
-  { n: "Orbit Labs", i: "OL", h: 200, inv: "inv_3", amt: 75, id: 3, memo: "inv3 orbit" },    // mistypes it
-];
-let mode = "old", bal = 0, needs = 0, paid = new Set();
-const wFor = (p) => `W…${["HXTK", "KGAK", "0WRK"][p.id - 1]}`;
-function renderPayers() {
-  $("payers").innerHTML = people.map((p, k) => `<div class="payer"><div class="av" style="background:linear-gradient(135deg,hsl(${p.h} 55% 46%),hsl(${(p.h + 40) % 360} 60% 32%))">${p.i}</div>
-    <div><div class="nm">${p.n}</div><div class="to ${mode === "old" ? "memo" : ""}">${mode === "old" ? `to G…SHARED · memo: ${p.memo ? `“${p.memo}”` : "(empty)"}` : `to their cubby ${wFor(p)}`}</div></div>
-    <button class="${paid.has(k) ? "" : "primary"}" data-k="${k}" ${paid.has(k) ? "disabled" : ""}>${paid.has(k) ? "Sent" : `Pay ${p.amt}`}</button></div>`).join("");
-  document.querySelectorAll("#payers button").forEach((b) => (b.onclick = () => pay(+b.dataset.k, b)));
-}
-function reset(m) {
-  mode = m; bal = 0; needs = 0; paid = new Set();
-  document.querySelectorAll(".toggle button").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
-  $("vaultName").textContent = m === "old" ? "Wallet" : "Vault";
-  $("hubLab").textContent = m === "old" ? "Everyone pays the same address" : "Each customer pays their own cubby";
-  $("simBal").textContent = "0.00";
-  $("lines").innerHTML = `<div class="ph">Payments will appear here.</div>`;
-  setNeeds(); renderPayers();
-  $("verdict").textContent = "This is an in-page simulation.";
-}
-function setNeeds() {
-  $("needs").textContent = needs ? `${needs} need${needs > 1 ? "" : "s"} a human` : "Nothing to review";
-  $("needs").classList.toggle("bad", needs > 0);
-}
-function flyCoin(from, to) {
-  return new Promise((res) => {
-    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
-    const c = document.createElement("div"); c.className = "coin";
-    c.style.left = a.left + a.width / 2 - 8 + "px"; c.style.top = a.top + a.height / 2 - 8 + "px";
-    document.body.appendChild(c);
-    requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.8)`; }));
-    setTimeout(() => { c.style.opacity = 0; setTimeout(() => c.remove(), 200); res(); }, 760);
-  });
-}
-async function pay(k, btn) {
-  const p = people[k]; paid.add(k);
-  btn.disabled = true; btn.classList.remove("primary"); btn.textContent = "Sending…";
-  await flyCoin(btn, $("simVault"));
-  $("simVault").classList.remove("bump"); void $("simVault").offsetWidth; $("simVault").classList.add("bump");
-  bal += p.amt; $("simBal").textContent = bal.toFixed(2);
-  btn.textContent = "Sent";
-  const L = $("lines"); if (L.querySelector(".ph")) L.innerHTML = "";
-  const row = document.createElement("div"); row.className = "line";
-  if (mode === "old") {
-    row.innerHTML = `<div><div class="t">Incoming payment from G…${Math.random().toString(36).slice(2, 6).toUpperCase()}</div><div class="m">memo: ${p.memo ? `“${p.memo}”` : "none"}</div><span class="tag wait">matching…</span></div><div class="a">+${p.amt.toFixed(2)}</div>`;
-    L.prepend(row);
-    await wait(900);
-    const tag = row.querySelector(".tag");
-    if (p.memo === "INV-1") { tag.className = "tag ok"; tag.textContent = `matched to ${p.inv}`; }
-    else { tag.className = "tag no"; tag.textContent = p.memo ? "memo doesn't match any invoice" : "no memo: who sent this?"; needs++; setNeeds(); }
-  } else {
-    row.innerHTML = `<div><div class="t">${p.n}</div><div class="m">cubby #${p.id} · read from the address</div><span class="tag ok">${p.inv} paid in full</span></div><div class="a">+${p.amt.toFixed(2)}</div>`;
-    L.prepend(row);
-  }
-  if (paid.size === people.length) {
-    await wait(500);
-    $("verdict").textContent = mode === "old"
-      ? `${needs} of 3 payments need someone to chase them. Now switch to “With Cubby”.`
-      : "3 of 3 payments matched with no human involved. That's Cubby.";
-  }
-}
-document.querySelectorAll(".toggle button").forEach((b) => (b.onclick = () => reset(b.dataset.mode)));
-reset("old");
-
-
-// ---------- post-quantum card: a signature streams in, then the vault verifies it
-(function pqAnim() {
-  const box = $("pqBytes"); if (!box) return;
-  const hex = "0123456789abcdef";
-  let running = false;
-  const run = async () => {
-    if (running) return; running = true;
-    while (true) {
-      $("pqOk").classList.remove("on"); box.textContent = "";
-      for (let i = 0; i < 90; i++) { let chunk = ""; for (let j = 0; j < 8; j++) chunk += hex[(Math.random() * 16) | 0]; box.textContent += chunk; await wait(14); }
-      await wait(300); $("pqOk").classList.add("on"); await wait(3800);
-    }
+    t += 0.008; if (!still) requestAnimationFrame(draw);
   };
-  new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && run()), { threshold: 0.3 }).observe(box);
+  draw();
 })();
 
-// ---------- code samples
+// marquee
+const feats = [["One address per customer", "#how"], ["One vault contract", "#how"], ["Invoices that close themselves", "/app"], ["Hosted checkout", "/app"], ["Any Stellar wallet", "/app"], ["Signed webhooks", "#build"], ["Post-quantum approvals", "/approver"], ["Daily payout cap", "/lab"], ["Vault Lab", "/lab"], ["TypeScript SDK", "#build"], ["Live on mainnet", "/app"]];
+$("track").innerHTML = [...feats, ...feats].map(([t, h]) => `<a href="${h}">${t}</a>`).join("");
+
+// reveal
+const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("on"), io.unobserve(e.target))), { threshold: 0.15 });
+document.querySelectorAll(".reveal").forEach((e) => io.observe(e));
+
+// before / after
+(() => {
+  const P = [{ n: "Northwind Studio", i: "N", id: 1, amt: 120, memo: true }, { n: "Lumen Labs", i: "L", id: 2, amt: 45, memo: false }, { n: "Orbit Supply Co.", i: "O", id: 3, amt: 80, memo: false }];
+  let mode = "old", paid = [];
+  const draw = () => {
+    $("payers").innerHTML = P.map((p, k) => `<div class="payer"><div class="av">${p.i}</div><div class="nm"><b>${p.n}</b><small>${mode === "old" ? (p.memo ? "memo: INV-" + (100 + p.id) : "forgot the memo") : "own cubby #" + p.id}</small></div><button data-k="${k}" ${paid.includes(k) ? "disabled" : ""}>Pay ${p.amt}.00</button></div>`).join("");
+    $("payers").querySelectorAll("button").forEach((b) => (b.onclick = () => pay(+b.dataset.k)));
+    const bad = mode === "old" ? paid.filter((k) => !P[k].memo).length : 0;
+    $("needs").textContent = !paid.length ? "Nothing to review" : bad ? `${bad} of ${paid.length} need a human` : `All ${paid.length} matched`;
+    $("needs").className = !paid.length ? "" : bad ? "bad" : "good";
+  };
+  const pay = (k) => {
+    if (!paid.length) $("lines").innerHTML = "";
+    paid.push(k); const p = P[k], ok = mode === "cubby" || p.memo;
+    $("lines").insertAdjacentHTML("afterbegin", `<div class="bl2"><span class="tg ${ok ? "ok" : "no"}">${ok ? "matched" : "unknown"}</span><div class="w">${ok ? p.n : "Unknown sender"}<small>${ok ? (mode === "cubby" ? "paid into cubby #" + p.id + " · invoice closed" : "memo found · invoice closed") : "no memo · someone has to chase it"}</small></div><span class="a">${p.amt}.00</span></div>`);
+    draw();
+  };
+  document.querySelectorAll("#seg button").forEach((b) => (b.onclick = () => { mode = b.dataset.m; paid = []; document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x === b)); $("lines").innerHTML = '<div class="ph">Press Pay on each customer.</div>'; draw(); }));
+  draw();
+  window.cubbyDemo = { pay, setMode: (m) => document.querySelector(`#seg [data-m="${m}"]`).click() };
+})();
+
+// address decoder
+let samples = [
+  { who: "Northwind Studio", id: 1, w: "WD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVAAAAAAAAAAAAAAAACAFCH4", amt: "500.00 TUSD" },
+  { who: "Lumen Labs", id: 2, w: "WD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVAAAAAAAAAAAAAAAAEBQK7", amt: "120.00 TUSD" },
+  { who: "Orbit Supply Co.", id: 3, w: "WD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVAAAAAAAAAAAAAAAAGD2LM", amt: "75.50 TUSD" },
+];
+let cur = 0, timer = null, run = 0;
+const renderWho = () => { $("who").innerHTML = samples.map((s, i) => `<button class="${i === cur ? "on" : ""}" data-i="${i}">${s.who}</button>`).join(""); $("who").querySelectorAll("button").forEach((b) => (b.onclick = () => play(+b.dataset.i))); };
+function play(i) {
+  cur = i; renderWho(); const s = samples[i], my = ++run;
+  clearTimeout(timer); $("landed").classList.remove("on"); $("pV").classList.remove("lit"); $("pC").classList.remove("lit"); $("pCust").textContent = "–"; $("whoName").textContent = "cubby address";
+  const w = s.w, split = w.length - 13; let n = 0;
+  const step = () => {
+    if (my !== run) return;
+    n += 2; const a = w.slice(0, Math.min(n, split)), b = n > split ? w.slice(split, n) : "";
+    $("addr").innerHTML = `<span class="v">${a}</span><span class="c">${b}</span>${n < w.length ? '<span class="caret"></span>' : ""}`;
+    if (n >= split) $("pV").classList.add("lit");
+    if (n < w.length) return (timer = setTimeout(step, 22));
+    $("pC").classList.add("lit"); $("pCust").textContent = `#${s.id} · ${s.who}`; $("whoName").textContent = s.who;
+    $("lLine").textContent = `${s.who} paid`; $("lAmt").textContent = s.amt;
+    setTimeout(() => my === run && $("landed").classList.add("on"), 350);
+    timer = setTimeout(() => my === run && play((cur + 1) % samples.length), 4200);
+  };
+  step();
+}
+renderWho();
+new IntersectionObserver((es, o) => es.forEach((e) => e.isIntersecting && (play(0), o.disconnect())), { threshold: 0.3 }).observe($("addr"));
+
+// three checks
+(() => {
+  const btns = [...document.querySelectorAll("#steps button")], rows = [...document.querySelectorAll(".crow")];
+  let i = 0, t;
+  const show = (k) => {
+    i = k; btns.forEach((b, j) => { b.classList.toggle("on", j === k); if (j === k) { const bar = b.querySelector(".bar"); bar.replaceWith(bar.cloneNode()); } });
+    rows.forEach((r, j) => { const st = r.querySelector(".st"); st.dataset.ok ??= st.textContent; st.textContent = j === k ? "checking…" : st.dataset.ok; r.classList.toggle("done", j < k); r.classList.toggle("cur", j === k); });
+    $("verdict").className = "verdict"; $("verdict").textContent = ["Checking the admin's signature…", "Checking the post-quantum approval…", "Checking today's total…"][k];
+    clearTimeout(t);
+    t = setTimeout(() => {
+      if (k < 2) return show(k + 1);
+      rows.forEach((r) => { const st = r.querySelector(".st"); st.textContent = st.dataset.ok; r.classList.add("done"); r.classList.remove("cur"); });
+      $("verdict").className = "verdict ok"; $("verdict").textContent = "✓ All three passed. The refund leaves the vault.";
+      t = setTimeout(() => show(0), 3200);
+    }, 4200);
+  };
+  btns.forEach((b) => (b.onclick = () => show(+b.dataset.i)));
+  new IntersectionObserver((es, o) => es.forEach((e) => e.isIntersecting && (show(0), o.disconnect())), { threshold: 0.3 }).observe($("verdict"));
+})();
+
+// code
 const codes = [
 `<span class="k">import</span> { cubbyAddress, parseCubbyAddress } <span class="k">from</span> <span class="s">"cubby-sdk"</span>;
 
 <span class="c2">// One vault, a deposit address per customer.</span>
-<span class="k">const</span> vault = <span class="s">"CC3A36UGEZCC…WFBQ"</span>;
 <span class="k">const</span> address = <span class="f">cubbyAddress</span>(vault, <span class="s">42n</span>);
-<span class="c2">// → "WC3A36UGEZCC…" : give this to customer 42</span>
+<span class="c2">// → "WD72R6…" : give this to customer 42</span>
 
 <span class="f">parseCubbyAddress</span>(address);
-<span class="c2">// → { vault: "CC3A…WFBQ", customerId: 42n }</span>`,
+<span class="c2">// → { vault, customerId: 42n }</span>`,
 `<span class="k">import</span> { Books, Watcher } <span class="k">from</span> <span class="s">"cubby-sdk"</span>;
 
 <span class="k">const</span> books = <span class="k">new</span> <span class="f">Books</span>();
-books.<span class="f">addCustomer</span>(<span class="s">"Northwind Studio"</span>);
-books.<span class="f">addInvoice</span>({ customerId: <span class="s">"1"</span>, token: USDC, amount: <span class="s">120_0000000n</span> });
+books.<span class="f">addInvoice</span>({ customerId: <span class="s">"42"</span>, token: USDC, amount: <span class="s">120_0000000n</span> });
 
 <span class="k">new</span> <span class="f">Watcher</span>({ rpc, vault, tokens: [USDC],
-  <span class="f">onEffects</span>: (effects) => {
-    <span class="c2">// payment.received → invoice.paid, already attributed</span>
-    effects.<span class="f">forEach</span>(notifyYourApp);
-  },
+  <span class="f">onEffects</span>: (effects) => effects.<span class="f">forEach</span>(notifyYourApp),
+  <span class="c2">// payment.received → invoice.paid, already attributed</span>
 }, books).<span class="f">start</span>();`,
-`<span class="c2">// Every event is POSTed to your endpoint, signed.</span>
-<span class="k">import</span> crypto <span class="k">from</span> <span class="s">"node:crypto"</span>;
+`app.<span class="f">post</span>(<span class="s">"/cubby/webhook"</span>, (req, res) => {
+  <span class="k">if</span> (!<span class="f">validSignature</span>(req, SECRET)) <span class="k">return</span> res.<span class="f">sendStatus</span>(<span class="s">401</span>);
 
-app.<span class="f">post</span>(<span class="s">"/cubby/webhook"</span>, (req, res) => {
-  <span class="k">const</span> expected = <span class="s">"sha256="</span> + crypto
-    .<span class="f">createHmac</span>(<span class="s">"sha256"</span>, SECRET).<span class="f">update</span>(req.rawBody).<span class="f">digest</span>(<span class="s">"hex"</span>);
-  <span class="k">if</span> (req.<span class="f">get</span>(<span class="s">"X-Cubby-Signature"</span>) !== expected) <span class="k">return</span> res.<span class="f">sendStatus</span>(<span class="s">401</span>);
-
-  <span class="k">const</span> e = req.body;   <span class="c2">// { type: "invoice.paid", customerId, invoiceId, … }</span>
+  <span class="k">const</span> e = req.body; <span class="c2">// { type: "invoice.paid", customerId, … }</span>
   <span class="k">if</span> (e.type === <span class="s">"invoice.paid"</span>) <span class="f">unlockAccount</span>(e.customerId);
   res.<span class="f">sendStatus</span>(<span class="s">200</span>);
 });`];
-const showCode = (i) => { $("codebox").innerHTML = codes[i]; document.querySelectorAll(".code .tabs button").forEach((b) => b.classList.toggle("on", +b.dataset.code === i)); };
-document.querySelectorAll(".code .tabs button").forEach((b) => (b.onclick = () => showCode(+b.dataset.code)));
+const files = ["address.ts", "watch.ts", "webhook.ts"];
+const showCode = (i) => { $("codebox").innerHTML = codes[i]; $("fname").textContent = files[i]; $("flines").textContent = codes[i].split("\n").length + " lines"; document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", +b.dataset.t === i)); };
+document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => showCode(+b.dataset.t)));
+$("copy").onclick = () => { navigator.clipboard?.writeText($("codebox").textContent); $("copy").textContent = "Copied"; setTimeout(() => ($("copy").textContent = "Copy"), 1400); };
 showCode(0);
 
-// ---------- live proof from the running server
+// live numbers from the Cubby server
+const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined, { maximumFractionDigits: 2 });
 (async () => {
   try {
-    const [cfg, ov, cs] = await Promise.all(["/api/config", "/api/overview", "/api/customers"].map((u) => fetch(u).then((r) => r.json())));
-    $("pVault").textContent = short(cfg.vault); $("anVault").textContent = short(cfg.vault); $("devVault").textContent = "Vault " + short(cfg.vault);
-    $("idVault").textContent = cfg.vault + " ↗"; $("idVault").href = cfg.vaultUrl; $("fVault").href = cfg.vaultUrl; $("fStatus").textContent = `Vault live on Stellar ${cfg.network}`;
-    $("netName").textContent = cfg.network; document.querySelectorAll(".netname").forEach((e) => (e.textContent = cfg.network)); $("heroBadge").textContent = `Live on Stellar ${cfg.network} · Protocol 30`;
-    if (ov.ledger) $("pLedger").textContent = ov.ledger.toLocaleString();
+    const get = (u) => fetch(u).then((r) => { if (!r.ok) throw 0; return r.json(); });
+    const [cfg, ov, cs] = await Promise.all([get("/api/config"), get("/api/overview"), get("/api/customers")]);
+    if (ov.ledger) $("sLedger").textContent = ov.ledger.toLocaleString();
     const b = ov.balances.find((x) => x.vault && x.vault !== "0") || ov.balances[0];
-    $("lVault").textContent = b && b.vault !== null ? `${fmt(b.vault)} ${b.token}` : "–";
-    $("lCust").textContent = cs.length; $("lPaid").textContent = ov.invoices.paid; $("lUn").textContent = ov.unattributed;
-    const pays = ov.activity.filter((a) => a.type === "payment.received" && a.explorer);
-    $("pCount").textContent = pays.length;
+    $("sHeld").textContent = b && b.vault != null ? `${fmt(b.vault)} ${b.token}` : "–";
+    $("sCust").textContent = cs.length; $("sUn").textContent = ov.unattributed;
+    $("fVault").href = cfg.vaultUrl; $("fNet").textContent = `Vault live on Stellar ${cfg.network}.`;
+    if (cs.length) samples = samples.map((s, i) => (cs[i] ? { ...s, who: cs[i].label, id: cs[i].id, w: cs[i].cubby } : s));
+    $("vLink").href = cfg.vaultUrl;
     const tok = Object.fromEntries(cfg.tokens.map((t) => [t.contract, t]));
-    $("txs").innerHTML = pays.length ? pays.slice(0, 5).map((a) => { const t = tok[a.token] || { symbol: "", decimals: 7 };
-      return `<div class="tx"><span><b>${fmt(a.amount, t.decimals)} ${t.symbol}</b> landed in <b>${(a.customerLabel || "cubby #" + a.customerId).replace(/</g, "&lt;")}</b>'s cubby <span class="dim">· matched automatically</span></span><a href="${a.explorer}" target="_blank" rel="noopener">${short(a.txHash || a.explorer.split("/").pop(), 6)} ↗</a></div>`; }).join("")
-      : `<div class="tx"><span class="dim">No payments yet. Open the dashboard and pay an invoice to see one here.</span></div>`;
-    // Use real addresses from this vault in the hero and the anatomy diagram.
-    if (cs.length) {
-      const pick = cs[1] || cs[0];
-      $("anId").textContent = pick.id; $("anW").textContent = short(pick.cubby);
-      const sym = cfg.tokens[0]?.symbol || "USDC";
-      const small = cfg.network === "mainnet";
-      heroSamples = heroSamples.map((s, i) => cs[i] ? { ...s, amt: small ? `${["0.10", "0.25", "0.05"][i]} ${sym}` : s.amt.replace("USDC", sym), w: cs[i].cubby, id: cs[i].id, who: cs[i].label.length > 22 ? cs[i].label.slice(0, 21) + "…" : cs[i].label } : s);
-    }
-    heroReady();
+    const pays = ov.activity.filter((a) => a.type === "payment.received" && a.explorer).slice(0, 4);
+    const esc = (v) => String(v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+    $("txs").innerHTML = pays.length ? pays.map((a) => { const t = tok[a.token] || { symbol: "", decimals: 7 };
+      return `<div class="tx"><span>${fmt(a.amount, t.decimals)} ${esc(t.symbol)} from <b style="font-weight:500">${esc(a.customerLabel || "cubby #" + a.customerId)}</b> <span class="dim">· matched automatically</span></span><a href="${esc(a.explorer)}" target="_blank" rel="noopener">${esc((a.txHash || "").slice(0, 6))}… ↗</a></div>`; }).join("") : `<div class="tx"><span class="dim">No payments yet.</span></div>`;
+    get("/api/lab").then((l) => { $("tRef").textContent = l.totals.onChain; $("tAcc").textContent = l.totals.accepted; }).catch(() => ($("tally").style.display = "none"));
     const es = new EventSource("/api/stream");
-    es.addEventListener("ledger", (e) => ($("pLedger").textContent = Number(e.data).toLocaleString()));
-  } catch { heroReady(); $("txs").innerHTML = `<div class="tx"><span class="dim">Couldn't reach the Cubby server.</span></div>`; }
+    es.addEventListener("ledger", (e) => ($("sLedger").textContent = Number(e.data).toLocaleString()));
+  } catch {
+    // Opened outside the Cubby server (a preview): show sample numbers, clearly marked.
+    $("sLedger").textContent = "6,423,763"; $("sHeld").textContent = "770.3 TUSD"; $("sCust").textContent = "5"; $("sUn").textContent = "0"; $("tRef").textContent = "16";
+    $("txs").innerHTML = [["0.25 USDC", "Northwind Studio"], ["0.10 USDC", "Caleb"]].map(([a, w]) => `<div class="tx"><span>${a} from <b style="font-weight:500">${w}</b> <span class="dim">· matched automatically</span></span><a href="#">b91a83… ↗</a></div>`).join("");
+    $("pnote").style.display = "block";
+  }
 })();
 </script>
 <script src="/netswitch.js"></script>
-<script src="/menu.js"></script>
 </body>
 </html>
