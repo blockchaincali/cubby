@@ -14,6 +14,7 @@ import { openStore } from "./store.js";
 import { deliver } from "./webhooks.js";
 import { mountX402, runAgent, lastError as x402Error } from "./x402.js";
 import { createCctp } from "./cctp.js";
+import { createLab } from "./lab.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // A failed background task (an RPC hiccup, a dropped stream) shouldn't take the whole server down.
@@ -590,6 +591,33 @@ async function pulse() {
     for (const c of sseClients) c.write(`event: ledger\ndata: ${latestLedger}\n\n`);
   } catch { /* RPC hiccup: try again next beat */ }
 }
+// ------------------------------------------------------------------ Vault Lab (testnet only)
+// Real attacks on the live vault: each is refused by the contract and recorded on chain. See lab.js.
+let lab = null;
+async function getLab() {
+  if (DEPLOYMENT.network === "mainnet") return null;
+  if (lab) return lab;
+  const pq = await pqStatus(true);
+  const testToken = TOKENS.find((t) => t.issuer) || TOKENS[0];
+  lab = createLab({
+    server: net.server, passphrase: NETWORK, vault: VAULT, token: testToken?.contract, admin,
+    outsider: demoPayer || approver || null, demoSeed: DEPLOYMENT.demoApproverSeed, onChainKeyHex: pq.publicKey,
+    dataDir: DATA_DIR, txUrl,
+  });
+  if (!lab.available) { const l = lab; lab = null; return l; } // check again next time
+  return lab;
+}
+app.get("/api/lab", wrap(async (_req, res) => {
+  const l = await getLab();
+  if (!l) throw httpError(404, "The Vault Lab runs on the testnet copy only.");
+  send(res, { ...l.view(), network: DEPLOYMENT.network, explorer: EXPLORER });
+}));
+app.post("/api/lab/:id/run", wrap(async (req, res) => {
+  const l = await getLab();
+  if (!l) throw httpError(404, "The Vault Lab runs on the testnet copy only.");
+  try { send(res, await l.run(req.params.id)); } catch (e) { throw httpError(e.status || 502, e.message); }
+}));
+
 app.get("/api/status", (_req, res) => send(res, { ledger: latestLedger, network: DEPLOYMENT.network }));
 
 app.listen(port, () => {

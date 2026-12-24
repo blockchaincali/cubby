@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try to break the vault · Cubby</title>
+<meta name="description" content="Run real attacks against Cubby's live vault on Stellar testnet and watch the contract refuse every one, on chain.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0B1310">
+<link rel="stylesheet" href="/shared.css">
+<style>
+  body{background:var(--bg)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+  .nav{position:sticky;top:0;z-index:20;background:rgba(11,19,16,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--nightline)}
+  .nav .wrap{display:flex;align-items:center;gap:18px;height:62px}
+  .logo{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font-family:var(--display);font-weight:800;font-size:18px}
+  .logo svg{width:28px;height:28px}
+  .links{margin-left:auto;display:flex;gap:18px;align-items:center}
+  .links a{color:#BFD6CC;text-decoration:none;font-size:14px}
+  .links a:hover,.links a[aria-current]{color:#fff}
+  .links .cta{background:var(--glow);color:#06281C;padding:8px 14px;border-radius:999px;font-weight:600}
+  @media (max-width:760px){.links{display:none}}
+
+  .hero{background:radial-gradient(110% 120% at 85% -10%,#1C4A3A 0%,var(--night) 58%);color:#E9F1ED;padding:64px 0 56px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#8FB9A6;font-weight:600}
+  .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--glow);box-shadow:0 0 12px var(--glow);animation:pulse 2s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .hero h1{font-family:var(--display);font-size:clamp(40px,6vw,72px);line-height:1.02;letter-spacing:-.02em;color:#fff;margin:14px 0 16px}
+  .hero h1 em{font-style:normal;color:var(--glow)}
+  .hero p.sub{max-width:720px;font-size:17.5px;line-height:1.55;color:#BFD6CC;margin:0 0 26px}
+  .hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:12px 18px;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;border:0;font-family:inherit}
+  .btn.glow{background:var(--glow);color:#06281C}
+  .btn.line{background:transparent;color:#E9F1ED;border:1px solid rgba(255,255,255,.22)}
+  .btn[disabled]{opacity:.55;cursor:wait}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:-34px auto 0;position:relative}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:var(--shadow)}
+  .stat b{display:block;font-family:var(--display);font-size:46px;line-height:1;letter-spacing:-.02em;color:var(--brand)}
+  .stat b.zero{color:var(--ink)}
+  .stat span{display:block;margin-top:8px;color:var(--mute);font-size:14px}
+  @media (max-width:760px){.stats{grid-template-columns:1fr}}
+
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:36px 0 10px}
+  .how div{padding:16px 18px;border-radius:14px;background:var(--sunk);font-size:14px;color:var(--mute)}
+  .how b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+  .how .n{font-family:var(--mono);color:var(--brand2);font-size:12px;letter-spacing:.06em}
+  @media (max-width:760px){.how{grid-template-columns:1fr}}
+
+  .tablehead{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:40px 0 14px;flex-wrap:wrap}
+  .tablehead h2{font-family:var(--display);font-size:28px;margin:0}
+  .tablehead p{margin:6px 0 0;color:var(--mute)}
+  .list{border-top:1px solid var(--line)}
+  .att{display:grid;grid-template-columns:34px 1.25fr 1fr 120px;gap:18px;align-items:start;padding:20px 4px;border-bottom:1px solid var(--line)}
+  .att .num{font-family:var(--mono);color:var(--dim);padding-top:2px}
+  .att h3{margin:0 0 4px;font-size:16.5px}
+  .att p{margin:0;color:var(--mute);font-size:14px}
+  .att .rule{display:inline-block;margin-top:8px;font-size:12px;font-family:var(--mono);color:var(--brand);background:var(--brand-soft);padding:3px 8px;border-radius:7px}
+  .verdict{font-family:var(--mono);font-size:13px;line-height:1.5}
+  .verdict .v{font-weight:600}
+  .verdict .ok{color:var(--brand)}.verdict .bad{color:var(--out)}.verdict .wait{color:var(--dim)}
+  .verdict small{display:block;color:var(--dim);font-size:12px}
+  .verdict a{color:var(--info)}
+  .steps{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px;color:var(--dim)}
+  .steps li{display:flex;gap:6px;align-items:center}
+  .steps li.done{color:var(--brand)}
+  .steps li.now::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid var(--brand2);border-right-color:transparent;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .run{justify-self:end}
+  .run button{background:var(--night);color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:600;font-family:inherit;cursor:pointer;min-width:96px}
+  .run button:hover{background:#1c2d26}
+  .run button[disabled]{opacity:.5;cursor:wait}
+  .att.control .run button{background:var(--brand)}
+  .att.flash{animation:flash 1.6s var(--ease)}
+  @keyframes flash{0%{background:var(--brand-soft)}100%{background:transparent}}
+  @media (max-width:860px){.att{grid-template-columns:28px 1fr}.att .verdict,.att .run{grid-column:2}.run{justify-self:start}}
+
+  .note{margin:34px 0;padding:18px 20px;border-radius:14px;background:var(--warn-soft);color:#5a3d00;font-size:14px;line-height:1.55}
+  .note b{color:#3d2a00}
+  .closed{margin:40px 0;padding:28px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+  footer{padding:30px 0 50px;color:var(--dim);font-size:13px}
+  footer a{color:var(--mute)}
+  .mono{font-family:var(--mono)}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="9" fill="#0F6E54"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
+  <div class="links"><a href="/">How it works</a><a href="/lab" aria-current="page">Try to break it</a><a href="/faucet">Test funds</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a><a class="cta" href="/app">Dashboard</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <span class="eyebrow"><i></i><span id="where">Stellar testnet · the live vault</span></span>
+  <h1>Try to break<br><em>the vault.</em></h1>
+  <p class="sub">Each attack below changes one thing about a real refund: a missing or forged signature, a tampered amount, a reused approval, a limit pushed too far. Press Run and Cubby sends it to the live vault on Stellar testnet. The contract refuses it inside a real ledger, and you can open the failed transaction yourself.</p>
+  <div class="ctas"><button class="btn glow" id="runAll">Run every attack</button><a class="btn line" id="vaultLink" target="_blank" rel="noopener">Open the vault on Stellar Expert ↗</a></div>
+</div></header>
+
+<main class="wrap">
+  <section class="stats" aria-label="Results so far">
+    <div class="stat"><b id="sRefused">–</b><span>attacks refused on chain for the expected reason</span></div>
+    <div class="stat"><b id="sAccepted" class="zero">–</b><span>attacks accepted, ever</span></div>
+    <div class="stat"><b id="sRuns" class="zero">–</b><span>refusals recorded in testnet ledgers</span></div>
+  </section>
+
+  <section class="how" aria-label="How a run works">
+    <div><span class="n">01</span><b>An honest twin passes first</b>The same refund, signed correctly, must pass against the live vault. Otherwise the lab proves nothing.</div>
+    <div><span class="n">02</span><b>The vault judges the attack</b>Stellar RPC runs the attack against the vault's real code and state, with every signature enforced.</div>
+    <div><span class="n">03</span><b>It's sent anyway</b>The attack goes to the network with enough fee to run, so the contract refuses it inside a ledger, on the record.</div>
+  </section>
+
+  <div class="tablehead">
+    <div><h2>The attacks</h2><p>Each one is also a test in the contract's own test suite, linked beside it.</p></div>
+  </div>
+  <div class="list" id="list"><p class="mute" style="padding:20px 0">Loading the lab from the vault…</p></div>
+
+  <div class="note"><b>What makes this safe to leave open.</b> The lab only runs on testnet, with test dollars. Post-quantum signatures here come from the vault's published testnet demo key; the mainnet approver key has never left its owner's machine, and the mainnet copy has no lab. The honest control is checked by simulation only, so the lab never moves money.</div>
+</main>
+<footer><div class="wrap">Cubby · stablecoin virtual accounts on Stellar · <a href="https://github.com/blockchaincali/cubby/blob/main/contracts/vault/src/test.rs" target="_blank" rel="noopener">contract tests</a> · <a href="https://github.com/blockchaincali/cubby/blob/main/apps/server/src/lab.js" target="_blank" rel="noopener">how the lab builds each attack</a></div></footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const TESTS = "https://github.com/blockchaincali/cubby/blob/main/contracts/vault/src/test.rs";
+let data = null;
+let running = false;
+
+const short = (h) => h ? h.slice(0, 6) + "…" + h.slice(-4) : "";
+function verdictHtml(a) {
+  const r = a.last;
+  if (!r) return `<div class="verdict"><span class="v wait">not run yet</span></div>`;
+  const when = new Date(r.at).toLocaleString();
+  if (a.control) return `<div class="verdict"><span class="v ok">accepted</span><small>honest call passes with signatures enforced</small><small>last checked ${when} · ${a.runs} run${a.runs === 1 ? "" : "s"}</small></div>`;
+  const cls = r.verdict === "refused" ? "ok" : "bad";
+  const where = r.ledger ? `in ledger <a href="${r.explorer}" target="_blank" rel="noopener">${r.ledger.toLocaleString()}</a> · tx <a href="${r.explorer}" target="_blank" rel="noopener">${short(r.hash)}</a>` : r.onChain;
+  return `<div class="verdict"><span class="v ${cls}">${r.verdict === "refused" ? "refused" : "ACCEPTED"}: ${r.reason}</span><small>${where}</small><small>${a.runs} run${a.runs === 1 ? "" : "s"} · last ${when}</small></div>`;
+}
+function render() {
+  const t = data.totals;
+  $("sRefused").textContent = `${t.refusedExpected} / ${t.attacks}`;
+  $("sAccepted").textContent = t.accepted;
+  $("sRuns").textContent = t.onChain;
+  $("vaultLink").href = `${data.explorer}/contract/${data.vault}`;
+  $("list").innerHTML = data.attacks.map((a, i) => `
+    <div class="att ${a.control ? "control" : ""}" id="a-${a.id}">
+      <div class="num">${i}</div>
+      <div><h3>${a.title}</h3><p>${a.what}</p><span class="rule">${a.rule}</span> <a class="mono" style="font-size:12px;color:var(--dim)" href="${TESTS}" target="_blank" rel="noopener" title="${a.test}">test ↗</a></div>
+      <div class="out" id="o-${a.id}">${verdictHtml(a)}</div>
+      <div class="run"><button data-id="${a.id}" ${data.available ? "" : "disabled"}>${a.control ? "Check" : "Run"}</button></div>
+    </div>`).join("");
+  document.querySelectorAll(".run button").forEach((b) => b.onclick = () => runOne(b.dataset.id));
+}
+
+async function load() {
+  const r = await fetch("/api/lab");
+  const j = await r.json();
+  if (!r.ok) {
+    $("list").innerHTML = `<div class="closed"><h3 style="margin:0 0 6px">The lab runs on the testnet copy</h3><p class="mute" style="margin:0">${j.error || "Not available here."} <a href="#" id="toTestnet">Open it on testnet ↗</a></p></div>`;
+    $("runAll").disabled = true;
+    fetch("/api/config").then((x) => x.json()).then((c) => { const u = c.links?.testnet; if (u) $("toTestnet").href = u.replace(/\/$/, "") + "/lab"; });
+    return;
+  }
+  data = j;
+  if (!data.available) $("where").textContent = `Lab paused: ${data.unavailable}`;
+  render();
+}
+
+const STEPS = ["Building the honest twin and the attack", "Asking the live vault to judge it", "Sending it to Stellar testnet", "Waiting for the ledger"];
+async function runOne(id) {
+  if (running) return;
+  running = true;
+  document.querySelectorAll(".run button, #runAll").forEach((b) => b.disabled = true);
+  const out = $(`o-${id}`);
+  const a = data.attacks.find((x) => x.id === id);
+  const steps = a.control ? STEPS.slice(0, 2) : STEPS;
+  out.innerHTML = `<ul class="steps">${steps.map((s, i) => `<li class="${i === 0 ? "now" : ""}">${s}</li>`).join("")}</ul>`;
+  let k = 0;
+  const tick = setInterval(() => {
+    const lis = out.querySelectorAll("li");
+    if (k < lis.length - 1) { lis[k].className = "done"; lis[k].textContent = "✓ " + lis[k].textContent; k++; lis[k].className = "now"; }
+  }, 1400);
+  try {
+    const r = await fetch(`/api/lab/${id}/run`, { method: "POST" });
+    const j = await r.json();
+    clearInterval(tick);
+    if (!r.ok) { out.innerHTML = `<div class="verdict"><span class="v bad">${j.error}</span></div>`; }
+    else {
+      const fresh = await (await fetch("/api/lab")).json();
+      data = fresh;
+      render();
+      $(`a-${id}`).classList.add("flash");
+    }
+  } catch (e) {
+    clearInterval(tick);
+    out.innerHTML = `<div class="verdict"><span class="v bad">Network error: ${e.message}</span></div>`;
+  } finally {
+    running = false;
+    document.querySelectorAll(".run button, #runAll").forEach((b) => b.disabled = !data?.available);
+  }
+}
+$("runAll").onclick = async () => {
+  for (const a of data.attacks) {
+    await runOne(a.id);
+    await new Promise((r) => setTimeout(r, 4500));
+  }
+};
+load();
+</script>
+</body>
+</html>
