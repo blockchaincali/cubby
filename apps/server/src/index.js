@@ -598,9 +598,8 @@ async function getLab() {
   if (DEPLOYMENT.network === "mainnet") return null;
   if (lab) return lab;
   const pq = await pqStatus(true);
-  const testToken = TOKENS.find((t) => t.issuer) || TOKENS[0];
   lab = createLab({
-    server: net.server, passphrase: NETWORK, vault: VAULT, token: testToken?.contract, admin,
+    server: net.server, passphrase: NETWORK, vault: VAULT, tokens: TOKENS.map((t) => t.contract).filter(Boolean), admin,
     outsider: demoPayer || approver || null, demoSeed: DEPLOYMENT.demoApproverSeed, onChainKeyHex: pq.publicKey,
     dataDir: DATA_DIR, txUrl,
   });

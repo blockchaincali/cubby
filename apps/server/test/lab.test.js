@@ -14,7 +14,7 @@ const token = "CDLIHHXLB7ND5L6LBDXFNGL7KXEJRFRGS7EUUCSHPEBNQU3PLX4DZBXK";
 const seed = "24639ee4a97d31daa1041358641506a3bb0037d648fe66469ecaf0f0f539ecd1";
 const keyHex = Buffer.from(pqKeypair(Buffer.from(seed, "hex")).publicKey).toString("hex");
 
-function fakeServer({ attackError = "HostError: Error(Contract, #4)", landed = "FAILED" } = {}) {
+function fakeServer({ attackError = "HostError: Error(Contract, #4)", landed = "FAILED", balance = 10_000_000_000n } = {}) {
   const calls = { sent: [], enforce: 0 };
   const fnOf = (tx) => tx.operations[0].func.invokeContract.functionName.toString();
   const argsOf = (tx) => tx.operations[0].func.invokeContract.args;
@@ -26,6 +26,7 @@ function fakeServer({ attackError = "HostError: Error(Contract, #4)", landed = "
       const fn = String(fnOf(tx));
       if (fn === "policy") return { result: { retval: nativeToScVal({ approval_threshold: 50000000n, daily_limit: 5000000000n }) } };
       if (fn === "pq_nonce") return { result: { retval: nativeToScVal(3n, { type: "u64" }) } };
+      if (fn === "balance") return { result: { retval: nativeToScVal(balance, { type: "i128" }) } };
       const ok = { result: { auth: [], retval: nativeToScVal(null) }, transactionData: new SorobanDataBuilder().setResources(3_000_000, 2000, 500), minResourceFee: "90000" };
       if (mode !== "enforce") return ok;
       calls.enforce++;
@@ -40,7 +41,7 @@ function fakeServer({ attackError = "HostError: Error(Contract, #4)", landed = "
 function makeLab(server, extra = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "lab-"));
   return createLab({
-    server, passphrase: Networks.TESTNET, vault, token, admin: Keypair.random(), outsider: Keypair.random(),
+    server, passphrase: Networks.TESTNET, vault, tokens: [token], admin: Keypair.random(), outsider: Keypair.random(),
     demoSeed: seed, onChainKeyHex: keyHex, dataDir, txUrl: (h) => `https://stellar.expert/explorer/testnet/tx/${h}`, ...extra,
   });
 }
@@ -99,6 +100,11 @@ test("runs are spaced out so the lab can't be spammed", async () => {
   await lab.run("control");
   await assert.rejects(lab.run("no-pq"), /Try again/);
   await sleep(10);
+});
+
+test("explains what to top up when the vault can't cover the honest refund", async () => {
+  const lab = makeLab(fakeServer({ balance: 1000n }));
+  await assert.rejects(lab.run("no-pq"), /needs a little more test money/);
 });
 
 test("every attack names the contract test that covers it", () => {

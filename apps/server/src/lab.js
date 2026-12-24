@@ -104,6 +104,7 @@ export function explain(raw) {
   if (/Contract, #4\b/.test(s)) return "PqSignatureRequired: this needs the post-quantum approver";
   if (/Crypto/.test(s)) return "ML-DSA-65 signature check failed";
   if (/Auth/.test(s)) return "Authorization failed: the admin did not sign";
+  if (/Contract, #10\b/.test(s)) return "The token contract refused: the vault's balance is too low";
   const m = s.match(/Error\([^)]*\)/);
   return m ? m[0] : s.split("\n")[0].slice(0, 140);
 }
@@ -115,7 +116,7 @@ function isSourceAuth(e) {
   return name === "sorobanCredentialsSourceAccount";
 }
 
-export function createLab({ server, passphrase, vault, token, admin, outsider, demoSeed, onChainKeyHex, dataDir, txUrl }) {
+export function createLab({ server, passphrase, vault, tokens, admin, outsider, demoSeed, onChainKeyHex, dataDir, txUrl }) {
   const file = path.join(dataDir, "lab.json");
   let log = { runs: [] };
   try { log = JSON.parse(fs.readFileSync(file, "utf8")); } catch { /* first run */ }
@@ -123,21 +124,22 @@ export function createLab({ server, passphrase, vault, token, admin, outsider, d
 
   const demo = demoSeed ? pqKeypair(Buffer.from(demoSeed, "hex")) : null;
   const demoMatches = !!demo && !!onChainKeyHex && Buffer.from(demo.publicKey).toString("hex") === onChainKeyHex;
-  const available = !!admin && !!token && demoMatches;
+  const available = !!admin && !!tokens?.length && demoMatches;
   const unavailable = !admin ? "This copy has no admin key, so it can't send transactions."
     : !demoMatches ? "The vault's post-quantum key doesn't match the published testnet demo key."
-    : !token ? "No test token configured." : null;
+    : !tokens?.length ? "No test token configured." : null;
 
-  const read = async (method, args = []) => {
+  const read = async (method, args = [], contract = vault) => {
     const acct = await server.getAccount(admin.publicKey());
     const tx = new TransactionBuilder(acct, { fee: BASE_FEE, networkPassphrase: passphrase })
-      .addOperation(Operation.invokeContractFunction({ contract: vault, function: method, args, auth: [] })).setTimeout(30).build();
+      .addOperation(Operation.invokeContractFunction({ contract, function: method, args, auth: [] })).setTimeout(30).build();
     const sim = await server.simulateTransaction(tx);
     if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
     return scValToNative(sim.result.retval);
   };
 
   const sigVal = (bytes) => (bytes ? nativeToScVal(Buffer.from(bytes), { type: "bytes" }) : xdr.ScVal.scvVoid());
+  let token = tokens?.[0];
   const refundArgs = ({ customerId, to, amount, sig }) => [
     nativeToScVal(token, { type: "address" }), nativeToScVal(BigInt(customerId), { type: "u64" }),
     nativeToScVal(to, { type: "address" }), nativeToScVal(amount, { type: "i128" }), sigVal(sig),
@@ -160,13 +162,26 @@ export function createLab({ server, passphrase, vault, token, admin, outsider, d
   /** Simulate a call in record mode to learn its auth entries and resources. */
   async function recordSim(source, args) {
     const sim = await server.simulateTransaction(await build(source, args, []));
-    if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+    if (rpc.Api.isSimulationError(sim)) throw new Error(`The honest version didn't pass, so the lab can't run: ${explain(sim.error)}`);
     return sim;
   }
 
   async function prepare(id) {
-    const policy = await read("policy", [nativeToScVal(token, { type: "address" })]);
-    if (!policy) throw new Error("The test token has no policy on this vault.");
+    let policy = null;
+    let best = null;
+    for (const t of tokens) {
+      const p = await read("policy", [nativeToScVal(t, { type: "address" })]).catch(() => null);
+      if (!p) continue;
+      const bal = BigInt(await read("balance", [nativeToScVal(vault, { type: "address" })], t).catch(() => 0n));
+      if (bal > BigInt(p.approval_threshold) + 1n) { policy = p; token = t; break; }
+      if (!best || bal > best.bal) best = { t, p, bal };
+    }
+    if (!policy) {
+      const need = best ? BigInt(best.p.approval_threshold) + 2n - best.bal : 0n;
+      throw new Error(best
+        ? `The vault needs a little more test money before the lab can run its honest control: add at least ${need} base units of this token at /faucet, then pay it into any cubby.`
+        : "No token on this vault has a payout policy.");
+    }
     const nonce = BigInt(await read("pq_nonce"));
     const threshold = BigInt(policy.approval_threshold);
     const daily = BigInt(policy.daily_limit);
