@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Approver device · Cubby</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#0B1310">
+<meta name="theme-color" content="#050505">
 <link rel="stylesheet" href="/shared.css">
 <style>
-  body{min-height:100vh;background:radial-gradient(90% 60% at 50% -10%,#E6E1FB 0%,var(--bg) 60%)}
+  body{min-height:100vh;background:radial-gradient(70% 50% at 50% -10%,rgba(255,255,255,.06) 0%,var(--bg) 60%)}
   .wrap{max-width:600px;margin:0 auto;padding:28px 16px 60px}
   .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
   .top a.back{font-size:13.5px;color:var(--mute);text-decoration:none}
   .sheet{border-radius:22px;overflow:hidden}
-  .head{background:radial-gradient(120% 140% at 90% 0%,#2A2160 0%,var(--night) 62%);color:#E9F1ED;padding:24px 26px}
+  .head{background:var(--panel) 62%);color:#F2F2F0;padding:24px 26px}
   .head h1{font-size:26px;color:#fff;margin:8px 0 6px}
   .head p{margin:0;color:#C9C2EE;font-size:14.5px}
   .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#B4A8F2;font-weight:600}
@@ -25,19 +25,19 @@
   .body{padding:20px 26px 26px}
   h2{font-size:16px;margin:0 0 8px}
   .keybox{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--sunk)}
-  .keybox.ok{background:#F4F1FE;border-color:#D8CFFA}
-  .keybox.bad{background:var(--out-soft);border-color:#E9BCAF}
+  .keybox.ok{background:rgba(123,97,224,.07);border-color:rgba(123,97,224,.38)}
+  .keybox.bad{background:var(--out-soft);border-color:rgba(255,122,107,.35)}
   .fp{font-family:var(--mono);font-size:13px}
   .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .row input{flex:1;min-width:220px;font-family:var(--mono);font-size:12.5px}
-  .req{border:1px solid #D8CFFA;border-radius:16px;padding:16px;margin-top:12px;background:#fff;animation:pop .35s var(--ease)}
+  .req{border:1px solid rgba(123,97,224,.38);border-radius:16px;padding:16px;margin-top:12px;background:var(--panel);animation:pop .35s var(--ease)}
   .req.focus{box-shadow:0 0 0 4px rgba(91,63,196,.15)}
-  .req .amt{font-family:var(--display);font-size:26px;font-weight:800}
+  .req .amt{font-family:var(--display);font-size:26px;font-weight:500}
   .req dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:12px 0 0;font-size:13.5px}
   .req dt{color:var(--mute)} .req dd{margin:0;overflow-wrap:anywhere}
   .req .st{font-size:13px;margin-top:10px}
-  .pqbtn{background:linear-gradient(180deg,#6A4FD6,#5B3FC4);border-color:#4E35AE;color:#fff;font-weight:600}
-  .lockchip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#5B3FC4;background:#EFEBFD;border-radius:999px;padding:2px 9px;margin-left:4px}
+  .pqbtn{background:#F4F4F2;border-color:#F4F4F2;color:#0A0A0A;font-weight:600}
+  .lockchip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#C3B5FF;background:rgba(123,97,224,.14);border-radius:999px;padding:2px 9px;margin-left:4px}
   .empty{color:var(--dim);font-size:14px;padding:18px 0 4px}
   .note{margin-top:16px;font-size:12.5px;color:var(--dim);line-height:1.6}
   .res.ok{color:var(--brand)}.res.bad{color:var(--out)}
@@ -48,7 +48,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="9" fill="#0F6E54"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
+    <a class="logo" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg>Cubby</a>
     <span style="display:flex;gap:10px;align-items:center"><span data-netswitch></span><a class="back" href="/app">Dashboard →</a></span>
   </div>
 

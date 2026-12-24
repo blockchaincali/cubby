@@ -6,79 +6,79 @@
 <title>Try to break the vault · Cubby</title>
 <meta name="description" content="Run real attacks against Cubby's live vault on Stellar testnet and watch the contract refuse every one, on chain.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0B1310">
+<meta name="theme-color" content="#050505">
 <link rel="stylesheet" href="/shared.css">
 <style>
   body{background:var(--bg)}
   .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
-  .nav{position:sticky;top:0;z-index:20;background:rgba(11,19,16,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--nightline)}
+  .nav{position:sticky;top:0;z-index:20;background:rgba(0,0,0,.6);backdrop-filter:blur(14px);border-bottom:1px solid var(--nightline)}
   .nav .wrap{display:flex;align-items:center;gap:18px;height:62px}
-  .logo{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font-family:var(--display);font-weight:800;font-size:18px}
+  .logo{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font-family:var(--display);font-weight:500;font-size:18px}
   .logo svg{width:28px;height:28px}
   .links{margin-left:auto;display:flex;gap:18px;align-items:center}
-  .links a{color:#BFD6CC;text-decoration:none;font-size:14px}
+  .links a{color:#BDBDB9;text-decoration:none;font-size:14px}
   .links a:hover,.links a[aria-current]{color:#fff}
-  .links .cta{background:var(--glow);color:#06281C;padding:8px 14px;border-radius:999px;font-weight:600}
+  .links .cta{background:#F4F4F2;color:#0A0A0A;padding:8px 15px;border-radius:11px;font-weight:500}
   @media (max-width:760px){.links{display:none}}
 
-  .hero{background:radial-gradient(110% 120% at 85% -10%,#1C4A3A 0%,var(--night) 58%);color:#E9F1ED;padding:64px 0 56px}
-  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#8FB9A6;font-weight:600}
+  .hero{background:radial-gradient(60% 80% at 80% 0%,rgba(255,255,255,.05),transparent 70%);color:#F2F2F0;padding:84px 0 64px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#9A9A96;font-weight:600}
   .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--glow);box-shadow:0 0 12px var(--glow);animation:pulse 2s infinite}
   @keyframes pulse{50%{opacity:.35}}
-  .hero h1{font-family:var(--display);font-size:clamp(40px,6vw,72px);line-height:1.02;letter-spacing:-.02em;color:#fff;margin:14px 0 16px}
-  .hero h1 em{font-style:normal;color:var(--glow)}
-  .hero p.sub{max-width:720px;font-size:17.5px;line-height:1.55;color:#BFD6CC;margin:0 0 26px}
+  .hero h1{font-family:var(--display);font-size:clamp(44px,7vw,96px);line-height:.98;letter-spacing:-.05em;font-weight:400;color:#D9D9D5;margin:16px 0 22px}
+  .hero h1 em{font-style:normal;color:#fff}
+  .hero p.sub{max-width:720px;font-size:17.5px;line-height:1.55;color:#BDBDB9;margin:0 0 26px}
   .hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
-  .btn{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:12px 18px;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;border:0;font-family:inherit}
-  .btn.glow{background:var(--glow);color:#06281C}
-  .btn.line{background:transparent;color:#E9F1ED;border:1px solid rgba(255,255,255,.22)}
+  .btn{display:inline-flex;align-items:center;gap:8px;border-radius:14px;padding:14px 22px;font-weight:500;font-size:15px;text-decoration:none;cursor:pointer;border:0;font-family:inherit}
+  .btn.glow{background:#F4F4F2;color:#0A0A0A;box-shadow:0 0 0 4px rgba(255,255,255,.06)}
+  .btn.line{background:transparent;color:#F2F2F0;border:1px solid rgba(255,255,255,.22)}
   .btn[disabled]{opacity:.55;cursor:wait}
 
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:-34px auto 0;position:relative}
-  .stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:var(--shadow)}
-  .stat b{display:block;font-family:var(--display);font-size:46px;line-height:1;letter-spacing:-.02em;color:var(--brand)}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px 24px;box-shadow:var(--shadow)}
+  .stat b{display:block;font-family:var(--display);font-size:46px;line-height:1;letter-spacing:-.03em;font-weight:400;color:var(--ink)}
   .stat b.zero{color:var(--ink)}
   .stat span{display:block;margin-top:8px;color:var(--mute);font-size:14px}
   @media (max-width:760px){.stats{grid-template-columns:1fr}}
 
   .how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:36px 0 10px}
-  .how div{padding:16px 18px;border-radius:14px;background:var(--sunk);font-size:14px;color:var(--mute)}
-  .how b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
-  .how .n{font-family:var(--mono);color:var(--brand2);font-size:12px;letter-spacing:.06em}
+  .how div{padding:18px 20px;border-radius:18px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--mute)}
+  .how b{display:block;color:var(--ink);font-size:15px;font-weight:500;margin-bottom:4px}
+  .how .n{font-family:var(--mono);color:var(--dim);font-size:12px;letter-spacing:.06em}
   @media (max-width:760px){.how{grid-template-columns:1fr}}
 
   .tablehead{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:40px 0 14px;flex-wrap:wrap}
-  .tablehead h2{font-family:var(--display);font-size:28px;margin:0}
+  .tablehead h2{font-family:var(--display);font-size:clamp(30px,3.6vw,44px);font-weight:400;letter-spacing:-.035em;margin:0}
   .tablehead p{margin:6px 0 0;color:var(--mute)}
   .list{border-top:1px solid var(--line)}
   .att{display:grid;grid-template-columns:34px 1.25fr 1fr 120px;gap:18px;align-items:start;padding:20px 4px;border-bottom:1px solid var(--line)}
   .att .num{font-family:var(--mono);color:var(--dim);padding-top:2px}
-  .att h3{margin:0 0 4px;font-size:16.5px}
+  .att h3{margin:0 0 4px;font-size:17px;font-weight:500;letter-spacing:-.01em}
   .att p{margin:0;color:var(--mute);font-size:14px}
-  .att .rule{display:inline-block;margin-top:8px;font-size:12px;font-family:var(--mono);color:var(--brand);background:var(--brand-soft);padding:3px 8px;border-radius:7px}
+  .att .rule{display:inline-block;margin-top:10px;font-size:12px;font-family:var(--mono);color:#BDBDB9;border:1px solid var(--line);padding:3px 10px;border-radius:999px}
   .verdict{font-family:var(--mono);font-size:13px;line-height:1.5}
   .verdict .v{font-weight:600}
-  .verdict .ok{color:var(--brand)}.verdict .bad{color:var(--out)}.verdict .wait{color:var(--dim)}
+  .verdict .ok{color:var(--in)}.verdict .bad{color:var(--out)}.verdict .wait{color:var(--dim)}
   .verdict small{display:block;color:var(--dim);font-size:12px}
-  .verdict a{color:var(--info)}
+  .verdict a{color:#BDBDB9}
   .steps{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px;color:var(--dim)}
   .steps li{display:flex;gap:6px;align-items:center}
-  .steps li.done{color:var(--brand)}
+  .steps li.done{color:var(--in)}
   .steps li.now::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid var(--brand2);border-right-color:transparent;animation:spin .7s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   .run{justify-self:end}
-  .run button{background:var(--night);color:#fff;border:0;border-radius:11px;padding:10px 16px;font-weight:600;font-family:inherit;cursor:pointer;min-width:96px}
-  .run button:hover{background:#1c2d26}
+  .run button{background:transparent;color:#fff;border:1px solid var(--line2);border-radius:11px;padding:10px 16px;font-weight:500;font-family:inherit;cursor:pointer;min-width:96px}
+  .run button:hover:not([disabled]){background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.35)}
   .run button[disabled]{opacity:.5;cursor:wait}
-  .att.control .run button{background:var(--brand)}
+  .att.control .run button{background:#F4F4F2;color:#0A0A0A;border-color:#F4F4F2}
   .att.flash{animation:flash 1.6s var(--ease)}
   @keyframes flash{0%{background:var(--brand-soft)}100%{background:transparent}}
   @media (max-width:860px){.att{grid-template-columns:28px 1fr}.att .verdict,.att .run{grid-column:2}.run{justify-self:start}}
 
-  .note{margin:34px 0;padding:18px 20px;border-radius:14px;background:var(--warn-soft);color:#5a3d00;font-size:14px;line-height:1.55}
-  .note b{color:#3d2a00}
+  .note{margin:34px 0;padding:18px 20px;border-radius:18px;background:var(--warn-soft);border:1px solid rgba(242,195,91,.25);color:#F2DDA2;font-size:14px;line-height:1.55}
+  .note b{color:#F2DDA2}
   .closed{margin:40px 0;padding:28px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
   footer{padding:30px 0 50px;color:var(--dim);font-size:13px}
   footer a{color:var(--mute)}
@@ -87,7 +87,7 @@
 </head>
 <body>
 <nav class="nav"><div class="wrap">
-  <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="9" fill="#0F6E54"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#fff"/><rect x="17" y="8" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="8" y="17" width="7" height="7" rx="2" fill="#fff" opacity=".5"/><rect x="17" y="17" width="7" height="7" rx="2" fill="#3DDC97"/></svg>Cubby</a>
+  <a class="logo" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg>Cubby</a>
   <div class="links"><a href="/">How it works</a><a href="/lab" aria-current="page">Try to break it</a><a href="/faucet">Test funds</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a><a class="cta" href="/app">Dashboard</a></div>
 </div></nav>
 
