@@ -107,6 +107,7 @@ export function explain(raw) {
   if (/Crypto/.test(s)) return "ML-DSA-65 signature check failed";
   if (/Auth/.test(s)) return "Authorization failed: the admin did not sign";
   if (/Contract, #10\b/.test(s)) return "The token contract refused: the vault's balance is too low";
+  if (/Contract, #13\b/.test(s)) return "The token contract refused: the recipient can't hold this token";
   const m = s.match(/Error\([^)]*\)/);
   return m ? m[0] : s.split("\n")[0].slice(0, 140);
 }
@@ -188,7 +189,7 @@ export function createLab({ server, passphrase, vault, tokens, admin, outsider, 
     const nonce = BigInt(await read("pq_nonce"));
     const threshold = BigInt(policy.approval_threshold);
     const daily = BigInt(policy.daily_limit);
-    const to = admin.publicKey();
+    const to = (outsider ?? admin).publicKey(); // an account that holds the token
     const customerId = 1n;
     const big = threshold + 1n;           // just above the approval limit
     const small = 1n; // well below it
@@ -200,7 +201,7 @@ export function createLab({ server, passphrase, vault, tokens, admin, outsider, 
       case "control": attack = honestBig; break;
       case "no-pq": attack = { ...honestBig, sig: null }; break;
       case "tamper-amount": attack = { ...honestBig, amount: big * 10n }; break;
-      case "tamper-to": attack = { ...honestBig, to: outsider?.publicKey() ?? Keypair.random().publicKey() }; break;
+      case "tamper-to": attack = { ...honestBig, to: outsider ? admin.publicKey() : Keypair.random().publicKey() }; break;
       case "replay": {
         if (nonce === 0n) throw new Error("The vault hasn't used an approval yet, so there's nothing to replay.");
         const old = { ...honestBig, nonce: nonce - 1n };
