@@ -425,6 +425,7 @@ const $ = (id) => document.getElementById(id);
 
 // rolling letters on buttons
 document.querySelectorAll("[data-roll]").forEach((el) => {
+  const host = el.closest("a,button"); if (host && !host.hasAttribute("aria-label")) host.setAttribute("aria-label", el.textContent.trim());
   el.innerHTML = el.textContent.trim().split(" ").map((w) => `<span class="w">${[...w].map((c, i) => `<span class="ch" style="--dy:${(Math.sin(i * 1.7) * 3).toFixed(1)}px;--rot:${(Math.cos(i * 2.3) * 7).toFixed(0)}deg;transition-delay:${i * 18}ms">${c}</span>`).join("")}</span>`).join("");
 });
 
@@ -460,7 +461,7 @@ addEventListener("scroll", () => $("nav").classList.toggle("solid", scrollY > 40
 
 // marquee
 const feats = [["One address per customer", "#how"], ["One vault contract", "#how"], ["Invoices that close themselves", "/app"], ["Hosted checkout", "/app"], ["Any Stellar wallet", "/app"], ["Signed webhooks", "#build"], ["Post-quantum approvals", "/approver"], ["Daily payout cap", "/lab"], ["Vault Lab", "/lab"], ["TypeScript SDK", "#build"], ["Live on mainnet", "/app"]];
-$("track").innerHTML = [...feats, ...feats].map(([t, h]) => `<a href="${h}">${t}</a>`).join("");
+$("track").innerHTML = [...feats, ...feats].map(([t, h]) => `<a href="${h}"${h === "/lab" ? ' data-testnet-href="/lab"' : ""}>${t}</a>`).join("");
 
 // reveal
 const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("on"), io.unobserve(e.target))), { threshold: 0.15 });
