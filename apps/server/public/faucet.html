@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("cubby.theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="stylesheet" href="/theme.css">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Get test funds · Cubby</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,22 +15,22 @@
 <meta name="theme-color" content="#050505">
 <link rel="stylesheet" href="/shared.css">
 <style>
-  body{min-height:100vh;background:radial-gradient(70% 50% at 50% -10%,rgba(255,255,255,.06) 0%,var(--bg) 60%)}
+  body{min-height:100vh;background:radial-gradient(70% 50% at 50% -10%,rgba(var(--c-ink-rgb),.06) 0%,var(--bg) 60%)}
   .wrap{max-width:560px;margin:0 auto;padding:28px 16px 60px}
   .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
   .top a.back{font-size:13.5px;color:var(--mute);text-decoration:none}
   .top a.back:hover{color:var(--ink)}
-  .head{background:var(--panel) 60%);color:#F2F2F0;border-radius:22px 22px 0 0;padding:24px 26px}
-  .head h1{font-size:26px;color:#fff;margin:8px 0 6px}
-  .head p{margin:0;color:#BDBDB9;font-size:14.5px}
-  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9A9A96;font-weight:600}
-  .eyebrow i{width:6px;height:6px;border-radius:50%;background:#3DDC97;box-shadow:0 0 10px #3DDC97}
+  .head{background:var(--panel) 60%);color:var(--c-hi2);border-radius:22px 22px 0 0;padding:24px 26px}
+  .head h1{font-size:26px;color:var(--c-hi);margin:8px 0 6px}
+  .head p{margin:0;color:var(--c-t4);font-size:14.5px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--c-mute);font-weight:600}
+  .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--c-mint);box-shadow:0 0 10px var(--c-mint)}
   .sheet{border-radius:22px;overflow:hidden}
   .body{padding:8px 26px 24px}
-  .st{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:18px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+  .st{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:18px 0;border-bottom:1px solid rgba(var(--c-ink-rgb),.07)}
   .st:last-child{border:none}
   .num{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:500;font-family:var(--display);background:var(--sunk);color:var(--mute);transition:all .3s}
-  .st.done .num{background:var(--brand2);color:#fff}
+  .st.done .num{background:var(--brand2);color:var(--c-hi)}
   .st.done .num::after{content:"✓"}.st.done .num span{display:none}
   .st h3{font-size:16px;margin:5px 0 4px}
   .st p{margin:0 0 10px;color:var(--mute);font-size:13.5px}
@@ -39,7 +42,7 @@
   .res{font-size:13px;margin-top:8px;min-height:1em}
   .res.ok{color:var(--brand)}.res.bad{color:var(--out)}
   .res a{font-family:var(--mono);font-size:12px}
-  .next{display:none;margin-top:6px;padding:16px;border-radius:14px;background:var(--brand-soft);border:1px solid rgba(255,255,255,.16);font-size:14px}
+  .next{display:none;margin-top:6px;padding:16px;border-radius:14px;background:var(--brand-soft);border:1px solid rgba(var(--c-ink-rgb),.16);font-size:14px}
   .next.show{display:block;animation:pop .35s var(--ease)}
   .next .row{margin-top:10px}
   .btnlink{display:inline-flex;align-items:center;text-decoration:none;font-weight:600;padding:9px 15px;border-radius:11px;min-height:40px}
@@ -172,5 +175,6 @@ $("tusd").onclick = async () => {
 };
 </script>
 <script src="/netswitch.js"></script>
+<script src="/theme.js"></script>
 </body>
 </html>

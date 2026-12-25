@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("cubby.theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="stylesheet" href="/theme.css">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Try to break the vault · Cubby</title>
 <meta name="description" content="Run real attacks against Cubby's live vault on Stellar testnet and watch the contract refuse every one, on chain.">
@@ -13,27 +16,27 @@
 <style>
   body{background:var(--bg)}
   .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
-  .nav{position:sticky;top:0;z-index:20;background:rgba(0,0,0,.6);backdrop-filter:blur(14px);border-bottom:1px solid var(--nightline)}
+  .nav{position:sticky;top:0;z-index:20;background:rgba(var(--c-bg-rgb),.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--nightline)}
   .nav .wrap{display:flex;align-items:center;gap:18px;height:62px}
-  .logo{display:flex;align-items:center;gap:9px;color:#fff;text-decoration:none;font-family:var(--display);font-weight:500;font-size:18px}
+  .logo{display:flex;align-items:center;gap:9px;color:var(--c-hi);text-decoration:none;font-family:var(--display);font-weight:500;font-size:18px}
   .logo svg{width:28px;height:28px}
   .links{margin-left:auto;display:flex;gap:18px;align-items:center}
-  .links a{color:#BDBDB9;text-decoration:none;font-size:14px}
-  .links a:hover,.links a[aria-current]{color:#fff}
-  .links .cta{background:#F4F4F2;color:#0A0A0A;padding:8px 15px;border-radius:11px;font-weight:500}
+  .links a{color:var(--c-t4);text-decoration:none;font-size:14px}
+  .links a:hover,.links a[aria-current]{color:var(--c-hi)}
+  .links .cta{background:var(--c-hi2);color:var(--c-lo);padding:8px 15px;border-radius:11px;font-weight:500}
   @media (max-width:760px){.links{display:none}}
 
-  .hero{background:radial-gradient(60% 80% at 80% 0%,rgba(255,255,255,.05),transparent 70%);color:#F2F2F0;padding:84px 0 64px}
-  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#9A9A96;font-weight:600}
+  .hero{background:radial-gradient(60% 80% at 80% 0%,rgba(var(--c-ink-rgb),.05),transparent 70%);color:var(--c-hi2);padding:84px 0 64px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--c-mute);font-weight:600}
   .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--glow);box-shadow:0 0 12px var(--glow);animation:pulse 2s infinite}
   @keyframes pulse{50%{opacity:.35}}
-  .hero h1{font-family:var(--display);font-size:clamp(44px,7vw,96px);line-height:.98;letter-spacing:-.05em;font-weight:400;color:#D9D9D5;margin:16px 0 22px}
-  .hero h1 em{font-style:normal;color:#fff}
-  .hero p.sub{max-width:720px;font-size:17.5px;line-height:1.55;color:#BDBDB9;margin:0 0 26px}
+  .hero h1{font-family:var(--display);font-size:clamp(44px,7vw,96px);line-height:.98;letter-spacing:-.05em;font-weight:400;color:var(--c-t3);margin:16px 0 22px}
+  .hero h1 em{font-style:normal;color:var(--c-hi)}
+  .hero p.sub{max-width:720px;font-size:17.5px;line-height:1.55;color:var(--c-t4);margin:0 0 26px}
   .hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
   .btn{display:inline-flex;align-items:center;gap:8px;border-radius:14px;padding:14px 22px;font-weight:500;font-size:15px;text-decoration:none;cursor:pointer;border:0;font-family:inherit}
-  .btn.glow{background:#F4F4F2;color:#0A0A0A;box-shadow:0 0 0 4px rgba(255,255,255,.06)}
-  .btn.line{background:transparent;color:#F2F2F0;border:1px solid rgba(255,255,255,.22)}
+  .btn.glow{background:var(--c-hi2);color:var(--c-lo);box-shadow:0 0 0 4px rgba(var(--c-ink-rgb),.06)}
+  .btn.line{background:transparent;color:var(--c-hi2);border:1px solid rgba(var(--c-ink-rgb),.22)}
   .btn[disabled]{opacity:.55;cursor:wait}
 
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:-34px auto 0;position:relative}
@@ -57,28 +60,28 @@
   .att .num{font-family:var(--mono);color:var(--dim);padding-top:2px}
   .att h3{margin:0 0 4px;font-size:17px;font-weight:500;letter-spacing:-.01em}
   .att p{margin:0;color:var(--mute);font-size:14px}
-  .att .rule{display:inline-block;margin-top:10px;font-size:12px;font-family:var(--mono);color:#BDBDB9;border:1px solid var(--line);padding:3px 10px;border-radius:999px}
+  .att .rule{display:inline-block;margin-top:10px;font-size:12px;font-family:var(--mono);color:var(--c-t4);border:1px solid var(--line);padding:3px 10px;border-radius:999px}
   .verdict{font-family:var(--mono);font-size:13px;line-height:1.5}
   .verdict .v{font-weight:600}
   .verdict .ok{color:var(--in)}.verdict .bad{color:var(--out)}.verdict .wait{color:var(--dim)}
   .verdict small{display:block;color:var(--dim);font-size:12px}
-  .verdict a{color:#BDBDB9}
+  .verdict a{color:var(--c-t4)}
   .steps{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px;color:var(--dim)}
   .steps li{display:flex;gap:6px;align-items:center}
   .steps li.done{color:var(--in)}
   .steps li.now::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid var(--brand2);border-right-color:transparent;animation:spin .7s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   .run{justify-self:end}
-  .run button{background:transparent;color:#fff;border:1px solid var(--line2);border-radius:11px;padding:10px 16px;font-weight:500;font-family:inherit;cursor:pointer;min-width:96px}
-  .run button:hover:not([disabled]){background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.35)}
+  .run button{background:transparent;color:var(--c-hi);border:1px solid var(--line2);border-radius:11px;padding:10px 16px;font-weight:500;font-family:inherit;cursor:pointer;min-width:96px}
+  .run button:hover:not([disabled]){background:rgba(var(--c-ink-rgb),.07);border-color:rgba(var(--c-ink-rgb),.35)}
   .run button[disabled]{opacity:.5;cursor:wait}
-  .att.control .run button{background:#F4F4F2;color:#0A0A0A;border-color:#F4F4F2}
+  .att.control .run button{background:var(--c-hi2);color:var(--c-lo);border-color:var(--c-hi2)}
   .att.flash{animation:flash 1.6s var(--ease)}
   @keyframes flash{0%{background:var(--brand-soft)}100%{background:transparent}}
   @media (max-width:860px){.att{grid-template-columns:28px 1fr}.att .verdict,.att .run{grid-column:2}.run{justify-self:start}}
 
-  .note{margin:34px 0;padding:18px 20px;border-radius:18px;background:var(--warn-soft);border:1px solid rgba(242,195,91,.25);color:#F2DDA2;font-size:14px;line-height:1.55}
-  .note b{color:#F2DDA2}
+  .note{margin:34px 0;padding:18px 20px;border-radius:18px;background:var(--warn-soft);border:1px solid rgba(242,195,91,.25);color:var(--c-warnlt);font-size:14px;line-height:1.55}
+  .note b{color:var(--c-warnlt)}
   .closed{margin:40px 0;padding:28px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
   footer{padding:30px 0 50px;color:var(--dim);font-size:13px}
   footer a{color:var(--mute)}
@@ -207,5 +210,6 @@ $("runAll").onclick = async () => {
 };
 load();
 </script>
+<script src="/theme.js"></script>
 </body>
 </html>

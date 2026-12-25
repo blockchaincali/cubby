@@ -1,0 +1,27 @@
+/* Cubby colour tokens, dark (default) and light. Pages use var(--c-*) for every colour they
+   don't take from their own palette, so switching html[data-theme] repaints everything. */
+:root{
+  --c-bg:#050505;--c-bg-rgb:5,5,5;--c-panel:#0C0C0C;--c-panel2:#141414;--c-edge:#2A2A2A;--c-ink-rgb:255,255,255;
+  --c-hi:#fff;--c-hi2:#F2F2F0;--c-t3:#D9D9D5;--c-t4:#BDBDB9;--c-mute:#9A9A96;--c-dim:#62625F;--c-lo:#0A0A0A;
+  --c-mint:#3DDC97;--c-mint2:#22B37E;--c-mintlt:#CFF5E2;--c-info:#9DB4FF;--c-info2:#9DB0E3;--c-violet:#C3B5FF;--c-violetlt:#C9C2EE;
+  --c-warn:#E0A93B;--c-warnlt:#F2DDA2;--c-bad:#FF7A6B;
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --c-bg:#F6F6F3;--c-bg-rgb:246,246,243;--c-panel:#FFFFFF;--c-panel2:#EFEFEA;--c-edge:#DCDCD5;--c-ink-rgb:12,12,11;
+  --c-hi:#0B0B0A;--c-hi2:#151514;--c-t3:#2B2B29;--c-t4:#45453F;--c-mute:#66665F;--c-dim:#8C8C85;--c-lo:#FFFFFF;
+  --c-mint:#0C9A60;--c-mint2:#0B8452;--c-mintlt:#0B7A4A;--c-info:#3552C8;--c-info2:#3F55A6;--c-violet:#5B3FC4;--c-violetlt:#4A3A8F;
+  --c-warn:#A66A00;--c-warnlt:#7A5200;--c-bad:#C93A2E;
+  /* the pages' own palettes */
+  --bg:#F6F6F3;--panel:#FFFFFF;--sunk:#EFEFEA;--card:#FFFFFF;--line:rgba(12,12,11,.09);--line2:rgba(12,12,11,.16);
+  --ink:#151514;--mute:#66665F;--dim:#8C8C85;--brand:#151514;--brand2:#0C9A60;--brand-ink:#FFFFFF;--brand-soft:rgba(12,154,96,.1);--glow:#0C9A60;
+  --in:#0C9A60;--out:#C93A2E;--out-soft:rgba(201,58,46,.08);--warn:#A66A00;--warn-soft:rgba(166,106,0,.1);--info:#3552C8;--info-soft:rgba(53,82,200,.08);
+  --night:#FFFFFF;--night2:#F3F3EF;--nightline:rgba(12,12,11,.08);--ok:#0C9A60;--no:#C93A2E;
+}
+html[data-theme="light"] body{background:var(--bg);color:var(--ink)}
+.themebtn{display:inline-grid;place-items:center;width:36px;height:36px;flex:none;border-radius:999px;border:1px solid var(--line2);background:transparent;color:inherit;cursor:pointer;padding:0;transition:background .2s,border-color .2s,transform .2s}
+.themebtn:hover{border-color:rgba(var(--c-ink-rgb),.35);background:rgba(var(--c-ink-rgb),.05)}
+.themebtn:active{transform:scale(.94)}
+.themebtn svg{width:17px;height:17px}
+.themebtn .sun{display:none}html[data-theme="light"] .themebtn .sun{display:block}html[data-theme="light"] .themebtn .moon{display:none}
+html.theming,html.theming *{transition:background-color .35s ease,color .35s ease,border-color .35s ease!important}

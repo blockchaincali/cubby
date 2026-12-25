@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("cubby.theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="stylesheet" href="/theme.css">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Approver device · Cubby</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,15 +15,15 @@
 <meta name="theme-color" content="#050505">
 <link rel="stylesheet" href="/shared.css">
 <style>
-  body{min-height:100vh;background:radial-gradient(70% 50% at 50% -10%,rgba(255,255,255,.06) 0%,var(--bg) 60%)}
+  body{min-height:100vh;background:radial-gradient(70% 50% at 50% -10%,rgba(var(--c-ink-rgb),.06) 0%,var(--bg) 60%)}
   .wrap{max-width:600px;margin:0 auto;padding:28px 16px 60px}
   .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
   .top a.back{font-size:13.5px;color:var(--mute);text-decoration:none}
   .sheet{border-radius:22px;overflow:hidden}
-  .head{background:var(--panel) 62%);color:#F2F2F0;padding:24px 26px}
-  .head h1{font-size:26px;color:#fff;margin:8px 0 6px}
-  .head p{margin:0;color:#C9C2EE;font-size:14.5px}
-  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#B4A8F2;font-weight:600}
+  .head{background:var(--panel) 62%);color:var(--c-hi2);padding:24px 26px}
+  .head h1{font-size:26px;color:var(--c-hi);margin:8px 0 6px}
+  .head p{margin:0;color:var(--c-violetlt);font-size:14.5px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--c-violet);font-weight:600}
   .eyebrow svg{width:15px;height:15px}
   .body{padding:20px 26px 26px}
   h2{font-size:16px;margin:0 0 8px}
@@ -36,8 +39,8 @@
   .req dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:12px 0 0;font-size:13.5px}
   .req dt{color:var(--mute)} .req dd{margin:0;overflow-wrap:anywhere}
   .req .st{font-size:13px;margin-top:10px}
-  .pqbtn{background:#F4F4F2;border-color:#F4F4F2;color:#0A0A0A;font-weight:600}
-  .lockchip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#C3B5FF;background:rgba(123,97,224,.14);border-radius:999px;padding:2px 9px;margin-left:4px}
+  .pqbtn{background:var(--c-hi2);border-color:var(--c-hi2);color:var(--c-lo);font-weight:600}
+  .lockchip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--c-violet);background:rgba(123,97,224,.14);border-radius:999px;padding:2px 9px;margin-left:4px}
   .empty{color:var(--dim);font-size:14px;padding:18px 0 4px}
   .note{margin-top:16px;font-size:12.5px;color:var(--dim);line-height:1.6}
   .res.ok{color:var(--brand)}.res.bad{color:var(--out)}
@@ -143,5 +146,6 @@ const es = new EventSource("/api/stream");
 es.addEventListener("approval", (e) => { const r = JSON.parse(e.data); reqs.set(r.id, r); render(); });
 </script>
 <script src="/netswitch.js"></script>
+<script src="/theme.js"></script>
 </body>
 </html>
