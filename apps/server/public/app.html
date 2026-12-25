@@ -188,6 +188,25 @@
     .invrow{grid-template-columns:minmax(0,1fr) auto}
   }
 .tnote{display:block;margin:0 0 14px;padding:12px 16px;border-radius:12px;border:1px solid rgba(61,220,151,.35);background:rgba(61,220,151,.07);color:inherit;text-decoration:none;font-size:14px;line-height:1.5}.tnote b{font-weight:600}.tnote span{color:var(--c-mint);font-weight:600;white-space:nowrap}.tnote:hover{border-color:var(--c-mint)}.tnote[hidden]{display:none}
+  .opbadge{margin-left:8px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--c-mint);border:1px solid rgba(61,220,151,.35);border-radius:999px;padding:1px 7px;vertical-align:1px}
+  .opform{display:flex;gap:8px;margin-top:12px}
+  .opform input{flex:1;min-width:0;height:40px;border-radius:11px;border:1px solid var(--line2);background:rgba(var(--c-ink-rgb),.04);color:inherit;padding:0 12px;font:inherit;font-size:14px}
+  .opform input:focus{outline:none;border-color:var(--c-mint);box-shadow:0 0 0 4px rgba(61,220,151,.12)}
+  .opform button{height:40px;width:44px;padding:0;border-radius:11px;font-size:17px}
+  .opform.busy input{background-image:linear-gradient(90deg,transparent,rgba(61,220,151,.12),transparent);background-size:200% 100%;animation:opshine 1.2s linear infinite}
+  @keyframes opshine{from{background-position:200% 0}to{background-position:-200% 0}}
+  .opchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .opchips button{height:auto;padding:5px 10px;border-radius:999px;font-size:12.5px;background:transparent;border:1px solid var(--line2);color:var(--c-mute)}
+  .opchips button:hover{color:var(--c-hi);border-color:rgba(var(--c-ink-rgb),.3)}
+  .opout{display:grid;gap:8px;margin-top:10px}
+  .opout:empty{display:none}
+  .opcard{display:flex;align-items:center;gap:10px;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font-size:13.5px;background:rgba(var(--c-ink-rgb),.03);animation:oprise .35s ease both}
+  @keyframes oprise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .opcard .ic{flex:none;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;background:rgba(var(--c-ink-rgb),.08)}
+  .opcard.ok .ic{background:rgba(61,220,151,.16);color:var(--c-mint)}.opcard.err .ic{background:rgba(255,122,107,.15);color:var(--c-bad)}.opcard.wait .ic{background:rgba(224,169,59,.15);color:var(--c-warn)}
+  .opcard .t{flex:1;min-width:0}.opcard .t small{display:block;color:var(--c-mute);font-size:12px;margin-top:1px}
+  .opcard button{height:32px;padding:0 12px;font-size:13px;flex:none}
+  .opcard a{color:var(--c-mint);font-weight:600;text-decoration:none;flex:none;font-size:13px}
 </style>
 </head>
 <body>
@@ -216,7 +235,14 @@
       <h1 id="greet">Good day.</h1>
       <div class="brief" aria-live="polite">
         <div class="av">C</div>
-        <div><div class="who">Cubby</div><div class="txt" id="brief"><span class="skel">Reading the vault and your books from the chain…</span></div></div>
+        <div style="flex:1;min-width:0"><div class="who">Cubby<span class="opbadge" id="opBadge" hidden>AI operator</span></div><div class="txt" id="brief"><span class="skel">Reading the vault and your books from the chain…</span></div>
+          <form class="opform" id="opForm" hidden autocomplete="off">
+            <input id="opIn" maxlength="600" placeholder="Tell Cubby what to do, e.g. bill Northwind 250 TUSD for January" aria-label="Instruction for the Cubby operator">
+            <button class="primary" id="opGo" aria-label="Send">→</button>
+          </form>
+          <div class="opchips" id="opChips" hidden></div>
+          <div class="opout" id="opOut"></div>
+        </div>
       </div>
       <div class="acts">
         <button class="primary" id="newInvBtn">New invoice</button>
@@ -453,6 +479,7 @@ async function boot() {
   x402Setup();
   await Promise.all([refresh(), hooks()]);
   brief();
+  if (cfg.operator) setupOperator();
   if (overview.ledger) setLedger(overview.ledger);
   const es = new EventSource("/api/stream");
   es.onmessage = (e) => onActivity(JSON.parse(e.data));
@@ -472,7 +499,7 @@ function onActivity(a) {
   if (a.type === "payment.received") { spark(a.customerId); bump("kpiIn"); pingRow(a.customerId); }
   if (a.type === "invoice.paid" || a.type === "invoice.partially_paid") bump("kpiOut");
   const line = narrate(a);
-  if (line) { sayQueue.push(line); clearTimeout(sayTimer); sayTimer = setTimeout(() => { say(sayQueue.join(" ")); sayQueue = []; }, 450); }
+  if (line && Date.now() > opQuiet) { sayQueue.push(line); clearTimeout(sayTimer); sayTimer = setTimeout(() => { say(sayQueue.join(" ")); sayQueue = []; }, 450); }
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(async () => { await refresh(); if (current) openCustomer(current, true); }, 400);
   return merged;
@@ -699,6 +726,67 @@ async function outflow(path, body, label) {
   }
 }
 
+
+// ---------- the AI operator (testnet): plain-English instructions become Cubby actions.
+// The model only plans; every action runs through the same endpoints as the buttons, and money
+// leaving the vault still meets the vault's on-chain policy and the post-quantum approver.
+const opHist = []; let opQuiet = 0;
+function setupOperator() {
+  $("opBadge").hidden = false; $("opForm").hidden = false; $("opChips").hidden = false;
+  const first = customers[0]?.label || "Northwind Studio";
+  const chips = [`Who still owes me money?`, `Bill ${first} 250 TUSD for the January retainer`, `Add Orbit Labs and bill them 120 TUSD`, `Sweep 600 TUSD to the treasury`];
+  $("opChips").innerHTML = chips.map((c) => `<button type="button">${esc(c)}</button>`).join("");
+  $("opChips").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("opIn").value = b.textContent; $("opForm").requestSubmit(); }));
+  $("opForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const text = $("opIn").value.trim(); if (!text) return;
+    $("opChips").hidden = true; $("opForm").classList.add("busy"); $("opGo").disabled = true; $("opIn").disabled = true; $("opOut").innerHTML = "";
+    say("Thinking it through…");
+    try {
+      const r = await api("/api/operator", { message: text, history: opHist });
+      opHist.push({ role: "user", content: text }, { role: "assistant", content: r.reply });
+      $("opIn").value = ""; opQuiet = Date.now() + 10000;
+      say(esc(r.reply || "Done.").replace(/\b(\d[\d,.]*\s?(?:TUSD|USDC|XLM))\b/g, "<b>$1</b>"));
+      await runActions(r.actions || []);
+    } catch (err) { say(esc(err.message)); }
+    $("opForm").classList.remove("busy"); $("opGo").disabled = false; $("opIn").disabled = false; $("opIn").focus();
+  };
+}
+function opCard(kind, icon, title, sub = "", tail = "") {
+  const d = document.createElement("div"); d.className = `opcard ${kind}`;
+  d.innerHTML = `<span class="ic">${icon}</span><span class="t">${title}${sub ? `<small>${sub}</small>` : ""}</span>${tail}`;
+  $("opOut").appendChild(d); return d;
+}
+async function runActions(actions) {
+  const ids = {};
+  for (const a of actions) {
+    if (a.error) { opCard("err", "!", "Skipped one step", esc(a.error)); continue; }
+    if (a.pendingCustomer) a.customerId = ids[a.customer.toLowerCase()];
+    try {
+      if (a.type === "create_customer") {
+        const c = await api("/api/customers", { label: a.label }); ids[a.label.toLowerCase()] = c.id;
+        opCard("ok", "✓", `${esc(c.label)} has a cubby`, `Their own address: ${short(c.cubby)}`);
+      } else if (a.type === "create_invoice") {
+        const i = await api("/api/invoices", { customerId: a.customerId, amount: a.amount, token: a.token, memo: a.memo });
+        const link = location.origin + "/pay/" + i.id;
+        opCard("ok", "✓", `${i.id} · ${esc(a.amount)} ${esc(a.token)} billed to ${esc(a.customer)}`, a.memo ? esc(a.memo) : "Pay link ready", `<a href="#" data-copy="${esc(link)}">Copy link</a>`)
+          .querySelector("[data-copy]").onclick = async (e) => { e.preventDefault(); await navigator.clipboard.writeText(link).catch(() => {}); toast("Pay link copied"); };
+      } else if (a.type === "refund" || a.type === "sweep") {
+        const what = a.type === "refund" ? `Refund ${esc(a.amount)} ${esc(a.token)} to ${esc(a.customer)}` : `Sweep ${esc(a.amount)} ${esc(a.token)} to the treasury`;
+        const card = opCard("wait", "↑", what, cfg.readOnly ? "This copy is read-only" : "Money leaves the vault: confirm, and the vault checks its payout policy", cfg.readOnly ? "" : `<button class="primary">Confirm</button>`);
+        const b = card.querySelector("button");
+        if (b) b.onclick = async () => {
+          b.disabled = true; b.textContent = "Sending…";
+          const path = a.type === "refund" ? `/api/customers/${a.customerId}/refund` : "/api/sweep";
+          const ok = await outflow(path, { token: a.token, amount: a.amount }, a.type === "refund" ? "Refund" : "Sweep");
+          if (ok) { card.className = "opcard ok"; card.querySelector(".ic").textContent = "✓"; card.querySelector("small").textContent = "Sent through the vault"; b.remove(); }
+          else { card.querySelector("small").textContent = "Above the vault's limit: waiting for the post-quantum approver's signature"; b.textContent = "Waiting for approval"; }
+        };
+      }
+    } catch (err) { opCard("err", "!", "That step didn't go through", esc(err.message)); }
+  }
+  if (actions.length) refresh();
+}
 // ---------- actions
 $("addCust").onclick = async () => {
   const label = $("newCust").value.trim(); if (!label) return $("newCust").focus();

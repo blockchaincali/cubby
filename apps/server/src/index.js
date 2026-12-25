@@ -15,6 +15,7 @@ import { deliver } from "./webhooks.js";
 import { mountX402, runAgent, lastError as x402Error } from "./x402.js";
 import { createCctp } from "./cctp.js";
 import { createLab } from "./lab.js";
+import { createOperator } from "./operator.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // A failed background task (an RPC hiccup, a dropped stream) shouldn't take the whole server down.
@@ -73,6 +74,7 @@ function toUnits(amount, decimals) {
   if (frac.length > decimals) throw httpError(400, `Too many decimals (max ${decimals})`);
   return BigInt(whole) * 10n ** BigInt(decimals) + BigInt(frac.padEnd(decimals, "0") || "0");
 }
+const fmtUnits = (v, d) => { const n = BigInt(v), neg = n < 0n, a = neg ? -n : n, w = a / 10n ** BigInt(d), f = (a % 10n ** BigInt(d)).toString().padStart(d, "0").replace(/0+$/, ""); return `${neg ? "-" : ""}${w}${f ? `.${f}` : ""}`; };
 function httpError(status, message, extra = {}) {
   return Object.assign(new Error(message), { status, extra });
 }
@@ -314,6 +316,7 @@ async function loadIssuerFlags() {
 loadIssuerFlags();
 
 app.get("/api/config", (_req, res) => send(res, {
+  operator: operator.enabled ? { model: operator.model } : null,
   network: DEPLOYMENT.network, networkPassphrase: NETWORK, vault: VAULT, explorer: EXPLORER, tokens: TOKENS.map((t) => (issuerFlags[t.contract] ? { ...t, issuerFlags: issuerFlags[t.contract] } : t)),
   cctp: cctpToken() ? { usdc: cctp.config.usdc, forwarder: cctp.config.forwarder, relays: Boolean(admin), sources: cctp.sources.map(({ key, name, chainId, usdc, tokenMessenger, explorer, faucet, rpcUrl }) => ({ key, name, chainId, usdc, tokenMessenger, explorer, faucet, rpcUrl })) } : null,
   readOnly: !admin, x402: x402 ? { network: x402.caip, price: X402_PRICE, token: TOKENS[0].symbol } : null, faucet: DEPLOYMENT.network !== "mainnet" ? { xlm: true, tokens: demoPayer ? TOKENS.filter((t) => t.issuer).map((t) => t.symbol) : [] } : null, admin: ADMIN_ADDRESS, approver: approver?.publicKey() ?? DEPLOYMENT.approver,
@@ -615,6 +618,18 @@ app.post("/api/lab/:id/run", wrap(async (req, res) => {
   const l = await getLab();
   if (!l) throw httpError(404, "The Vault Lab runs on the testnet copy only.");
   try { send(res, await l.run(req.params.id)); } catch (e) { throw httpError(e.status || 502, e.message); }
+}));
+
+// ------------------------------------------------------------------ the operator (AI, testnet)
+const operator = createOperator({ books, tokens: TOKENS, network: DEPLOYMENT.network, vault: VAULT, vaultBalance, tokenBy, toUnits, fmt: fmtUnits });
+app.post("/api/operator", wrap(async (req, res) => {
+  if (!operator.enabled) throw httpError(404, "The operator isn't switched on for this copy.");
+  const msg = String(req.body?.message || "").trim();
+  if (!msg) throw httpError(400, "Tell the operator what to do.");
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const why = operator.allow(ip); if (why) throw httpError(429, why);
+  try { send(res, await operator.ask(msg, Array.isArray(req.body?.history) ? req.body.history : [])); }
+  catch (e) { console.warn("[cubby] operator:", e.message); throw httpError(502, "The operator couldn't reach its model just now. Try again in a moment."); }
 }));
 
 app.get("/api/status", (_req, res) => send(res, { ledger: latestLedger, network: DEPLOYMENT.network }));

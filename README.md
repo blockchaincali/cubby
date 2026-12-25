@@ -84,7 +84,7 @@ On Railway (or any host), attach a volume and set `DATA_DIR` to it so the SQLite
 ```bash
 cd packages/sdk && npm install && npm test      # 23 SDK tests
 cd contracts && cargo test                      # 18 vault contract tests (needs Rust)
-cd apps/server && npm test                      # 9 server tests: approver device, x402, SQLite, CCTP hook data and messages
+cd apps/server && npm test                      # server tests: approver device, x402, SQLite, CCTP, Vault Lab, AI operator
 ```
 
 GitHub Actions runs both on every push, builds the contract with `stellar contract build`, and publishes the WASM and its SHA-256 to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest). `deploy:vault` checks that hash before deploying.
@@ -149,6 +149,7 @@ Finished and running:
 - **Vault contract** with an on-chain approval policy, daily limit and ML-DSA-65 post-quantum approval: replay, tampered amount, wrong recipient and wrong key are all rejected, and a signature made by the TypeScript SDK verifies in the contract (18 tests). Post-quantum approval costs about 2.9 million CPU instructions per outflow, well inside a transaction's budget.
 - **Payments to per-customer W-addresses**, attributed from the transfer event and reconciled against invoices: exact, partial and overpayments, with credit (23 SDK tests). Live on mainnet with real USDC, including a payment sent from a wallet's own send screen straight to a W-address ([`b751656e…545f`](https://stellar.expert/explorer/public/tx/b751656e8c45a61b0b73baaf76accdad852f9022b24b87b02729f2c410e5545f)).
 - **Approver device:** the post-quantum key lives in the approver's browser (`/approver`), never on the server. Messages built in the browser match the SDK and the contract byte for byte (server tests). The key can be **locked with a passkey** (Face ID, Touch ID, Windows Hello or a security key): the seed is encrypted with AES-GCM under a key derived from the passkey's PRF output, so a copied browser profile can't approve anything.
+- **AI operator (testnet):** tell the dashboard what to do in plain words ("bill Northwind 250 TUSD for January", "who still owes me?", "sweep 600 TUSD to the treasury"). A model on Orbio's inference gateway turns it into Cubby actions; the server checks each one against the real books, and the dashboard runs them through the same endpoints as the buttons. Money leaving the vault still meets the contract's payout policy, so above the threshold the post-quantum approver has to sign on their device: the agent can't get around it. Off on mainnet; needs `ORBIO_API_KEY` (and optionally `ORBIO_BASE_URL`, `ORBIO_MODEL`, default `anthropic/claude-haiku-5.5`).
 - **Any Stellar wallet** at checkout and on the faucet through the Stellar Wallets Kit, with a network check before signing.
 - **Issuer controls on show:** the dashboard reads each accepted asset's issuer flags from Horizon and shows whether the issuer can claw back or freeze balances. Circle's USDC: no clawback, trustlines revocable.
 - **x402 pay-per-call** into each API key's own W-address, on the official x402 packages, with an AI-agent demo in the dashboard and `npm run agent` (server tests cover the W-address checks).
