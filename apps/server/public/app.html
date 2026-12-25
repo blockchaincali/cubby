@@ -188,6 +188,9 @@
     .invrow{grid-template-columns:minmax(0,1fr) auto}
   }
 .tnote{display:block;margin:0 0 14px;padding:12px 16px;border-radius:12px;border:1px solid rgba(61,220,151,.35);background:rgba(61,220,151,.07);color:inherit;text-decoration:none;font-size:14px;line-height:1.5}.tnote b{font-weight:600}.tnote span{color:var(--c-mint);font-weight:600;white-space:nowrap}.tnote:hover{border-color:var(--c-mint)}.tnote[hidden]{display:none}
+  .pqmsg{margin:14px 0 0;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.45;color:var(--c-bad);background:rgba(255,122,107,.08);border:1px solid rgba(255,122,107,.25)}
+  .pqmsg[data-kind="warn"]{color:var(--c-warn);background:rgba(224,169,59,.08);border-color:rgba(224,169,59,.28)}
+  .modal .box a{color:var(--c-mint)}
   .opbadge{margin-left:8px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--c-mint);border:1px solid rgba(61,220,151,.35);border-radius:999px;padding:1px 7px;vertical-align:1px}
   .opform{display:flex;gap:8px;margin-top:12px}
   .opform input{flex:1;min-width:0;height:40px;border-radius:11px;border:1px solid var(--line2);background:rgba(var(--c-ink-rgb),.04);color:inherit;padding:0 12px;font:inherit;font-size:14px}
@@ -698,21 +701,23 @@ async function pqApproval(req, label) {
   <div class="signers"><div class="signer ok">Admin · Ed25519<div class="mono dim">${short(cfg.admin)}</div><div class="st">✓ signs automatically</div></div>
   <div class="signer pq">Approver device · ML-DSA-65<div class="mono dim">key ${esc(req.fingerprint || "")}…</div><div class="st" id="pqSt">${here ? (key.protected ? "This browser holds the key 🔒" : "This browser holds the key") : "Waiting for the approver"}</div></div></div>
   <div style="display:flex;gap:14px;align-items:center;margin-top:12px"><img src="/qr.svg?d=${encodeURIComponent(link)}" alt="" width="104" height="104" style="border-radius:10px;border:1px solid var(--line)">
-  <div style="font-size:13.5px;color:var(--mute)">Scan on the approver's phone, or open <a href="${esc(link)}" target="_blank" rel="noopener">the approver page ↗</a>. Request <span class="mono">${esc(req.id)}</span> · nonce ${esc(req.nonce)}.</div></div>`,
+  <div style="font-size:13.5px;color:var(--mute)">Scan on the approver's phone, or open <a href="${esc(link)}" target="_blank" rel="noopener">the approver page ↗</a>. Request <span class="mono">${esc(req.id)}</span> · nonce ${esc(req.nonce)}.</div></div><p id="pqMsg" class="pqmsg" hidden></p>`,
     [["Cancel", "ghost", async () => { closeModal(); await api(`/api/approvals/${req.id}/reject`, {}).catch(() => {}); }],
      ...(here ? [["Approve on this device", "primary", async (b) => {
        b.disabled = true; b.textContent = key.protected ? "Unlock with your passkey…" : "Signing with ML-DSA-65…";
-       try { await mod.approve(req, cfg.vault); } catch (e) { $("mBody").insertAdjacentHTML("beforeend", `<p style="color:var(--out)">${esc(e.message)}</p>`); b.disabled = false; b.textContent = "Approve on this device"; }
+       try { await mod.approve(req, cfg.vault); } catch (e) { pqNote(e.message, /busy/i.test(e.message) ? "warn" : "bad"); b.disabled = false; b.textContent = "Approve again"; }
      }]] : [])]);
   const onUpdate = (ev) => {
     const r = ev.detail; if (r.id !== req.id) return;
     if (r.status === "done") { window.removeEventListener("cubby:approval", onUpdate); closeModal(); toast(`${label} sent · approved with a post-quantum signature`); refresh(); }
-    else if (r.status === "failed" || r.status === "rejected") { window.removeEventListener("cubby:approval", onUpdate); $("pqSt") && ($("pqSt").textContent = r.status === "rejected" ? "Rejected by the approver" : "Failed"); if (r.error) $("mBody").insertAdjacentHTML("beforeend", `<p style="color:var(--out)">${esc(r.error)}</p>`); }
+    else if (r.status === "failed" || r.status === "rejected") { window.removeEventListener("cubby:approval", onUpdate); $("pqSt") && ($("pqSt").textContent = r.status === "rejected" ? "Rejected by the approver" : "Failed"); if (r.error) pqNote(r.error); }
+    else if (r.status === "pending" && r.error && $("pqSt")) { $("pqSt").textContent = "Network busy · approve again"; pqNote(r.error, "warn"); }
     else if (r.status === "submitting" && $("pqSt")) $("pqSt").textContent = "Signed · sending on Stellar…";
   };
   window.addEventListener("cubby:approval", onUpdate);
 }
 
+function pqNote(msg, kind = "bad") { const el = $("pqMsg"); if (!el) return; el.hidden = false; el.dataset.kind = kind; el.textContent = msg; }
 async function outflow(path, body, label) {
   try { await api(path, body); toast(`${label} sent through the vault`); closeModal(); return true; }
   catch (e) {

@@ -9,7 +9,7 @@ import {
   Asset, BASE_FEE, Contract, Keypair, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 import { Books, Watcher, cubbyAddress, outflowMessage, pqVerify } from "cubby-sdk";
-import { chain } from "./chain.js";
+import { chain, isTransient } from "./chain.js";
 import { openStore } from "./store.js";
 import { deliver } from "./webhooks.js";
 import { mountX402, runAgent, lastError as x402Error } from "./x402.js";
@@ -534,11 +534,18 @@ app.post("/api/approvals/:id/sign", wrap(async (req, res) => {
     a.status = "done";
     a.result = { hash: r.hash, explorer: txUrl(r.hash) };
   } catch (e) {
-    a.status = "failed";
-    a.error = outflowError(e).message;
+    if (isTransient(e)) {
+      // Stellar's RPC was overloaded and nothing reached the ledger: the nonce is unused, so the
+      // same request can simply be approved again.
+      a.status = "pending";
+      a.error = "Stellar's network was busy and the payout wasn't sent. Approve again in a moment.";
+    } else {
+      a.status = "failed";
+      a.error = outflowError(e).message;
+    }
   }
   for (const c of sseClients) c.write(`event: approval\ndata: ${json(approvalView(a))}\n\n`);
-  if (a.status === "failed") throw httpError(409, a.error);
+  if (a.status !== "done") throw httpError(a.status === "pending" ? 503 : 409, a.error);
   send(res, approvalView(a));
 }));
 

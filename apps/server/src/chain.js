@@ -4,6 +4,41 @@ import {
   Address, BASE_FEE, Contract, Operation, TransactionBuilder, authorizeEntry, rpc,
 } from "@stellar/stellar-sdk";
 
+// Public Stellar RPC nodes shed load with errors like "preflight queue full; retry later" or a
+// TRY_AGAIN_LATER send status. Those say nothing about the transaction itself, so every RPC call
+// that simulates or submits retries them a few times with backoff before giving up.
+const TRANSIENT = /queue full|retry later|try again|too many requests|rate limit|\b(429|502|503|504)\b|timeout|timed out|ECONNRESET|socket hang up|fetch failed/i;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const isTransient = (e) => TRANSIENT.test(`${e?.message || ""} ${e?.response?.status || ""}`);
+export async function withRetry(fn, { tries = 6, base = 700 } = {}) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      const msg = `${e?.message || ""} ${e?.response?.status || ""} ${JSON.stringify(e?.response?.data || "")}`;
+      if (i >= tries - 1 || !TRANSIENT.test(msg)) throw e;
+      await sleep(base * 2 ** i + Math.random() * 300);
+    }
+  }
+}
+if (!rpc.Server.prototype.__cubbyRetry) {
+  const P = rpc.Server.prototype;
+  for (const m of ["simulateTransaction", "prepareTransaction", "getAccount", "getLatestLedger", "getEvents", "getTransaction"]) {
+    const orig = P[m]; if (typeof orig !== "function") continue;
+    P[m] = function (...args) { return withRetry(() => orig.apply(this, args)); };
+  }
+  const send = P.sendTransaction;
+  P.sendTransaction = async function (...args) {
+    let r;
+    for (let i = 0; i < 6; i++) {
+      r = await withRetry(() => send.apply(this, args));
+      if (r?.status !== "TRY_AGAIN_LATER") return r;
+      await sleep(700 * 2 ** i);
+    }
+    return r;
+  };
+  P.__cubbyRetry = true;
+}
+
 export function chain({ rpcUrl, passphrase }) {
   const server = new rpc.Server(rpcUrl);
 
