@@ -207,6 +207,8 @@
   .opcard .t{flex:1;min-width:0}.opcard .t small{display:block;color:var(--c-mute);font-size:12px;margin-top:1px}
   .opcard button{height:32px;padding:0 12px;font-size:13px;flex:none}
   .opcard a{color:var(--c-mint);font-weight:600;text-decoration:none;flex:none;font-size:13px}
+  .opacts{display:flex;align-items:center;gap:12px;flex:none}.opacts .ghost{height:30px;padding:0 10px;font-size:12.5px;background:transparent;border:1px solid var(--line2);color:var(--c-mute)}
+  .opcard a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -769,8 +771,9 @@ async function runActions(actions) {
       } else if (a.type === "create_invoice") {
         const i = await api("/api/invoices", { customerId: a.customerId, amount: a.amount, token: a.token, memo: a.memo });
         const link = location.origin + "/pay/" + i.id;
-        opCard("ok", "✓", `${i.id} · ${esc(a.amount)} ${esc(a.token)} billed to ${esc(a.customer)}`, a.memo ? esc(a.memo) : "Pay link ready", `<a href="#" data-copy="${esc(link)}">Copy link</a>`)
-          .querySelector("[data-copy]").onclick = async (e) => { e.preventDefault(); await navigator.clipboard.writeText(link).catch(() => {}); toast("Pay link copied"); };
+        const card = opCard("ok", "✓", `${i.id} · ${esc(a.amount)} ${esc(a.token)} billed to ${esc(a.customer)}`, a.memo ? esc(a.memo) : "Pay link ready",
+          `<span class="opacts"><button type="button" class="ghost" data-copy title="Copy the pay link to send it">Copy</button><a href="${esc(link)}" target="_blank" rel="noopener">Open pay page ↗</a></span>`);
+        card.querySelector("[data-copy]").onclick = async () => { await navigator.clipboard.writeText(link).catch(() => {}); toast("Pay link copied"); };
       } else if (a.type === "refund" || a.type === "sweep") {
         const what = a.type === "refund" ? `Refund ${esc(a.amount)} ${esc(a.token)} to ${esc(a.customer)}` : `Sweep ${esc(a.amount)} ${esc(a.token)} to the treasury`;
         const card = opCard("wait", "↑", what, cfg.readOnly ? "This copy is read-only" : "Money leaves the vault: confirm, and the vault checks its payout policy", cfg.readOnly ? "" : `<button class="primary">Confirm</button>`);
