@@ -51,7 +51,7 @@ h2{font-weight:400;font-size:clamp(32px,4.2vw,54px);letter-spacing:-.035em;line-
 /* spec chips */
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .chips span{font-family:var(--mono);font-size:12px;color:#BDBDB9;border:1px solid var(--line);border-radius:999px;padding:5px 11px}
-.spec{font-family:var(--mono);font-size:12.5px;color:var(--dim);margin:-14px 0 30px;letter-spacing:.01em}
+.spec{font-family:var(--mono);font-size:12.5px;color:var(--dim);margin:clamp(-14px,-1.4vh,-6px) 0 clamp(16px,3vh,30px);letter-spacing:.01em}
 .spec b{font-weight:400;color:#9A9A96}
 /* network switch */
 .netswitch{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line2);gap:2px;font-size:12px;font-weight:500;white-space:nowrap}
@@ -64,17 +64,17 @@ h2{font-weight:400;font-size:clamp(32px,4.2vw,54px);letter-spacing:-.035em;line-
 @media (max-width:640px){.nav .netswitch{display:none}}
 
 /* hero */
-.hero{position:relative;min-height:100vh;display:flex;align-items:flex-end;padding:120px 0 0;overflow:hidden}
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-start;padding:clamp(84px,12vh,112px) 0 0;overflow:hidden}
 #waves{position:absolute;inset:0;width:100%;height:100%;opacity:.95}
 .hero::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,var(--bg));pointer-events:none}
 .hero .wrap{position:relative;z-index:2;width:100%}
-h1{font-weight:400;font-size:clamp(52px,9.4vw,132px);line-height:.95;letter-spacing:-.055em;margin:0 0 30px}
+h1{font-weight:400;font-size:clamp(46px,min(9vw,14.5vh),132px);line-height:.95;letter-spacing:-.055em;margin:0 0 clamp(16px,3vh,30px)}
 h1 .l2{display:block;color:#fff}
 h1 .l1{display:block;color:#D9D9D5}
-.sub{font-size:clamp(17px,1.5vw,20px);color:#C4C4C0;max-width:620px;margin:0 0 34px}
+.sub{font-size:clamp(16px,min(1.5vw,2.4vh),20px);color:#C4C4C0;max-width:620px;margin:0 0 clamp(18px,3.4vh,34px)}
 .ctas{display:flex;gap:12px;flex-wrap:wrap}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line2);margin-top:64px}
-.stats div{padding:22px 0 30px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line2);margin-top:clamp(26px,5.5vh,64px)}
+.stats div{padding:clamp(14px,2.4vh,22px) 0 clamp(16px,3vh,30px)}
 .stats dt{font-size:13.5px;color:var(--mute)}
 .stats dd{margin:8px 0 0;font-size:clamp(22px,2.4vw,30px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 @media (max-width:760px){.stats{grid-template-columns:1fr 1fr}}
@@ -434,31 +434,42 @@ document.querySelectorAll("[data-roll]").forEach((el) => window.cubbyRoll(el));
 // nav
 addEventListener("scroll", () => $("nav").classList.toggle("solid", scrollY > 40), { passive: true });
 
-// flowing lines
+// flowing lines: gradients built once per size, ~30 fps, paused when the hero is off screen or the tab is hidden
 (() => {
-  const c = $("waves"), x = c.getContext("2d"); let w, h, dpr, t = 0;
+  const c = $("waves"), x = c.getContext("2d", { alpha: true }); let w = 0, h = 0, t = 0, grads = [], running = false, visible = true, last = 0, raf = 0;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); w = c.clientWidth; h = c.clientHeight; c.width = w * dpr; c.height = h * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  size(); addEventListener("resize", size);
-  const N = 64;
-  const draw = () => {
+  const N = 56, STEP = 18, FRAME = 1000 / 30;
+  const size = () => {
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    w = c.clientWidth; h = c.clientHeight; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    grads = Array.from({ length: N }, (_, i) => {
+      const p = i / N, a = 0.08 + 0.5 * Math.pow(Math.sin(p * Math.PI), 2.5), g = x.createLinearGradient(0, 0, w, 0);
+      g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.35, `rgba(255,255,255,${a})`); g.addColorStop(0.75, `rgba(255,255,255,${a * 0.6})`); g.addColorStop(1, "rgba(255,255,255,0)");
+      return g;
+    });
+  };
+  const paint = () => {
     x.clearRect(0, 0, w, h);
     for (let i = 0; i < N; i++) {
-      const p = i / N, base = h * (0.16 + p * 0.36);
-      const g = x.createLinearGradient(0, 0, w, 0);
-      const a = 0.08 + 0.5 * Math.pow(Math.sin(p * Math.PI), 2.5);
-      g.addColorStop(0, `rgba(255,255,255,0)`); g.addColorStop(0.35, `rgba(255,255,255,${a})`); g.addColorStop(0.75, `rgba(255,255,255,${a * 0.6})`); g.addColorStop(1, `rgba(255,255,255,0)`);
-      x.strokeStyle = g; x.lineWidth = i % 11 === 0 ? 1.6 : 0.8; x.beginPath();
-      for (let X = -20; X <= w + 20; X += 14) {
-        const u = X / w;
-        const y = base + Math.sin(u * 2.6 + t * 0.6 + p * 1.6) * h * 0.13 + Math.sin(u * 7.3 - t * 0.35 + p * 5) * h * 0.025 + (u - 0.5) * h * 0.18 * (1 - p);
+      const p = i / N, base = h * (0.16 + p * 0.36), tilt = h * 0.18 * (1 - p), a1 = t * 0.6 + p * 1.6, a2 = -t * 0.35 + p * 5;
+      x.strokeStyle = grads[i]; x.lineWidth = i % 11 === 0 ? 1.6 : 0.8; x.beginPath();
+      for (let X = -20; X <= w + 20; X += STEP) {
+        const u = X / w, y = base + Math.sin(u * 2.6 + a1) * h * 0.13 + Math.sin(u * 7.3 + a2) * h * 0.025 + (u - 0.5) * tilt;
         X < 0 ? x.moveTo(X, y) : x.lineTo(X, y);
       }
       x.stroke();
     }
-    t += 0.008; if (!still) requestAnimationFrame(draw);
   };
-  draw();
+  const loop = (now) => {
+    raf = 0; if (!running) return;
+    if (now - last >= FRAME) { t += 0.008 * Math.min(4, (now - last) / 16.7 || 1); last = now; paint(); }
+    raf = requestAnimationFrame(loop);
+  };
+  const update = () => { const go = !still && visible && !document.hidden; if (go && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop); } else if (!go) running = false; };
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { size(); paint(); }, 120); });
+  document.addEventListener("visibilitychange", update);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; update(); }).observe(c);
+  size(); paint(); update();
 })();
 
 // marquee

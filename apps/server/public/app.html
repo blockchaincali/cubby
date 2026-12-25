@@ -135,8 +135,8 @@
   .trace li::before{content:"✓";width:16px;height:16px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-size:10px;font-weight:500;display:grid;place-items:center;flex:none}
 
   /* drawer */
-  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(2px);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
-  .scrim.show{opacity:1;pointer-events:auto}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:40;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}
+  .scrim.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .25s}
   .drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);background:var(--bg);z-index:50;transform:translateX(104%);transition:transform .38s var(--ease);display:flex;flex-direction:column;box-shadow:-30px 0 60px -30px rgba(0,0,0,.35)}
   .drawer.show{transform:none}
   .dtop{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;background:var(--panel)}
