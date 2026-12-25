@@ -5,8 +5,8 @@
 Built during Stellar Hacks: Full Orbit (14 to 29 December 2026). Runs on Stellar **testnet** (hosted demo) and **mainnet** (real USDC proof).
 
 - **Demo video:** https://youtu.be/iLiIn0dAZzg
-- **Live app (mainnet, real USDC):** https://cubby.up.railway.app · [dashboard](https://cubby.up.railway.app/app)
-- **Live app (testnet, free):** https://cubby-testnet.up.railway.app · [dashboard](https://cubby-testnet.up.railway.app/app) · [faucet](https://cubby-testnet.up.railway.app/faucet)
+- **Try it here (testnet, free, recommended for judging):** https://cubby-testnet.up.railway.app · [dashboard](https://cubby-testnet.up.railway.app/app) · [faucet](https://cubby-testnet.up.railway.app/faucet). Every feature works here with test money, no real wallet funds needed.
+- **Live on mainnet (real USDC proof):** https://cubby.up.railway.app · [dashboard](https://cubby.up.railway.app/app)
 - Every page has a **Mainnet / Testnet** switch. The mainnet copy is read-only: anyone can create and pay an invoice, but no keys that move money are on the server.
 - **Vault contract (testnet):** [`CD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVELZZ`](https://stellar.expert/explorer/testnet/contract/CD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVELZZ), deployed from the [verified build](https://github.com/blockchaincali/cubby/releases/tag/vault-v1.0.0)
 

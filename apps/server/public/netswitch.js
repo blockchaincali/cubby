@@ -28,6 +28,9 @@
     if (!cfg.links?.testnet) { a.hidden = true; return; }
     a.href = cfg.links.testnet.replace(/\/$/, "") + a.dataset.testnetHref;
     if (a.dataset.testnetText) a.textContent = a.dataset.testnetText;
+    const label = a.dataset.testnetLabel, roll = a.querySelector("[data-roll]");
+    if (label && roll) { roll.textContent = label; window.cubbyRoll?.(roll); }
+    else if (label) a.textContent = label;
   });
   document.querySelectorAll("[data-only]").forEach((el) => { if (el.dataset.only !== here) el.hidden = true; });
   window.dispatchEvent(new CustomEvent("cubby:net", { detail: { cfg, here, otherUrl } }));

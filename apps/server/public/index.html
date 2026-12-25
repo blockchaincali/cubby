@@ -55,7 +55,7 @@ h2{font-weight:400;font-size:clamp(32px,4.2vw,54px);letter-spacing:-.035em;line-
 .spec b{font-weight:400;color:#9A9A96}
 /* network switch */
 .netswitch{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line2);gap:2px;font-size:12px;font-weight:500;white-space:nowrap}
-.netswitch[hidden]{display:none}
+.netswitch[hidden]{display:none}[hidden]{display:none!important}
 .netswitch a,.netswitch span{padding:4px 10px;border-radius:999px;text-decoration:none;color:#9A9A96;display:inline-flex;align-items:center;gap:6px}
 .netswitch a:hover{color:#fff;background:rgba(255,255,255,.07)}
 .netswitch .on{background:#F4F4F2;color:#0A0A0A}
@@ -246,7 +246,7 @@ footer .fine{margin-top:44px;color:var(--dim);font-size:13px;display:flex;justif
       <a href="/lab" data-testnet-href="/lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Try to break it</a>
       <a class="opt" href="#build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Developers</a>
       <a class="opt" href="/faucet" data-testnet-href="/faucet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c3 4 6 7 6 11a6 6 0 01-12 0c0-4 3-7 6-11z"/></svg>Test funds</a>
-      <a class="btn solid sm" href="/app" style="margin-left:8px"><span class="roll" data-roll>Dashboard</span></a>
+      <a class="btn solid sm" href="/app" data-testnet-href="/app" data-testnet-label="Try it free" style="margin-left:8px"><span class="roll" data-roll>Dashboard</span></a>
     </div>
   </div>
 </nav>
@@ -258,7 +258,8 @@ footer .fine{margin-top:44px;color:var(--dim);font-size:13px;display:flex;justif
     <p class="sub">Give each customer their own Stellar address. Money lands in one vault, tagged with who paid, and the invoice marks itself paid. No memos, no spreadsheets.</p>
     <p class="spec">Soroban vault <b>·</b> CAP-84 W-addresses <b>·</b> ML-DSA-65 approvals (CAP-87) <b>·</b> Stellar Protocol 30</p>
     <div class="ctas">
-      <a class="btn solid" href="/app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h14M13 6l6 6-6 6"/></svg><span class="roll" data-roll>Open the dashboard</span></a>
+      <a class="btn solid" href="/app" data-testnet-href="/app" data-testnet-label="Try it free on testnet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h14M13 6l6 6-6 6"/></svg><span class="roll" data-roll>Open the dashboard</span></a>
+      <a class="btn" href="/app" data-only="mainnet"><span class="roll" data-roll>See it live on mainnet</span></a>
       <a class="btn" href="/lab" data-testnet-href="/lab"><span class="roll" data-roll>Try to break it</span></a>
     </div>
     <dl class="stats">
@@ -401,7 +402,7 @@ footer .fine{margin-top:44px;color:var(--dim);font-size:13px;display:flex;justif
   <div class="wrap reveal">
     <h2>Stop matching payments by hand.</h2>
     <div class="ctas">
-      <a class="btn solid" href="/app"><span class="roll" data-roll>Open the dashboard</span></a>
+      <a class="btn solid" href="/app" data-testnet-href="/app" data-testnet-label="Try it free on testnet"><span class="roll" data-roll>Open the dashboard</span></a>
       <a class="btn" href="/faucet" data-testnet-href="/faucet"><span class="roll" data-roll>Get free test funds</span></a>
     </div>
   </div>
@@ -424,10 +425,11 @@ footer .fine{margin-top:44px;color:var(--dim);font-size:13px;display:flex;justif
 const $ = (id) => document.getElementById(id);
 
 // rolling letters on buttons
-document.querySelectorAll("[data-roll]").forEach((el) => {
-  const host = el.closest("a,button"); if (host && !host.hasAttribute("aria-label")) host.setAttribute("aria-label", el.textContent.trim());
+window.cubbyRoll = (el) => {
+  const host = el.closest("a,button"); if (host) host.setAttribute("aria-label", el.textContent.trim());
   el.innerHTML = el.textContent.trim().split(" ").map((w) => `<span class="w">${[...w].map((c, i) => `<span class="ch" style="--dy:${(Math.sin(i * 1.7) * 3).toFixed(1)}px;--rot:${(Math.cos(i * 2.3) * 7).toFixed(0)}deg;transition-delay:${i * 18}ms">${c}</span>`).join("")}</span>`).join("");
-});
+};
+document.querySelectorAll("[data-roll]").forEach((el) => window.cubbyRoll(el));
 
 // nav
 addEventListener("scroll", () => $("nav").classList.toggle("solid", scrollY > 40), { passive: true });
