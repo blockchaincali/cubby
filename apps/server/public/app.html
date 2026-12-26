@@ -715,13 +715,14 @@ async function pqApproval(req, label) {
     else if (r.status === "submitting" && $("pqSt")) $("pqSt").textContent = "Signed · sending on Stellar…";
   };
   window.addEventListener("cubby:approval", onUpdate);
+  return req.id;
 }
 
 function pqNote(msg, kind = "bad") { const el = $("pqMsg"); if (!el) return; el.hidden = false; el.dataset.kind = kind; el.textContent = msg; }
 async function outflow(path, body, label) {
   try { await api(path, body); toast(`${label} sent through the vault`); closeModal(); return true; }
   catch (e) {
-    if (e.needsApproval && e.pq && e.approval) { await pqApproval(e.approval, label); return false; }
+    if (e.needsApproval && e.pq && e.approval) return { pending: await pqApproval(e.approval, label) };
     if (e.needsApproval) {
       const idle = "Approve and send";
       modal("Second signature needed", approvalBody(label), [["Cancel", "ghost", closeModal], [idle, "primary", async (b) => {
@@ -787,8 +788,19 @@ async function runActions(actions) {
           b.disabled = true; b.textContent = "Sending…";
           const path = a.type === "refund" ? `/api/customers/${a.customerId}/refund` : "/api/sweep";
           const ok = await outflow(path, { token: a.token, amount: a.amount }, a.type === "refund" ? "Refund" : "Sweep");
-          if (ok) { card.className = "opcard ok"; card.querySelector(".ic").textContent = "✓"; card.querySelector("small").textContent = "Sent through the vault"; b.remove(); }
-          else { card.querySelector("small").textContent = "Above the vault's limit: waiting for the post-quantum approver's signature"; b.textContent = "Waiting for approval"; }
+          const sent = (note) => { card.className = "opcard ok"; card.querySelector(".ic").textContent = "✓"; card.querySelector("small").textContent = note; b.remove(); };
+          const retry = (note) => { card.querySelector("small").textContent = note; b.disabled = false; b.textContent = "Try again"; };
+          if (ok === true) sent("Sent through the vault");
+          else if (ok?.pending) {
+            card.querySelector("small").textContent = "Above the vault's limit: waiting for the post-quantum approver's signature"; b.textContent = "Waiting for approval";
+            const onUpd = (ev) => {
+              const r = ev.detail; if (r.id !== ok.pending) return;
+              if (r.status === "done") { window.removeEventListener("cubby:approval", onUpd); sent("Approved with a post-quantum signature and sent through the vault"); }
+              else if (r.status === "failed" || r.status === "rejected") { window.removeEventListener("cubby:approval", onUpd); retry(r.status === "rejected" ? "The approver rejected it" : (r.error || "The vault didn't send it")); }
+              else if (r.status === "submitting") b.textContent = "Sending on Stellar…";
+            };
+            window.addEventListener("cubby:approval", onUpd);
+          } else retry("It didn't go through. Check the message and try again.");
         };
       }
     } catch (err) { opCard("err", "!", "That step didn't go through", esc(err.message)); }
