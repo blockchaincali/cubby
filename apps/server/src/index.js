@@ -151,6 +151,14 @@ const watcher = new Watcher({
 });
 
 // ------------------------------------------------------------------ chain actions
+/** What the treasury (where sweeps go by default: the admin address) holds of a token. */
+async function treasuryBalance(token) {
+  try {
+    return String(scValToNative(await net.read({ source: ADMIN_ADDRESS, contractId: token, method: "balance", args: [nativeToScVal(ADMIN_ADDRESS, { type: "address" })] })));
+  } catch {
+    return null; // e.g. no trustline yet
+  }
+}
 async function vaultBalance(token) {
   try {
     return scValToNative(await net.read({ source: ADMIN_ADDRESS, contractId: VAULT, method: "balance", args: [nativeToScVal(token, { type: "address" })] }));
@@ -330,7 +338,7 @@ app.get("/api/config", (_req, res) => send(res, {
 }));
 
 app.get("/api/overview", wrap(async (_req, res) => {
-  const balances = await Promise.all(TOKENS.map(async (t) => ({ token: t.symbol, vault: await vaultBalance(t.contract) })));
+  const balances = await Promise.all(TOKENS.map(async (t) => ({ token: t.symbol, vault: await vaultBalance(t.contract), treasury: await treasuryBalance(t.contract) })));
   const invoices = [...books.invoices.values()];
   send(res, {
     balances,

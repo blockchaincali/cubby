@@ -260,6 +260,7 @@
       <div class="v"><span id="kVault">–</span><small id="kVaultSym"></small></div>
       <div class="s" id="kVault2"></div>
       <div class="s" id="kRisk" hidden></div>
+      <div class="s" id="kTreasury" hidden></div>
       <svg class="flow" id="flow" viewBox="0 0 520 190" role="img" aria-label="Each customer's address feeds one vault, which feeds your books">
         <defs>
           <radialGradient id="vg"><stop offset="0" style="stop-color:var(--c-panel2)"/><stop offset="1" style="stop-color:var(--c-panel)"/></radialGradient>
@@ -521,6 +522,9 @@ async function refresh() {
   $("kRisk").hidden = !risky.length;
   $("kRisk").textContent = risky.map((t) => `${t.symbol}: ${t.issuerFlags.clawback ? "⚠ issuer can claw back" : "✓ no clawback"}`).join(" · ");
   $("kRisk").title = cfg.tokens.filter((t) => t.issuerFlags).map((t) => { const f = t.issuerFlags; return `${t.symbol} issuer controls: ${f.clawback ? "CAN claw back balances" : "no clawback"} · ${f.freeze ? "can freeze trustlines" : "cannot freeze"} · ${f.allowlist ? "allowlist required" : "no allowlist"}`; }).join("\n");
+  const tre = overview.balances.filter((b) => b.treasury && b.treasury !== "0");
+  $("kTreasury").hidden = !cfg.admin;
+  $("kTreasury").innerHTML = `Treasury <a class="mono" href="${esc(cfg.explorer)}/account/${esc(cfg.admin)}" target="_blank" rel="noopener" title="Where sweeps go">${short(cfg.admin)} ↗</a>: ${tre.length ? tre.map((b) => `<b>${fmt(b.treasury)}</b> ${esc(b.token)}`).join(" · ") : "nothing swept yet"}`;
   $("kVault2").textContent = overview.balances.slice(1).filter((b) => b.vault !== null && b.vault !== "0").map((b) => `+ ${fmt(b.vault)} ${b.token}`).join(" · ");
   countTo($("kIn"), num(t0.received, t0.decimals)); $("kInSym").textContent = t0.token;
   countTo($("kDue"), num(t0.outstanding, t0.decimals)); $("kDueSym").textContent = t0.token;
