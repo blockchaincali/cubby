@@ -213,6 +213,7 @@ function outflowError(e) {
   const msg = String(e.message);
   if (/Error\(Contract, #2\)/.test(msg)) return httpError(409, "That's over the vault's daily outflow limit. It resets at midnight UTC.");
   if (/Error\(Contract, #10\)|balance is not sufficient|insufficient/i.test(msg)) return httpError(409, "The vault doesn't hold enough of that token.");
+  if (/Error\(Contract, #13\)/.test(msg)) return httpError(409, "The destination can't hold that token yet (no trustline). Add the token to that wallet, or send to an address that already holds it.");
   if (/Error\(Crypto/.test(msg)) return httpError(409, "The vault rejected the post-quantum signature (the nonce may have moved on). Open a new approval and sign again.");
   return httpError(502, msg);
 }
@@ -641,11 +642,26 @@ app.post("/api/operator", wrap(async (req, res) => {
 
 app.get("/api/status", (_req, res) => send(res, { ledger: latestLedger, network: DEPLOYMENT.network }));
 
+/** Testnet: sweeps go to the admin address by default, so make sure it can hold every issued token.
+ *  A changeTrust to an existing trustline is a no-op apart from the fee. */
+async function ensureTreasuryTrustlines() {
+  if (!admin || DEPLOYMENT.network === "mainnet") return;
+  const issued = TOKENS.filter((t) => t.issuer && t.issuer !== ADMIN_ADDRESS);
+  if (!issued.length) return;
+  const acct = await net.server.getAccount(ADMIN_ADDRESS);
+  const b = new TransactionBuilder(acct, { fee: String(Number(BASE_FEE) * issued.length), networkPassphrase: NETWORK });
+  for (const t of issued) b.addOperation(Operation.changeTrust({ asset: new Asset(t.symbol, t.issuer) }));
+  const tx = b.setTimeout(120).build(); tx.sign(admin);
+  const r = await net.send(tx);
+  console.log(`Treasury holds ${issued.map((t) => t.symbol).join(", ")} (${r.hash})`);
+}
+
 app.listen(port, () => {
   console.log(`Cubby on :${port} · vault ${VAULT} · ${DEPLOYMENT.network}${admin ? "" : " · read-only (no CUBBY_ADMIN_SECRET)"} · ${store.kind} at ${store.file}`);
   watcher.start();
   pulse();
   setInterval(pulse, 5000);
+  ensureTreasuryTrustlines().catch((e) => console.log(`Treasury trustlines: ${e.message}`));
   pqStatus(true).then((p) => console.log(`Post-quantum approver: ${p.registered ? `registered (${p.fingerprint}), key held on the approver device` : "not registered"}`));
 });
 
