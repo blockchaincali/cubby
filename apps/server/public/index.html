@@ -637,7 +637,7 @@ const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined
 .ag-hd small::before{content:"";width:6px;height:6px;border-radius:50%;background:#3DDC97}
 .ag-x{margin-left:auto;background:transparent;border:0;color:var(--a-mute);font-size:20px;cursor:pointer;width:34px;height:34px;border-radius:9px}
 .ag-x:hover{background:var(--a-hov);color:var(--a-ink)}
-.ag-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.ag-body{flex:1 1 auto;min-height:160px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
 .ag-m{max-width:88%;padding:11px 14px;border-radius:16px;font-size:14.5px;line-height:1.5;animation:agin .35s var(--ease)}
 .ag-m.bot{background:var(--a-bub);color:var(--a-ink);border:1px solid var(--a-line);border-bottom-left-radius:6px}
 .ag-m.me{align-self:flex-end;background:var(--a-acc);color:var(--a-acc-ink);border-bottom-right-radius:6px}
@@ -653,8 +653,8 @@ const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined
 .ag-go .bar{flex:1;height:3px;border-radius:3px;background:var(--a-line);overflow:hidden}
 .ag-go .bar i{display:block;height:100%;width:0;background:var(--a-ink);transition:width 2.2s linear}
 .ag-go a{color:var(--a-ink);text-decoration:none;white-space:nowrap}
-.ag-chips{display:flex;flex-direction:column;gap:7px;padding:0 16px 12px}
-.ag-chips button{font:inherit;font-size:13.5px;text-align:left;color:var(--a-chip);background:transparent;border:1px solid var(--a-line2);border-radius:12px;padding:10px 12px;cursor:pointer;transition:all .2s}
+.ag-chips{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 4px}.ag-chips:empty{display:none}
+.ag-chips button{font:inherit;font-size:13px;line-height:1.35;text-align:left;color:var(--a-chip);background:transparent;border:1px solid var(--a-line2);border-radius:999px;padding:7px 12px;cursor:pointer;transition:all .2s}
 .ag-chips button:hover{background:var(--a-hov);border-color:var(--a-mute);color:var(--a-ink)}
 .ag-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--a-line)}
 .ag-form input{flex:1;font:inherit;font-size:15px;color:var(--a-ink);background:var(--a-in);border:1px solid var(--a-line2);border-radius:12px;padding:11px 13px;outline:none}
@@ -683,7 +683,7 @@ const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const bold = (t) => esc(t).replace(/\b(\d[\d,.]*\s?(?:TUSD|USDC|EURC|PYUSD|USDT0|XLM))\b/g, "<b>$1</b>");
   let cfg = null, first = "Northwind Studio", hist = [], started = false, busy = false;
-  const body = $("agBody");
+  const body = $("agBody"); let greeted = false;
   const msg = (cls, html) => { const d = document.createElement("div"); d.className = "ag-m " + cls; d.innerHTML = html; body.appendChild(d); body.scrollTop = body.scrollHeight; return d; };
   const type = (el, html) => new Promise((done) => {
     const tmp = document.createElement("div"); tmp.innerHTML = html; const parts = [...tmp.childNodes].map((n) => [n.textContent, n.nodeName === "B"]);
@@ -698,7 +698,7 @@ const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined
     : a.type === "refund" ? `Refund ${esc(a.amount)} ${esc(a.token)} to ${esc(a.customer)}`
     : a.type === "sweep" ? `Sweep ${esc(a.amount)} ${esc(a.token)} to the treasury` : esc(a.type || "step");
   const chips = () => [`Who still owes me money?`, `Bill ${first} 250 TUSD for the January retainer`, `Add Orbit Labs and bill them 120 TUSD`, `Sweep 600 TUSD to the treasury`];
-  function renderChips(show) { $("agChips").innerHTML = show ? chips().map((c) => `<button type="button">${esc(c)}</button>`).join("") : ""; $("agChips").querySelectorAll("button").forEach((b) => (b.onclick = () => ask(b.textContent))); }
+  function renderChips(show) { if (show) body.appendChild($("agChips")); $("agChips").innerHTML = show ? chips().map((c) => `<button type="button">${esc(c)}</button>`).join("") : ""; $("agChips").querySelectorAll("button").forEach((b) => (b.onclick = () => ask(b.textContent))); }
 
   async function ask(text) {
     if (busy || !text.trim()) return; busy = true; renderChips(false); $("agIn").value = ""; $("agGo").disabled = true;
@@ -734,9 +734,9 @@ const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined
       if (test) t.insertAdjacentHTML("beforeend", `<div class="ag-go"><a href="${esc(test)}/?agent=1">Open Cubby on testnet →</a></div>`);
       return;
     }
-    fetch("/api/customers").then((r) => r.json()).then((cs) => { if (cs[0]?.label) { first = cs[0].label; renderChips(!hist.length); } }).catch(() => {});
-    const t = msg("bot", ""); await type(t, "Hi, I'm Cubby's operator. I run this vault's books: tell me what to do in plain English, or pick one below. Anything I set up opens in the dashboard so you can see it happen.");
-    renderChips(true); $("agIn").focus();
+    fetch("/api/customers").then((r) => r.json()).then((cs) => { if (cs[0]?.label) { first = cs[0].label; if (greeted) renderChips(!hist.length); } }).catch(() => {});
+    const t = msg("bot", ""); await type(t, "Hi, I'm Cubby's operator. Tell me what to do in plain English, or pick one below. Anything I set up opens in the dashboard so you can watch it happen.");
+    greeted = true; renderChips(true); $("agIn").focus();
   }
   function close() { $("agPanel").classList.remove("on"); $("agPanel").setAttribute("aria-hidden", "true"); $("agFab").classList.remove("open"); $("agFab").setAttribute("aria-expanded", "false"); }
   $("agFab").onclick = () => ($("agPanel").classList.contains("on") ? close() : open());
