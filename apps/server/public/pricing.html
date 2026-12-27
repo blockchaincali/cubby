@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("cubby.theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="stylesheet" href="/theme.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing · Cubby</title>
+<meta name="description" content="Cubby pricing: a small fee on each payment it reconciles, plus a flat plan when you grow. Paid in stablecoins, on chain, through your own vault's rules.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#050505">
+<link rel="stylesheet" href="/shared.css">
+<style>
+  body{min-height:100vh;background:radial-gradient(70% 40% at 50% -10%,rgba(var(--c-ink-rgb),.07) 0%,var(--bg) 60%)}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 22px 80px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:56px}
+  .top .nav{display:flex;gap:18px;align-items:center}
+  .top .nav a{font-size:14px;color:var(--mute);text-decoration:none;white-space:nowrap}.top .nav a:hover{color:var(--ink)}
+  .top .nav a.cta{background:var(--c-hi2);color:var(--c-lo);padding:8px 15px;border-radius:11px;font-weight:500}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--c-mute);font-weight:600}
+  .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--c-mint);box-shadow:0 0 10px var(--c-mint)}
+  h1{font-family:var(--display);font-size:clamp(38px,6vw,72px);font-weight:400;letter-spacing:-.045em;line-height:1.02;margin:16px 0 18px;color:var(--c-hi)}
+  h1 em{font-style:normal;color:var(--c-t4)}
+  .lead{max-width:640px;font-size:17px;line-height:1.6;color:var(--c-t4);margin:0}
+  h2{font-family:var(--display);font-size:clamp(28px,3.4vw,40px);font-weight:400;letter-spacing:-.035em;margin:0 0 8px;color:var(--c-hi)}
+  .sub{color:var(--mute);margin:0 0 26px;font-size:15px}
+  section{margin-top:96px}
+
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
+  .plan{position:relative;border:1px solid var(--line);border-radius:22px;padding:26px;background:var(--card,rgba(var(--c-ink-rgb),.02));display:flex;flex-direction:column;gap:16px;transition:border-color .3s,transform .3s var(--ease)}
+  .plan:hover{border-color:var(--line2);transform:translateY(-3px)}
+  .plan.feat{border-color:rgba(61,220,151,.45);box-shadow:0 30px 70px -40px rgba(61,220,151,.35)}
+  .plan .tag{position:absolute;top:-11px;left:24px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:999px;background:var(--c-mint);color:#04140c}
+  .plan .tag.you{background:var(--c-hi2);color:var(--c-lo)}
+  .plan h3{margin:0;font-size:18px;font-weight:500}
+  .plan .blurb{margin:-8px 0 0;color:var(--mute);font-size:14px}
+  .price{display:flex;align-items:baseline;gap:8px}
+  .price b{font-family:var(--display);font-size:46px;font-weight:400;letter-spacing:-.04em;color:var(--c-hi)}
+  .price span{color:var(--mute);font-size:14px}
+  .fee{font-family:var(--mono);font-size:13px;color:var(--c-t3);padding:10px 12px;border-radius:12px;background:rgba(var(--c-ink-rgb),.04);border:1px solid var(--line)}
+  .fee b{color:var(--c-mint);font-weight:500}
+  .plan ul{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:14px;color:var(--c-t3)}
+  .plan li{display:flex;gap:9px;align-items:flex-start}
+  .plan li::before{content:"";flex:none;width:16px;height:16px;margin-top:2px;border-radius:50%;background:rgba(61,220,151,.14) center/10px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233DDC97' stroke-width='3'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E")}
+  .plan li.lim::before{background:rgba(var(--c-ink-rgb),.06) center/8px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23999'%3E%3Ccircle cx='12' cy='12' r='6'/%3E%3C/svg%3E")}
+  .plan .go{margin-top:auto;display:flex;justify-content:center;text-decoration:none;font-weight:500;font-size:15px;padding:13px 18px;border-radius:13px;border:1px solid var(--line2);color:var(--c-hi)}
+  .plan .go:hover{background:rgba(var(--c-ink-rgb),.06)}
+  .plan.feat .go{background:var(--c-hi2);color:var(--c-lo);border-color:var(--c-hi2)}
+
+  .calc{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;border:1px solid var(--line);border-radius:24px;padding:28px;background:rgba(var(--c-ink-rgb),.02)}
+  .ctl{display:grid;gap:26px;align-content:start}
+  .ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--mute);margin-bottom:12px}
+  .ctl label b{font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:-.03em;color:var(--c-hi)}
+  .ctl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;min-height:0;padding:0;border:0;box-shadow:none;margin:8px 0;border-radius:6px;background:linear-gradient(90deg,var(--c-mint) var(--p,30%),rgba(var(--c-ink-rgb),.12) var(--p,30%));outline:none}
+  .ctl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--c-hi2);border:4px solid var(--bg);box-shadow:0 0 0 1px var(--line2);cursor:grab}
+  .ctl input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--c-hi2);border:4px solid var(--bg);cursor:grab}
+  .hint{font-size:13px;color:var(--dim);line-height:1.55}
+  .bars{display:grid;gap:12px;align-content:start}
+  .bar{display:grid;grid-template-columns:86px 1fr 120px;align-items:center;gap:12px;font-size:14px}
+  .bar .tr{height:34px;border-radius:10px;background:rgba(var(--c-ink-rgb),.05);overflow:hidden}
+  .bar .tr i{display:block;height:100%;border-radius:10px;background:rgba(var(--c-ink-rgb),.18);transition:width .5s var(--ease)}
+  .bar.best .tr i{background:linear-gradient(90deg,rgba(61,220,151,.55),var(--c-mint))}
+  .bar .amt{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:13.5px}
+  .bar.best .amt{color:var(--c-mint)}
+  .verdict{margin-top:8px;padding:14px 16px;border-radius:14px;background:rgba(61,220,151,.07);border:1px solid rgba(61,220,151,.3);font-size:14.5px;line-height:1.5}
+  .verdict b{color:var(--c-hi)}
+  .cmp{font-size:13px;color:var(--dim);margin-top:8px}
+
+  .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .step{border:1px solid var(--line);border-radius:20px;padding:22px}
+  .step .n{font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .step h3{margin:8px 0 6px;font-size:16.5px;font-weight:500}
+  .step p{margin:0;color:var(--mute);font-size:14px;line-height:1.55}
+  .step code{font-family:var(--mono);font-size:12px;color:var(--c-t3);background:rgba(var(--c-ink-rgb),.06);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:14px 12px;border-bottom:1px solid var(--line)}
+  th{font-weight:500;color:var(--mute);font-size:13px}
+  td:first-child{color:var(--c-t3)}
+  td:not(:first-child),th:not(:first-child){text-align:center}
+  .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:20px;padding:6px 10px}
+
+  .faq{display:grid;grid-template-columns:1fr 1fr;gap:10px 28px}
+  details{border-bottom:1px solid var(--line);padding:16px 0}
+  summary{cursor:pointer;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+  summary::after{content:"+";color:var(--mute);font-size:20px;line-height:1;transition:transform .25s}
+  details[open] summary::after{transform:rotate(45deg)}
+  details p{margin:10px 0 0;color:var(--mute);font-size:14px;line-height:1.6}
+  .end{text-align:center;padding:60px 20px;border:1px solid var(--line);border-radius:28px;background:radial-gradient(60% 80% at 50% 0%,rgba(61,220,151,.08),transparent 70%)}
+  .end .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+  .end a{text-decoration:none;font-weight:500;padding:14px 22px;border-radius:14px;border:1px solid var(--line2);color:var(--c-hi)}
+  .end a.p{background:var(--c-hi2);color:var(--c-lo);border-color:var(--c-hi2)}
+  footer{margin-top:60px;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer a{color:var(--mute)}
+  .rv{opacity:0;transform:translateY(14px);transition:opacity .7s var(--ease),transform .7s var(--ease)}.rv.in{opacity:1;transform:none}
+
+  @media (max-width:900px){.plans,.flow{grid-template-columns:1fr}.calc{grid-template-columns:1fr;padding:20px}.faq{grid-template-columns:1fr}section{margin-top:72px}}
+  @media (max-width:640px){.wrap{padding:18px 16px 60px}.top{margin-bottom:36px}.top .nav a:not(.cta){display:none}.bar{grid-template-columns:64px 1fr 96px;gap:8px;font-size:13px}.plan{padding:22px}.price b{font-size:40px}th,td{padding:12px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg>Cubby</a>
+    <div class="nav"><a href="/#how">How it works</a><a href="/lab">Try to break it</a><a href="/pricing" aria-current="page" style="color:var(--ink)">Pricing</a><a class="cta" href="/app">Dashboard</a></div>
+  </div>
+
+  <div class="eyebrow"><i></i>Pricing</div>
+  <h1>Pay for what lands.<br><em>Nothing for what doesn't.</em></h1>
+  <p class="lead">Cubby takes a small cut of each payment it reconciles, and a flat plan once you grow. You pay in stablecoins, on chain, and Cubby's fees leave your vault under the same rules as any other payout, so they can never exceed what's on this page.</p>
+
+  <div class="plans" id="plans"></div>
+
+  <section class="rv">
+    <h2>What would you pay?</h2>
+    <p class="sub">Drag to your numbers. Fees are per payment and capped, so big payments cost little.</p>
+    <div class="calc">
+      <div class="ctl">
+        <div><label for="vol">Collected per month <b id="volV">10,000</b></label><input type="range" id="vol" min="0" max="100" value="45"></div>
+        <div><label for="avg">Average payment <b id="avgV">250</b></label><input type="range" id="avg" min="0" max="100" value="45"></div>
+        <p class="hint" id="cnt"></p>
+      </div>
+      <div>
+        <div class="bars" id="bars"></div>
+        <div class="verdict" id="verdict"></div>
+        <div class="cmp" id="cmp"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rv">
+    <h2>How Cubby gets paid</h2>
+    <p class="sub">The same machinery as your own payouts. Every charge is a transaction you can open.</p>
+    <div class="flow">
+      <div class="step"><div class="n">01</div><h3>A payment lands</h3><p>When money reaches a customer's cubby, Cubby records its fee next to that payment's transaction. Your dashboard shows the running total for the month.</p></div>
+      <div class="step"><div class="n">02</div><h3>You settle, from the vault</h3><p>Settling is a <code>sweep</code> from your vault to your merchant address on Cubby's account: a muxed <code>M…</code> address that tags the fee with who paid, the same idea as a cubby.</p></div>
+      <div class="step"><div class="n">03</div><h3>Your rules still apply</h3><p>Above your approval threshold, Cubby's charge waits for your post-quantum signature. The daily cap counts it too. Cubby can't pull money; you send it.</p></div>
+    </div>
+  </section>
+
+  <section class="rv">
+    <h2>Compare plans</h2>
+    <p class="sub">Every plan has the vault, W-addresses, hosted checkout and post-quantum approvals. Plans differ in scale and fee.</p>
+    <div class="tblwrap"><table id="tbl"></table></div>
+  </section>
+
+  <section class="rv">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details open><summary>Which tokens do you charge on?</summary><p>Stablecoins: USDC, EURC, PYUSD, USDT0 and test dollars on testnet. Payments in XLM carry no fee. Fees are taken in the token the customer paid in.</p></details>
+      <details><summary>Can Cubby take more than its fee?</summary><p>No. Cubby never holds a key to your vault. Fees and plan charges are sweeps you send through the vault's own limits, and anything above your approval threshold needs your post-quantum signature.</p></details>
+      <details><summary>What happens if I hit a limit?</summary><p>Nothing breaks and no payment is lost. Payments keep landing and reconciling; only new cubbies, invoices or operator requests past the limit ask you to upgrade first.</p></details>
+      <details><summary>How is the plan paid?</summary><p>Upgrading sends the first month from your vault to Cubby as a sweep, and the plan switches on the moment that transaction lands. You can switch back to Starter any time.</p></details>
+      <details><summary>What about x402 API payments?</summary><p>They count as payments like any other, so the normal per-payment fee applies. On tiny calls that's a fraction of a cent, and you keep the rest in the key's own cubby.</p></details>
+      <details><summary>Can I try it without real money?</summary><p>Yes. The testnet copy runs the whole billing loop with free test dollars: accrue fees, settle them, upgrade a plan, and open every transaction on Stellar Expert.</p></details>
+    </div>
+  </section>
+
+  <section class="end rv">
+    <h2>Start free. Upgrade when it pays for itself.</h2>
+    <p class="sub" style="margin:0">Starter has no monthly fee and no card: just a vault and your first 25 cubbies.</p>
+    <div class="row"><a class="p" href="/app">Open the dashboard</a><a href="/app?upgrade=growth">Try an upgrade on testnet</a></div>
+  </section>
+
+  <footer><span>Cubby · stablecoin virtual accounts on Stellar</span><span><a href="/">Home</a> · <a href="/lab">Vault Lab</a> · <a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub</a></span></footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const n0 = (v) => Math.round(v).toLocaleString("en-US");
+const n2 = (v) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Fallback if the API is unreachable; the server's plans are the source of truth.
+let PLANS = [
+  { id: "starter", name: "Starter", price: 0, feeBps: 50, feeCap: 5, blurb: "For trying Cubby and small shops.", limits: { customers: 25, invoicesPerMonth: 100, operatorPerMonth: 100, webhooks: 1 }, perks: ["One vault, any Stellar stablecoin", "Hosted checkout and pay links", "Post-quantum approvals", "x402 pay-per-call API keys"] },
+  { id: "growth", name: "Growth", price: 49, feeBps: 20, feeCap: 2, blurb: "For businesses billing customers every month.", limits: { customers: 2500, invoicesPerMonth: null, operatorPerMonth: 2000, webhooks: 10 }, perks: ["Everything in Starter", "Unlimited invoices", "AI operator for the whole team", "Cross-chain USDC deposits (CCTP)"] },
+  { id: "scale", name: "Scale", price: 299, feeBps: 10, feeCap: 1, blurb: "For platforms and marketplaces.", limits: { customers: null, invoicesPerMonth: null, operatorPerMonth: null, webhooks: null }, perks: ["Everything in Growth", "No limits", "Lowest fee per payment", "Priority support"] },
+];
+let current = null, unit = "USDC";
+const pct = (bps) => `${(bps / 100).toString()}%`;
+const lim = (v, word) => v == null ? `Unlimited ${word}` : `${n0(v)} ${word}`;
+
+function renderPlans() {
+  $("plans").innerHTML = PLANS.map((p) => {
+    const feat = p.id === "growth", you = p.id === current;
+    const href = p.price ? `/app?upgrade=${p.id}` : "/app";
+    return `<div class="plan ${feat ? "feat" : ""}">
+      ${you ? `<span class="tag you">Your plan</span>` : feat ? `<span class="tag">Most popular</span>` : ""}
+      <h3>${esc(p.name)}</h3><p class="blurb">${esc(p.blurb)}</p>
+      <div class="price"><b>${p.price ? p.price : "0"}</b><span>${p.price ? `${esc(unit)} / month` : "free forever"}</span></div>
+      <div class="fee"><b>${pct(p.feeBps)}</b> per payment · max ${p.feeCap} ${esc(unit)} each</div>
+      <ul>${p.perks.map((x) => `<li>${esc(x)}</li>`).join("")}
+        <li class="lim">${lim(p.limits.customers, "cubbies")}</li>
+        <li class="lim">${lim(p.limits.invoicesPerMonth, "invoices a month")}</li></ul>
+      <a class="go" href="${href}">${you ? "Open the dashboard" : p.price ? `Choose ${esc(p.name)}` : "Start free"}</a></div>`;
+  }).join("");
+  const rows = [
+    ["Monthly price", (p) => p.price ? `${p.price} ${unit}` : "Free"],
+    ["Fee per payment", (p) => pct(p.feeBps)],
+    ["Fee cap per payment", (p) => `${p.feeCap} ${unit}`],
+    ["Cubbies (customers)", (p) => p.limits.customers == null ? "Unlimited" : n0(p.limits.customers)],
+    ["Invoices a month", (p) => p.limits.invoicesPerMonth == null ? "Unlimited" : n0(p.limits.invoicesPerMonth)],
+    ["AI operator requests a month", (p) => p.limits.operatorPerMonth == null ? "Unlimited" : n0(p.limits.operatorPerMonth)],
+    ["Signed webhooks", (p) => p.limits.webhooks == null ? "Unlimited" : n0(p.limits.webhooks)],
+    ["Post-quantum approvals", () => "✓"], ["Hosted checkout", () => "✓"], ["x402 API keys", () => "✓"],
+  ];
+  $("tbl").innerHTML = `<tr><th></th>${PLANS.map((p) => `<th>${esc(p.name)}</th>`).join("")}</tr>` + rows.map(([k, f]) => `<tr><td>${k}</td>${PLANS.map((p) => `<td>${esc(f(p))}</td>`).join("")}</tr>`).join("");
+}
+
+// Log-scale sliders: 500 → 2,000,000 a month, 5 → 20,000 per payment.
+const logv = (x, lo, hi) => lo * Math.pow(hi / lo, x / 100);
+const nice = (v) => { const m = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / m) * m; };
+function calc() {
+  const vol = nice(logv(+$("vol").value, 500, 2e6)), avg = Math.min(vol, nice(logv(+$("avg").value, 5, 2e4)));
+  for (const id of ["vol", "avg"]) $(id).style.setProperty("--p", `${$(id).value}%`);
+  $("volV").textContent = n0(vol); $("avgV").textContent = n0(avg);
+  const count = Math.max(1, Math.round(vol / avg));
+  $("cnt").textContent = `About ${n0(count)} payment${count === 1 ? "" : "s"} a month. Each pays ${PLANS.map((p) => `${pct(p.feeBps)} up to ${p.feeCap}`).join(", ")} on ${PLANS.map((p) => p.name).join(", ")}.`;
+  const costs = PLANS.map((p) => { const per = Math.min(avg * p.feeBps / 10000, p.feeCap); return { p, fees: per * count, total: p.price + per * count }; });
+  const best = costs.reduce((a, b) => (b.total < a.total ? b : a));
+  const max = Math.max(...costs.map((c) => c.total), 1);
+  $("bars").innerHTML = costs.map((c) => `<div class="bar ${c === best ? "best" : ""}"><span>${esc(c.p.name)}</span><span class="tr"><i style="width:${Math.max(2, (c.total / max) * 100)}%"></i></span><span class="amt">${n2(c.total)}</span></div>`).join("");
+  const eff = (best.total / vol) * 100;
+  $("verdict").innerHTML = `<b>${esc(best.p.name)}</b> is cheapest: <b>${n2(best.total)} ${esc(unit)}</b> a month, ${eff < 0.01 ? "under 0.01" : eff.toFixed(2)}% of what you collect${best.p.price ? ` (${best.p.price} plan + ${n2(best.fees)} in fees)` : ""}.`;
+  const card = vol * 0.029 + count * 0.3;
+  $("cmp").textContent = `For comparison, card processing at 2.9% + 0.30 per payment would be about ${n0(card)} on the same volume.`;
+}
+$("vol").oninput = calc; $("avg").oninput = calc;
+
+fetch("/api/billing").then((r) => r.ok ? r.json() : null).then((b) => {
+  if (!b) return;
+  PLANS = b.plans; current = b.plan?.id || null; unit = b.payToken || unit;
+  renderPlans(); calc();
+}).catch(() => {});
+renderPlans(); calc();
+
+const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { threshold: .12 });
+document.querySelectorAll(".rv").forEach((el) => io.observe(el));
+</script>
+<script src="/theme.js"></script>
+</body>
+</html>

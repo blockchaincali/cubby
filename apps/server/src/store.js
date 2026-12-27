@@ -100,6 +100,7 @@ function openSqlite({ DatabaseSync }, dir, vault) {
   let pqTxs = db.prepare("SELECT hash FROM pq_txs ORDER BY at DESC").all().map((r) => r.hash);
   const apiKeys = Object.fromEntries(db.prepare("SELECT key, customer_id FROM api_keys").all().map((r) => [r.key, r.customer_id]));
   const cctp = Object.fromEntries(db.prepare("SELECT burn_tx, data FROM cctp_jobs").all().map((r) => [r.burn_tx, JSON.parse(r.data)]));
+  let billing = JSON.parse(getMeta("billing") || "null");
 
   const q = {
     customer: db.prepare("INSERT INTO customers VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET label = excluded.label"),
@@ -120,6 +121,7 @@ function openSqlite({ DatabaseSync }, dir, vault) {
     try {
       setMeta.run("books", books.toJSON());
       if (cursor) setMeta.run("cursor", cursor);
+      if (billing) setMeta.run("billing", JSON.stringify(billing));
       for (const c of books.customers.values()) q.customer.run(c.id, c.label, c.createdAt);
       for (const i of books.invoices.values()) q.invoice.run(i.id, i.customerId, i.token, String(i.amount), String(i.paid), i.status, i.memo ?? null, i.createdAt, i.paidAt ?? null);
       for (const a of activity) {
@@ -156,6 +158,9 @@ function openSqlite({ DatabaseSync }, dir, vault) {
     set pqTxs(v) { pqTxs = v; },
     /** API key → customer id, for per-key x402 billing. */
     apiKeys,
+    /** Cubby's own plan, usage and fees (see billing.js). */
+    get billing() { return billing; },
+    set billing(v) { billing = v; },
     /** Cross-chain (CCTP) deposits being followed, by burn transaction hash. */
     cctp,
     /** Remember an x402 payment, so the same transaction can never pay twice. */
@@ -205,6 +210,8 @@ function openJson(dir, vault) {
     get pqTxs() { return state.pqTxs; },
     set pqTxs(v) { state.pqTxs = v; },
     apiKeys: state.apiKeys,
+    get billing() { return state.billing; },
+    set billing(v) { state.billing = v; },
     cctp: state.cctp,
     recordX402(txHash, apiKey, amount, payer) {
       if (state.x402.some((p) => p.txHash === txHash)) return false;

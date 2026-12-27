@@ -29,6 +29,23 @@ Cubby turns that id into a customer:
 
 Businesses that get paid by many people in stablecoins: B2B and SaaS invoicing, marketplaces collecting for many sellers, exchanges and wallets that want a deposit address per user without creating and funding thousands of accounts, and API or AI-agent businesses that bill per key.
 
+## Business model
+
+Cubby charges the way payment infrastructure does: a small fee on each payment it reconciles, plus a flat plan once a business grows ([pricing page](https://cubby-testnet.up.railway.app/pricing)).
+
+| | Starter | Growth | Scale |
+|---|---|---|---|
+| Monthly | free | 49 | 299 |
+| Fee per payment | 0.5%, max 5 | 0.2%, max 2 | 0.1%, max 1 |
+| Cubbies | 25 | 2,500 | unlimited |
+| Invoices a month | 100 | unlimited | unlimited |
+| AI operator requests a month | 100 | 2,000 | unlimited |
+
+- **Fees accrue per payment.** Each stablecoin payment that lands in a cubby adds its fee to the month's total, recorded next to the payment's transaction (XLM carries no fee).
+- **Cubby gets paid through the vault's own rules.** Settling fees, or paying for a plan, is a `sweep` from the merchant's vault to the merchant's own **muxed address on Cubby's fee account** (`M…`: Cubby's account plus a merchant id derived from the vault), so Cubby's revenue arrives already labelled with who paid. Above the approval threshold it waits for the merchant's post-quantum signature, and the daily cap counts it. Cubby never holds a key that can pull money.
+- **Limits are enforced** with HTTP 402: creating a cubby, invoice, webhook or operator request past the plan's limit answers 402 with the plan to upgrade to, and the dashboard opens the upgrade dialog right there.
+- Code: [`apps/server/src/billing.js`](apps/server/src/billing.js), with tests in `apps/server/test/billing.test.js`. On testnet the whole loop runs with test dollars; the mainnet copy shows billing read-only.
+
 ## How to run
 
 You need Node.js 20 or newer. No Rust, Stellar CLI or secrets are needed to run the demo.
@@ -84,7 +101,7 @@ On Railway (or any host), attach a volume and set `DATA_DIR` to it so the SQLite
 ```bash
 cd packages/sdk && npm install && npm test      # 23 SDK tests
 cd contracts && cargo test                      # 18 vault contract tests (needs Rust)
-cd apps/server && npm test                      # server tests: approver device, x402, SQLite, CCTP, Vault Lab, AI operator
+cd apps/server && npm test                      # server tests: approver device, x402, SQLite, CCTP, Vault Lab, AI operator, billing
 ```
 
 GitHub Actions runs both on every push, builds the contract with `stellar contract build`, and publishes the WASM and its SHA-256 to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest). `deploy:vault` checks that hash before deploying.

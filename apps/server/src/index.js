@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import QRCode from "qrcode";
 import {
-  Asset, BASE_FEE, Contract, Keypair, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr,
+  Account, Asset, BASE_FEE, Contract, Keypair, MuxedAccount, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 import { Books, Watcher, cubbyAddress, outflowMessage, policyMessage, pqKeypair, pqSign, pqVerify } from "cubby-sdk";
 import { chain, isTransient } from "./chain.js";
@@ -16,6 +16,7 @@ import { mountX402, runAgent, lastError as x402Error } from "./x402.js";
 import { createCctp } from "./cctp.js";
 import { createLab } from "./lab.js";
 import { createOperator } from "./operator.js";
+import { createBilling, PLANS } from "./billing.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // A failed background task (an RPC hiccup, a dropped stream) shouldn't take the whole server down.
@@ -53,6 +54,23 @@ if (DATA_DIR !== DEFAULT_DATA && !fs.existsSync(path.join(DATA_DIR, "cubby.db"))
 }
 const store = await openStore(DATA_DIR, DEPLOYMENT.vault);
 const books = store.books;
+const billing = createBilling({ store, tokens: TOKENS });
+// Cubby's own fee account. Each merchant pays it at a muxed address (the account plus a merchant id
+// derived from the vault), so Cubby's fees arrive already labelled with who paid: a cubby for Cubby.
+// On testnet the account is derived from the admin key and set up at startup; on mainnet it's configured.
+const feeKeys = DEPLOYMENT.network !== "mainnet" && admin
+  ? Keypair.fromRawEd25519Seed(crypto.createHash("sha256").update(`cubby-platform-fees:${admin.secret()}`).digest()) : null;
+const FEE_ACCOUNT = process.env.CUBBY_FEE_ACCOUNT || DEPLOYMENT.feeAccount || feeKeys?.publicKey() || null;
+const MERCHANT_ID = BigInt("0x" + crypto.createHash("sha256").update(VAULT).digest("hex").slice(0, 15)).toString();
+const FEE_ADDRESS = FEE_ACCOUNT ? new MuxedAccount(new Account(FEE_ACCOUNT, "0"), MERCHANT_ID).accountId() : null;
+// First run of billing: count this month's payments that landed before billing existed.
+if (!store.billing) {
+  const m = new Date().toISOString().slice(0, 7);
+  billing.state();
+  for (const e of [...store.activity].reverse()) {
+    if (e.type === "payment.received" && e.customerId != null && e.amount != null && String(e.at).startsWith(m)) billing.onPayment({ token: e.token, amount: e.amount, txHash: e.txHash, customerId: e.customerId, customerLabel: e.customerLabel });
+  }
+}
 const sseClients = new Set();
 let latestLedger = null;
 
@@ -121,6 +139,11 @@ function record(effects, events = []) {
     if (!entry.txHash && byTx.size === 1) entry.txHash = [...byTx.keys()][0];
     if (entry.txHash && store.pqTxs?.includes(entry.txHash)) entry.pq = true;
     if (fx.type !== "x402.paid" && entry.txHash && store.activity.some((x) => x.type === "x402.paid" && x.txHash === entry.txHash)) entry.x402 = true;
+    if (fx.type === "sweep.sent" && FEE_ACCOUNT && [FEE_ACCOUNT, FEE_ADDRESS].includes(String(fx.to))) entry.cubbyFeeSweep = true;
+    if (fx.type === "payment.received" && fx.customerId != null && fx.amount != null) {
+      const fee = billing.onPayment({ token: fx.token, amount: fx.amount, txHash: entry.txHash, customerId: fx.customerId, customerLabel: entry.customerLabel });
+      if (fee > 0n) entry.cubbyFee = fmtUnits(fee, tokenBy(fx.token)?.decimals ?? 7);
+    }
     store.activity.unshift(entry);
     for (const c of sseClients) c.write(`data: ${json(entry)}\n\n`);
     if (store.webhooks.length) void deliver(store.webhooks, entry, json);
@@ -366,6 +389,7 @@ app.get("/api/customers", (_req, res) => send(res, [...books.customers.values()]
 app.post("/api/customers", wrap(async (req, res) => {
   const label = String(req.body?.label || "").trim();
   if (!label) throw httpError(400, "A customer needs a name");
+  billing.check("customers", books.customers.size);
   const c = books.addCustomer(label.slice(0, 80));
   store.save();
   send(res, customerView(c), 201);
@@ -386,7 +410,9 @@ app.post("/api/invoices", wrap(async (req, res) => {
   const t = tokenBy(token);
   if (!t) throw httpError(400, `Unknown token ${token}`);
   if (!books.customers.has(String(customerId))) throw httpError(404, "No such customer");
+  billing.check("invoicesPerMonth", billing.used("invoices"));
   const { invoice, effects } = books.addInvoice({ customerId: String(customerId), token: t.contract, amount: toUnits(amount, t.decimals), memo: memo ? String(memo).slice(0, 140) : undefined });
+  billing.use("invoices");
   record([{ type: "invoice.created", invoiceId: invoice.id, customerId: invoice.customerId, token: t.contract, amount: invoice.amount }, ...effects]);
   send(res, invoiceView(invoice), 201);
 }));
@@ -542,6 +568,7 @@ app.post("/api/approvals/:id/sign", wrap(async (req, res) => {
     store.save();
     a.status = "done";
     a.result = { hash: r.hash, explorer: txUrl(r.hash) };
+    if (a.billing) { try { billingDone(a.billing, r.hash); } catch (e) { console.warn("[cubby] billing:", e.message); } }
   } catch (e) {
     if (isTransient(e)) {
       // Stellar's RPC was overloaded and nothing reached the ledger: the nonce is unused, so the
@@ -573,6 +600,7 @@ app.get("/api/webhooks", (_req, res) => send(res, store.webhooks.map(({ secret, 
 app.post("/api/webhooks", wrap(async (req, res) => {
   const url = String(req.body?.url || "");
   if (!/^https?:\/\//.test(url)) throw httpError(400, "Give an http(s) URL");
+  billing.check("webhooks", store.webhooks.length);
   const hook = { id: crypto.randomUUID(), url, secret: crypto.randomBytes(24).toString("hex"), createdAt: new Date().toISOString() };
   store.webhooks.push(hook);
   store.save();
@@ -636,6 +664,53 @@ app.post("/api/lab/:id/run", wrap(async (req, res) => {
   try { send(res, await l.run(req.params.id)); } catch (e) { throw httpError(e.status || 502, e.message); }
 }));
 
+// ------------------------------------------------------------------ billing: Cubby's own business model
+const fmtTok = (v, t) => fmtUnits(v, t?.decimals ?? 7);
+function billingView() {
+  return {
+    ...billing.view({ counts: { customers: books.customers.size, webhooks: store.webhooks.length }, fmt: fmtTok, feeAddress: FEE_ADDRESS, explorer: EXPLORER }),
+    feeAccount: FEE_ACCOUNT, merchantId: MERCHANT_ID, canPay: !!admin && !!FEE_ADDRESS, network: DEPLOYMENT.network, payToken: TOKENS[0].symbol,
+  };
+}
+/** Fees and plan charges leave the vault as a normal sweep to Cubby's fee address, so the vault's
+ *  rules (threshold, daily cap, post-quantum approval) bind Cubby too. */
+async function billingOutflow(token, amount, tag) {
+  if (!admin) throw httpError(503, "This copy is read-only, so billing is shown but never charged here. Try upgrading on the testnet copy.");
+  if (!FEE_ADDRESS) throw httpError(503, "No Cubby fee account is configured for this copy.");
+  try {
+    const r = await outflow({ method: "sweep", token, to: FEE_ADDRESS, amount, approve: false });
+    billingDone(tag, r.hash);
+    return { ...r, billing: billingView() };
+  } catch (e) {
+    const id = e.extra?.approval?.id;
+    if (id && approvals.get(id)) approvals.get(id).billing = tag;
+    throw e;
+  }
+}
+function billingDone(tag, hash) {
+  if (tag.kind === "fees") billing.settled(tag.token, tag.amount, hash);
+  else billing.activate(tag.plan, { token: tag.token, amount: tag.amount, hash });
+  record([{ type: tag.kind === "plan" ? "billing.plan" : "billing.fees", plan: tag.plan, token: tag.token, amount: tag.amount, txHash: hash }]);
+}
+app.get("/api/billing", (_req, res) => send(res, billingView()));
+app.post("/api/billing/settle", wrap(async (req, res) => {
+  const b = billing.state();
+  const owed = (t) => BigInt(b.accrued[t.contract] || 0);
+  const t = (req.body?.token && tokenBy(req.body.token)) || TOKENS.find((x) => owed(x) > 0n);
+  if (!t || owed(t) <= 0n) throw httpError(400, "No Cubby fees to settle yet. They build up as payments land in your cubbies.");
+  const amount = owed(t);
+  send(res, await billingOutflow(t.contract, amount, { kind: "fees", token: t.contract, amount: String(amount) }));
+}));
+app.post("/api/billing/plan", wrap(async (req, res) => {
+  const id = String(req.body?.plan || ""), p = PLANS[id];
+  if (!p) throw httpError(400, "Unknown plan");
+  if (id === billing.state().plan) throw httpError(400, `You're already on ${p.name}.`);
+  if (!p.price) { billing.activate(id); record([{ type: "billing.plan", plan: id }]); return send(res, { billing: billingView() }); }
+  if (!admin) throw httpError(503, "This copy is read-only, so billing is shown but never charged here. Try upgrading on the testnet copy.");
+  const t = TOKENS[0], amount = BigInt(p.price) * 10n ** BigInt(t.decimals ?? 7);
+  send(res, await billingOutflow(t.contract, amount, { kind: "plan", plan: id, token: t.contract, amount: String(amount) }));
+}));
+
 // ------------------------------------------------------------------ the operator (AI, testnet)
 const operator = createOperator({ books, tokens: TOKENS, network: DEPLOYMENT.network, vault: VAULT, vaultBalance, tokenBy, toUnits, fmt: fmtUnits });
 app.post("/api/operator", wrap(async (req, res) => {
@@ -644,7 +719,8 @@ app.post("/api/operator", wrap(async (req, res) => {
   if (!msg) throw httpError(400, "Tell the operator what to do.");
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
   const why = operator.allow(ip); if (why) throw httpError(429, why);
-  try { send(res, await operator.ask(msg, Array.isArray(req.body?.history) ? req.body.history : [])); }
+  billing.check("operatorPerMonth", billing.used("operator"));
+  try { const r = await operator.ask(msg, Array.isArray(req.body?.history) ? req.body.history : []); billing.use("operator"); send(res, r); }
   catch (e) { console.warn("[cubby] operator:", e.message); throw httpError(502, "The operator couldn't reach its model just now. Try again in a moment."); }
 }));
 
@@ -693,6 +769,23 @@ async function ensureTreasuryTrustlines() {
   console.log(`Treasury holds ${issued.map((t) => t.symbol).join(", ")} (${r.hash})`);
 }
 
+/** Testnet: create Cubby's fee account and let it hold every issued token, so fee sweeps can land. */
+async function ensureFeeAccount() {
+  if (!feeKeys) return;
+  let acct = await net.server.getAccount(feeKeys.publicKey()).catch(() => null);
+  if (!acct) {
+    await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(feeKeys.publicKey())}`);
+    acct = await net.server.getAccount(feeKeys.publicKey());
+  }
+  const issued = TOKENS.filter((t) => t.issuer || t.assetIssuer);
+  if (!issued.length) return;
+  const b = new TransactionBuilder(acct, { fee: String(Number(BASE_FEE) * issued.length), networkPassphrase: NETWORK });
+  for (const t of issued) b.addOperation(Operation.changeTrust({ asset: new Asset(t.assetCode || t.symbol, t.issuer || t.assetIssuer) }));
+  const tx = b.setTimeout(120).build(); tx.sign(feeKeys);
+  const r = await net.send(tx);
+  console.log(`Cubby fee account ${feeKeys.publicKey()} holds ${issued.map((t) => t.symbol).join(", ")} (${r.hash})`);
+}
+
 app.listen(port, () => {
   console.log(`Cubby on :${port} · vault ${VAULT} · ${DEPLOYMENT.network}${admin ? "" : " · read-only (no CUBBY_ADMIN_SECRET)"} · ${store.kind} at ${store.file}`);
   watcher.start();
@@ -700,7 +793,8 @@ app.listen(port, () => {
   setInterval(pulse, 5000);
   // One after the other: both are sent from the admin account, so they'd race for its sequence number.
   ensureTreasuryTrustlines().catch((e) => console.log(`Treasury trustlines: ${e.message}`))
-    .then(() => ensureTestnetPolicies()).catch((e) => console.log(`Token policies: ${e.message}`));
+    .then(() => ensureTestnetPolicies()).catch((e) => console.log(`Token policies: ${e.message}`))
+    .then(() => ensureFeeAccount()).catch((e) => console.log(`Fee account: ${e.message}`));
   pqStatus(true).then((p) => console.log(`Post-quantum approver: ${p.registered ? `registered (${p.fingerprint}), key held on the approver device` : "not registered"}`));
 });
 

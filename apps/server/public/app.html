@@ -196,6 +196,30 @@
   .pqmsg{margin:14px 0 0;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.45;color:var(--c-bad);background:rgba(255,122,107,.08);border:1px solid rgba(255,122,107,.25)}
   .pqmsg[data-kind="warn"]{color:var(--c-warn);background:rgba(224,169,59,.08);border-color:rgba(224,169,59,.28)}
   .modal .box a{color:var(--c-mint)}
+  .bill{margin-top:18px;padding:22px 24px}
+  .bill .bh{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .bill .bl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--c-mute)}
+  .bill h2{margin:6px 0 2px;font-size:24px;font-weight:500;letter-spacing:-.02em}.bill h2 small{font-size:14px;color:var(--c-mute);font-weight:400;margin-left:6px}
+  .bill .bh p{margin:0;font-size:14px}
+  .bill .bacts{display:flex;gap:10px;align-items:center}.ghostlink{color:var(--c-mute);font-size:13.5px;text-decoration:none}.ghostlink:hover{color:var(--c-hi)}
+  .bgrid{display:grid;grid-template-columns:1.2fr .9fr 1.1fr;gap:18px;margin-top:18px}
+  .meters{display:grid;gap:12px}
+  .meter .mt{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}.meter .mt span:last-child{color:var(--c-mute);font-variant-numeric:tabular-nums}
+  .meter .bar{height:6px;border-radius:6px;background:rgba(var(--c-ink-rgb),.08);overflow:hidden}.meter .bar i{display:block;height:100%;border-radius:6px;background:var(--brand2);transition:width .8s var(--ease,ease)}
+  .meter.hot .bar i{background:var(--c-warn)}.meter.full .bar i{background:var(--c-bad)}
+  .owed{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+  .owed .ov{font-size:26px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .owed button{margin-top:auto;align-self:flex-start}
+  .bsmall{font-size:12.5px;line-height:1.5}
+  .bhist .hrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.bhist .hrow:last-child{border-bottom:0}
+  .bhist .hrow a{color:var(--c-mint);text-decoration:none;white-space:nowrap}
+  .btrust{margin:16px 0 0;font-size:12.5px;color:var(--c-mute);line-height:1.55}
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 4px}
+  .pl{border:1px solid var(--line2);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .2s,background .2s;text-align:left;background:transparent;color:inherit;font:inherit;height:auto}
+  .pl:hover{border-color:rgba(var(--c-ink-rgb),.35)}.pl.sel{border-color:var(--c-mint);background:rgba(61,220,151,.06)}.pl.cur{opacity:.7;cursor:default}
+  .pl b{font-size:15px}.pl .pp{font-size:20px;font-weight:500}.pl .pp small{font-size:12px;color:var(--c-mute);font-weight:400}.pl span{font-size:12.5px;color:var(--c-mute);line-height:1.4}
+  @media (max-width:900px){.bgrid{grid-template-columns:1fr}.plans{grid-template-columns:1fr}}
+  @media (max-width:640px){.bill{padding:18px}.bill .bacts{width:100%}.bill .bacts .primary{flex:1}}
   .opbadge{margin-left:8px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--c-mint);border:1px solid rgba(61,220,151,.35);border-radius:999px;padding:1px 7px;vertical-align:1px}
   .opform{display:flex;gap:8px;margin-top:12px}
   .opform input{flex:1;min-width:0;height:40px;border-radius:11px;border:1px solid var(--line2);background:rgba(var(--c-ink-rgb),.04);color:inherit;padding:0 12px;font:inherit;font-size:14px}
@@ -225,11 +249,11 @@
   <span class="live" title="The latest Stellar ledger this dashboard has seen"><i></i><span id="netText">Connecting to Stellar…</span></span>
   <span data-netswitch id="appSwitch"></span>
   <a href="/approver" class="pqpill" style="text-decoration:none" id="pqPill" hidden title="Large outflows and policy changes need an ML-DSA-65 signature, verified by the vault on-chain (FIPS 204, CAP-87)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Quantum-safe approvals</a>
-  <nav><a href="/">How it works</a><a href="/lab" data-testnet-href="/lab">Try to break it</a><a href="/faucet" data-testnet-href="/faucet" data-testnet-text="Free test funds">Test funds</a><a id="vaultLink" target="_blank" rel="noopener">Vault ↗</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></nav><button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="appMenu"><svg class="bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <nav><a href="/">How it works</a><a href="/lab" data-testnet-href="/lab">Try to break it</a><a href="/faucet" data-testnet-href="/faucet" data-testnet-text="Free test funds">Test funds</a><a href="/pricing">Pricing</a><a id="vaultLink" target="_blank" rel="noopener">Vault ↗</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub ↗</a></nav><button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="appMenu"><svg class="bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div></header>
 <nav class="menu" id="appMenu" aria-label="Menu">
   <div class="mhead"><a class="logo" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg>Cubby</a><button class="mclose" type="button" data-close aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="mlist"><a href="/lab" data-testnet-href="/lab"><span>Try to break the vault</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="/"><span>How Cubby works</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="/approver"><span>Approver device</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a id="vaultLink2" target="_blank" rel="noopener"><span>Vault on Stellar Expert</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener"><span>GitHub</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></div>
+  <div class="mlist"><a href="/lab" data-testnet-href="/lab"><span>Try to break the vault</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="/"><span>How Cubby works</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="/approver"><span>Approver device</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="/pricing"><span>Pricing &amp; plans</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a id="vaultLink2" target="_blank" rel="noopener"><span>Vault on Stellar Expert</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener"><span>GitHub</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></div>
   <div class="mfoot"><div class="menunet"><span>Network</span><span data-netswitch class="big"></span></div>
     <a class="mbtn" href="/faucet" data-testnet-href="/faucet" data-testnet-text="Get free test funds">Get test funds</a>
     <a class="mbtn solid" href="#" id="menuNewInv">New invoice</a></div>
@@ -292,6 +316,24 @@
       <li id="g3"><b>Pay from your wallet</b><span>Varial, xBull, Lobstr or any major Stellar wallet, set to <span class="netlabel">Testnet</span>.</span></li>
       <li id="g4"><b>Watch this page</b><span>The payment lands, is matched to the customer and the invoice turns Paid.</span></li>
     </ol>
+  </section>
+
+  <section class="card bill" id="billCard" hidden>
+    <div class="bh">
+      <div><div class="bl">Plan &amp; billing</div><h2><span id="bPlan">Starter</span> <small id="bPrice"></small></h2><p class="mute" id="bFee"></p></div>
+      <div class="bacts"><a class="ghostlink" href="/pricing" target="_blank" rel="noopener">Compare plans ↗</a><button class="primary" id="bUp">Upgrade</button></div>
+    </div>
+    <div class="bgrid">
+      <div class="meters" id="bMeters"></div>
+      <div class="owed">
+        <div class="bl">Cubby fees this month</div>
+        <div class="ov" id="bOwed">–</div>
+        <div class="mute bsmall" id="bOwedNote"></div>
+        <button id="bSettle">Settle fees</button>
+      </div>
+      <div class="bhist"><div class="bl">Billing history</div><div id="bHist" class="mute bsmall">Nothing billed yet.</div></div>
+    </div>
+    <p class="btrust">Cubby gets paid the same way your money leaves: a sweep from the vault to <span class="mono" id="bAddr" title="">your merchant address</span> on Cubby's account, under the vault's threshold, daily cap and post-quantum approval. Cubby can never take more than its fee, and every charge is on Stellar.</p>
   </section>
 
   <div class="grid">
@@ -394,6 +436,7 @@ const ago = (t) => { const s = (Date.now() - new Date(t)) / 1000; return s < 50 
 const api = async (path, body) => {
   const r = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
   const j = await r.json().catch(() => ({}));
+  if (r.status === 402 && j.limit) { window.dispatchEvent(new CustomEvent("cubby:limit", { detail: j })); }
   if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), j);
   return j;
 };
@@ -463,7 +506,7 @@ function narrate(a) {
       ? `Refunded <b>${amt}</b> from ${who}'s cubby. It was above the threshold, so the vault verified a <b>post-quantum ML-DSA-65 signature</b> on-chain before releasing it.`
       : `Refunded <b>${amt}</b> from ${who}'s cubby. The vault checked your approval policy before letting it out.`;
     case "x402.paid": return `An AI agent paid <b>${amt}</b> for one API call with <b>x402</b>. It paid its API key's own W-address, so the money is already labelled in the books.`;
-    case "sweep.sent": return `Swept <b>${amt}</b> to treasury. Customer balances are untouched; only unallocated vault funds moved.`;
+    case "sweep.sent": return a.cubbyFeeSweep ? `Paid Cubby <b>${amt}</b> through the vault, under the same rules as any other payout.` : `Swept <b>${amt}</b> to treasury. Customer balances are untouched; only unallocated vault funds moved.`;
     case "deposit.unattributed": return `<b>${amt}</b> came to the plain vault address with no customer id. It's flagged under Needs review.`;
     default: return null;
   }
@@ -540,6 +583,7 @@ async function refresh() {
   $("kSeg").innerHTML = `<i style="width:${pct(iv.paid)}%;background:var(--brand2)"></i><i style="width:${pct(iv.partial)}%;background:var(--c-warn)"></i><i style="width:${pct(iv.open)}%;background:var(--c-info2)"></i>`;
   countTo($("kUn"), overview.unattributed, 0);
   renderCustomers();
+  loadBilling();
   drawFlow();
   guide();
   if (!$("feed").dataset.loaded) {
@@ -599,6 +643,68 @@ function spark(customerId) {
   run(wire, 900, () => { books.classList.add("hot"); run(books, 450, () => { setTimeout(() => { dot.remove(); wire.classList.remove("hot"); books.classList.remove("hot"); }, 600); }); });
 }
 
+// ---------- plan & billing: how Cubby itself gets paid
+let bill = null;
+const nfmt = (n) => Number(n).toLocaleString("en-US");
+async function loadBilling() {
+  try { bill = await api("/api/billing"); } catch { return; }
+  $("billCard").hidden = false;
+  const p = bill.plan;
+  $("bPlan").textContent = p.name;
+  $("bPrice").textContent = p.price ? `${p.price} ${bill.payToken} / month` : "free";
+  $("bFee").textContent = `${(p.feeBps / 100).toFixed(p.feeBps % 100 ? 2 : 1).replace(/0$/, "")}% per payment, capped at ${p.feeCap} per payment · ${p.blurb}`;
+  const names = { customers: "Cubbies", invoicesPerMonth: "Invoices this month", operatorPerMonth: "AI operator requests", webhooks: "Webhooks" };
+  $("bMeters").innerHTML = Object.entries(bill.usage).map(([k, m]) => {
+    const pct = m.limit == null ? Math.min(100, m.used ? 6 : 0) : Math.min(100, (m.used / m.limit) * 100);
+    const cls = m.limit != null && m.used >= m.limit ? "full" : pct >= 80 ? "hot" : "";
+    return `<div class="meter ${cls}"><div class="mt"><span>${names[k]}</span><span>${nfmt(m.used)} / ${m.limit == null ? "unlimited" : nfmt(m.limit)}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  }).join("");
+  $("bOwed").innerHTML = bill.accrued.length ? bill.accrued.map((a) => `${esc(a.amount)} <small class="mute" style="font-size:14px">${esc(a.token)}</small>`).join("<br>") : `0 <small class="mute" style="font-size:14px">${esc(bill.payToken)}</small>`;
+  const n = bill.lines.length;
+  $("bOwedNote").textContent = n ? `From ${n} payment${n === 1 ? "" : "s"} this month, ${(p.feeBps / 100)}% each. Latest: ${bill.lines[0].fee} ${bill.lines[0].token} on ${bill.lines[0].amount} from ${bill.lines[0].customerLabel || "a customer"}.` : "Builds up as payments land in your cubbies.";
+  $("bSettle").disabled = !bill.accrued.length || !bill.canPay;
+  $("bSettle").title = bill.canPay ? "" : "Read-only copy: billing is shown but never charged here";
+  $("bAddr").textContent = bill.feeAddress ? short(bill.feeAddress) : "Cubby's fee account";
+  $("bAddr").title = bill.feeAddress ? `${bill.feeAddress}\nMuxed address: Cubby's account ${bill.feeAccount} + your merchant id ${bill.merchantId}` : "";
+  $("bUp").textContent = p.id === "scale" ? "Change plan" : "Upgrade";
+  const want = new URLSearchParams(location.search).get("upgrade");
+  if (want && !loadBilling.asked) { loadBilling.asked = true; history.replaceState(null, "", location.pathname); if (bill.plans.some((x) => x.id === want && !x.current)) upgradeModal(want); }
+  const label = (h) => h.kind === "plan" ? (h.amount ? `${PLANNAME(h.plan)} plan · ${h.amount} ${h.token}` : `Switched to ${PLANNAME(h.plan)}`) : `Fees settled · ${h.amount} ${h.token}`;
+  $("bHist").innerHTML = bill.history.length ? bill.history.slice(0, 5).map((h) => `<div class="hrow"><span>${esc(label(h))}<br><span class="mute">${ago(h.at)}</span></span>${h.explorer ? `<a href="${esc(h.explorer)}" target="_blank" rel="noopener">tx ↗</a>` : ""}</div>`).join("") : "Nothing billed yet.";
+}
+const PLANNAME = (id) => bill?.plans.find((x) => x.id === id)?.name || id;
+function upgradeModal(want, reason) {
+  if (!bill) return;
+  let pick = want || bill.plans.find((x) => !x.current && x.price > bill.plan.price)?.id || bill.plans.find((x) => !x.current).id;
+  const card = (x) => `<button type="button" class="pl ${x.current ? "cur" : ""} ${x.id === pick ? "sel" : ""}" data-plan="${x.id}" ${x.current ? "disabled" : ""}><b>${esc(x.name)}${x.current ? " · current" : ""}</b><div class="pp">${x.price ? `${x.price} <small>${esc(bill.payToken)}/mo</small>` : "Free"}</div><span>${x.feeBps / 100}% per payment, max ${x.feeCap}</span><span>${x.limits.customers == null ? "Unlimited" : nfmt(x.limits.customers)} cubbies · ${x.limits.invoicesPerMonth == null ? "unlimited" : nfmt(x.limits.invoicesPerMonth)} invoices/mo</span></button>`;
+  const go = () => { const x = bill.plans.find((y) => y.id === pick); return x.price ? `Pay ${x.price} ${bill.payToken} from the vault` : `Switch to ${x.name}`; };
+  modal(reason ? "Upgrade to keep going" : "Change plan", `${reason ? `<p style="margin:0 0 10px;color:var(--c-warn)">${esc(reason)}</p>` : ""}<div class="plans" id="plPick">${bill.plans.map(card).join("")}</div>
+    <p style="margin:10px 0 0;font-size:13px">The first month is paid now, from the vault to Cubby, as an on-chain sweep. Above your approval threshold it waits for your post-quantum signature, like any other payout. ${bill.canPay ? "" : "<b>This copy is read-only, so nothing is charged here.</b>"}</p>`,
+    [["Cancel", "ghost", closeModal], [go(), "primary", async (b) => {
+      b.disabled = true; b.textContent = "Sending on Stellar…";
+      const x = bill.plans.find((y) => y.id === pick);
+      try {
+        const r = await outflow("/api/billing/plan", { plan: pick }, `${x.name} plan`);
+        if (r === true) { toast(`You're on ${x.name}`); loadBilling(); }
+        else if (r && r.pending) { const done = (ev) => { if (ev.detail.id === r.pending && ev.detail.status === "done") { window.removeEventListener("cubby:approval", done); toast(`You're on ${x.name} · paid with a post-quantum approval`); loadBilling(); } }; window.addEventListener("cubby:approval", done); }
+        else { b.disabled = false; b.textContent = go(); }
+      } catch (e) { toast(e.message); b.disabled = false; b.textContent = go(); }
+    }]]);
+  $("modal").querySelector(".box").style.maxWidth = "min(760px, calc(100vw - 28px))";
+  $("plPick").onclick = (e) => { const el = e.target.closest(".pl"); if (!el || el.disabled) return; pick = el.dataset.plan; $("plPick").querySelectorAll(".pl").forEach((p) => p.classList.toggle("sel", p.dataset.plan === pick)); const pb = $("mRow").querySelector(".primary"); if (pb) pb.textContent = go(); };
+}
+$("bUp").onclick = () => upgradeModal();
+$("bSettle").onclick = async () => {
+  const a = bill?.accrued[0]; if (!a) return;
+  $("bSettle").disabled = true;
+  const r = await outflow("/api/billing/settle", { token: a.token }, `Cubby fees (${a.amount} ${a.token})`);
+  if (r === true) loadBilling();
+  else if (r && r.pending) { const done = (ev) => { if (ev.detail.id === r.pending && ev.detail.status === "done") { window.removeEventListener("cubby:approval", done); loadBilling(); } }; window.addEventListener("cubby:approval", done); }
+  else $("bSettle").disabled = false;
+};
+// Anything over a plan limit answers 402: offer the upgrade right there.
+window.addEventListener("cubby:limit", (e) => upgradeModal(e.detail.upgrade, e.detail.error));
+
 // ---------- activity feed
 const exact = (v, d = 7) => { const n = BigInt(v), w = n / 10n ** BigInt(d), f = (n % 10n ** BigInt(d)).toString().padStart(d, "0").replace(/0+$/, ""); return f ? `${w}.${f}` : `${w}`; };
 function describe(a) {
@@ -613,7 +719,7 @@ function describe(a) {
     case "invoice.voided": return ["inv", "×", `Invoice ${esc(a.invoiceId)} voided`, ""];
     case "refund.sent": return ["out", "↑", `Refunded ${amt} to ${short(a.to)}`, `from ${who}'s cubby`];
     case "payout.sent": return ["out", "↑", `Paid out ${amt} to ${short(a.to)}`, `from ${who}'s cubby`];
-    case "sweep.sent": return ["out", "⇢", `Swept ${amt} to treasury`, short(a.to)];
+    case "sweep.sent": return a.cubbyFeeSweep ? ["out", "◎", `Paid Cubby ${amt}`, "plan or fees · to your merchant address on Cubby's account"] : ["out", "⇢", `Swept ${amt} to treasury`, short(a.to)];
     case "x402.paid": return ["in", "⚡", `x402 call paid: ${amt}`, `API key ${esc(a.apiKey || "")} · into its own cubby`];
     case "deposit.unattributed": return ["warn", "?", `${amt} sent to the plain vault address`, "no customer id · needs review"];
     case "balance.negative": return ["warn", "!", `Refund larger than ${who}'s unused credit`, `${fmt(-BigInt(a.unapplied || 0), t.decimals)} ${t.symbol || ""} came out of invoices already paid · worth a look`];
@@ -631,6 +737,7 @@ function addFeed(a, isNew) {
     lastPayment.trace.appendChild(li);
     return true;
   }
+  if (String(a.type).startsWith("billing.")) { loadBilling(); return true; }
   const [cls, icon, t0, meta] = describe(a);
   const title = a.pq ? `${t0}<span class="pqtag" title="Approved with an ML-DSA-65 signature verified on-chain">◆ post-quantum</span>` : t0;
   const d = document.createElement("div");
@@ -638,7 +745,8 @@ function addFeed(a, isNew) {
   d.innerHTML = `<div class="ic ${cls}">${icon}</div><div><div class="t">${title}</div><div class="m">${meta ? meta + " · " : ""}<span data-at="${a.at}">${ago(a.at)}</span>${a.explorer ? ` · <a href="${a.explorer}" target="_blank" rel="noopener">tx ↗</a>` : ""}</div></div>`;
   if (a.type === "payment.received" && a.known !== false) {
     const ul = document.createElement("ul"); ul.className = "trace";
-    const steps = a.via ? [`Burned on ${esc(String(a.via).replace(/ via CCTP$/, ""))}, attested by Circle`, "Minted on Stellar into the vault", `Attributed from the CCTP hook data · id ${a.customerId}`] : ["Seen on Stellar", `Attributed by address · id ${a.customerId}`];
+    const steps0 = a.via ? [`Burned on ${esc(String(a.via).replace(/ via CCTP$/, ""))}, attested by Circle`, "Minted on Stellar into the vault", `Attributed from the CCTP hook data · id ${a.customerId}`] : ["Seen on Stellar", `Attributed by address · id ${a.customerId}`];
+    const steps = a.cubbyFee ? [...steps0, `Cubby fee ${a.cubbyFee} ${tok(a.token).symbol || ""} added to this month's bill`] : steps0;
     if (isNew && cfg && document.querySelectorAll("#hooks .hook").length) steps.push("Webhook delivered");
     steps.forEach((s, i) => { const li = document.createElement("li"); li.textContent = s; li.style.animationDelay = isNew ? `${0.25 + i * 0.35}s` : "0s"; ul.appendChild(li); });
     d.children[1].appendChild(ul);
@@ -685,7 +793,7 @@ document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
 
 // ---------- modal
 function modal(title, body, buttons) {
-  $("mTitle").textContent = title; $("mBody").innerHTML = body;
+  $("mTitle").textContent = title; $("mBody").innerHTML = body; $("modal").querySelector(".box").style.maxWidth = "";
   $("mRow").innerHTML = "";
   buttons.forEach(([label, cls, fn]) => { const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; b.onclick = () => fn(b); $("mRow").appendChild(b); });
   $("modal").classList.add("show");
