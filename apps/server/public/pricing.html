@@ -177,7 +177,7 @@ const n2 = (v) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumF
 // Fallback if the API is unreachable; the server's plans are the source of truth.
 let PLANS = [
   { id: "starter", name: "Starter", price: 0, feeBps: 50, feeCap: 5, blurb: "For trying Cubby and small shops.", limits: { customers: 25, invoicesPerMonth: 100, operatorPerMonth: 100, webhooks: 1 }, perks: ["One vault, any Stellar stablecoin", "Hosted checkout and pay links", "Post-quantum approvals", "x402 pay-per-call API keys"] },
-  { id: "growth", name: "Growth", price: 49, feeBps: 20, feeCap: 2, blurb: "For businesses billing customers every month.", limits: { customers: 2500, invoicesPerMonth: null, operatorPerMonth: 2000, webhooks: 10 }, perks: ["Everything in Starter", "Unlimited invoices", "AI operator for the whole team", "Cross-chain USDC deposits (CCTP)"] },
+  { id: "growth", name: "Growth", price: 49, feeBps: 20, feeCap: 2, blurb: "For businesses billing customers every month.", limits: { customers: 2500, invoicesPerMonth: null, operatorPerMonth: 2000, webhooks: 10 }, perks: ["Everything in Starter", "10 signed webhooks", "AI operator for the whole team", "Cross-chain USDC deposits (CCTP)"] },
   { id: "scale", name: "Scale", price: 299, feeBps: 10, feeCap: 1, blurb: "For platforms and marketplaces.", limits: { customers: null, invoicesPerMonth: null, operatorPerMonth: null, webhooks: null }, perks: ["Everything in Growth", "No limits", "Lowest fee per payment", "Priority support"] },
 ];
 let current = null, unit = "USDC";

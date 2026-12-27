@@ -14,7 +14,7 @@ export const PLANS = {
     id: "growth", name: "Growth", price: 49, feeBps: 20, feeCap: 2,
     blurb: "For businesses billing customers every month.",
     limits: { customers: 2500, invoicesPerMonth: null, operatorPerMonth: 2000, webhooks: 10 },
-    perks: ["Everything in Starter", "Unlimited invoices", "AI operator for the whole team", "Cross-chain USDC deposits (CCTP)"],
+    perks: ["Everything in Starter", "10 signed webhooks", "AI operator for the whole team", "Cross-chain USDC deposits (CCTP)"],
   },
   scale: {
     id: "scale", name: "Scale", price: 299, feeBps: 10, feeCap: 1,
