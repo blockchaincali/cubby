@@ -217,7 +217,7 @@
   .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 4px}
   .pl{border:1px solid var(--line2);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .2s,background .2s;text-align:left;background:transparent;color:inherit;font:inherit;height:auto}
   .pl:hover{border-color:rgba(var(--c-ink-rgb),.35)}.pl.sel{border-color:var(--c-mint);background:rgba(61,220,151,.06)}.pl.cur{opacity:.7;cursor:default}
-  .pl b{font-size:15px}.pl .pp{font-size:20px;font-weight:500}.pl .pp small{font-size:12px;color:var(--c-mute);font-weight:400}.pl span{font-size:12.5px;color:var(--c-mute);line-height:1.4}
+  .pl b{font-size:15px}.pl span{overflow-wrap:anywhere}.pl .pp{font-size:20px;font-weight:500}.pl .pp small{font-size:12px;color:var(--c-mute);font-weight:400}.pl span{font-size:12.5px;color:var(--c-mute);line-height:1.4}
   @media (max-width:900px){.bgrid{grid-template-columns:1fr}.plans{grid-template-columns:1fr}}
   @media (max-width:640px){.bill{padding:18px}.bill .bacts{width:100%}.bill .bacts .primary{flex:1}}
   .opbadge{margin-left:8px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--c-mint);border:1px solid rgba(61,220,151,.35);border-radius:999px;padding:1px 7px;vertical-align:1px}
@@ -661,7 +661,7 @@ async function loadBilling() {
   }).join("");
   $("bOwed").innerHTML = bill.accrued.length ? bill.accrued.map((a) => `${esc(a.amount)} <small class="mute" style="font-size:14px">${esc(a.token)}</small>`).join("<br>") : `0 <small class="mute" style="font-size:14px">${esc(bill.payToken)}</small>`;
   const n = bill.lines.length;
-  $("bOwedNote").textContent = n ? `From ${n} payment${n === 1 ? "" : "s"} this month, ${(p.feeBps / 100)}% each. Latest: ${bill.lines[0].fee} ${bill.lines[0].token} on ${bill.lines[0].amount} from ${bill.lines[0].customerLabel || "a customer"}.` : "Builds up as payments land in your cubbies.";
+  $("bOwedNote").textContent = n ? `From ${n} payment${n === 1 ? "" : "s"} this month. Latest: ${bill.lines[0].fee} ${bill.lines[0].token} on ${bill.lines[0].amount} from ${bill.lines[0].customerLabel || "a customer"}.` : "Builds up as payments land in your cubbies.";
   $("bSettle").disabled = !bill.accrued.length || !bill.canPay;
   $("bSettle").title = bill.canPay ? "" : "Read-only copy: billing is shown but never charged here";
   $("bAddr").textContent = bill.feeAddress ? short(bill.feeAddress) : "Cubby's fee account";
@@ -676,7 +676,7 @@ const PLANNAME = (id) => bill?.plans.find((x) => x.id === id)?.name || id;
 function upgradeModal(want, reason) {
   if (!bill) return;
   let pick = want || bill.plans.find((x) => !x.current && x.price > bill.plan.price)?.id || bill.plans.find((x) => !x.current).id;
-  const card = (x) => `<button type="button" class="pl ${x.current ? "cur" : ""} ${x.id === pick ? "sel" : ""}" data-plan="${x.id}" ${x.current ? "disabled" : ""}><b>${esc(x.name)}${x.current ? " · current" : ""}</b><div class="pp">${x.price ? `${x.price} <small>${esc(bill.payToken)}/mo</small>` : "Free"}</div><span>${x.feeBps / 100}% per payment, max ${x.feeCap}</span><span>${x.limits.customers == null ? "Unlimited" : nfmt(x.limits.customers)} cubbies · ${x.limits.invoicesPerMonth == null ? "unlimited" : nfmt(x.limits.invoicesPerMonth)} invoices/mo</span></button>`;
+  const card = (x) => `<button type="button" class="pl ${x.current ? "cur" : ""} ${x.id === pick ? "sel" : ""}" data-plan="${x.id}" ${x.current ? "disabled" : ""}><b>${esc(x.name)}${x.current ? " · current" : ""}</b><div class="pp">${x.price ? `${x.price} <small>${esc(bill.payToken)}/mo</small>` : "Free"}</div><span>${x.feeBps / 100}% per payment, max ${x.feeCap}</span><span>${x.limits.customers == null ? "Unlimited" : nfmt(x.limits.customers)} cubbies</span><span>${x.limits.invoicesPerMonth == null ? "Unlimited" : nfmt(x.limits.invoicesPerMonth)} invoices a month</span></button>`;
   const go = () => { const x = bill.plans.find((y) => y.id === pick); return x.price ? `Pay ${x.price} ${bill.payToken} from the vault` : `Switch to ${x.name}`; };
   modal(reason ? "Upgrade to keep going" : "Change plan", `${reason ? `<p style="margin:0 0 10px;color:var(--c-warn)">${esc(reason)}</p>` : ""}<div class="plans" id="plPick">${bill.plans.map(card).join("")}</div>
     <p style="margin:10px 0 0;font-size:13px">The first month is paid now, from the vault to Cubby, as an on-chain sweep. Above your approval threshold it waits for your post-quantum signature, like any other payout. ${bill.canPay ? "" : "<b>This copy is read-only, so nothing is charged here.</b>"}</p>`,
