@@ -40,18 +40,21 @@ export class Watcher {
   private plainFilters = false;
 
   constructor(private opts: WatcherOptions) {
-    if (opts.tokens.length > 4) throw new Error("Watch at most 4 tokens (RPC allows 5 contracts per filter, one is the vault)");
+    // Stellar RPC allows 5 filters per request and 5 contracts per filter; one filter is the vault's.
+    if (opts.tokens.length > 20) throw new Error("Watch at most 20 tokens (4 filters of 5 contracts, plus the vault)");
     this.server = new rpc.Server(opts.rpcUrl, { allowHttp: opts.rpcUrl.startsWith("http://") });
     this.cursor = opts.cursor;
   }
 
   private filters(): rpc.Api.EventFilter[] {
     const vaultTopic = nativeToScVal(this.opts.vault, { type: "address" }).toXDR("base64");
+    const groups: string[][] = [];
+    for (let i = 0; i < this.opts.tokens.length; i += 5) groups.push(this.opts.tokens.slice(i, i + 5));
     return [
-      // transfer(from, to = vault, ...) on each watched token
-      this.plainFilters
-        ? { type: "contract", contractIds: this.opts.tokens }
-        : { type: "contract", contractIds: this.opts.tokens, topics: [[sym("transfer"), "*", vaultTopic, "**"]] },
+      // transfer(from, to = vault, ...) on each watched token, at most 5 tokens per filter
+      ...groups.map((contractIds): rpc.Api.EventFilter => this.plainFilters
+        ? { type: "contract", contractIds }
+        : { type: "contract", contractIds, topics: [[sym("transfer"), "*", vaultTopic, "**"]] }),
       // refund / payout / sweep from the vault
       { type: "contract", contractIds: [this.opts.vault] },
     ];
