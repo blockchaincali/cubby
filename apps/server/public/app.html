@@ -749,6 +749,16 @@ function setupOperator() {
   const chips = [`Who still owes me money?`, `Bill ${first} 250 TUSD for the January retainer`, `Add Orbit Labs and bill them 120 TUSD`, `Sweep 600 TUSD to the treasury`];
   $("opChips").innerHTML = chips.map((c) => `<button type="button">${esc(c)}</button>`).join("");
   $("opChips").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("opIn").value = b.textContent; $("opForm").requestSubmit(); }));
+  // Picked up from the agent on the home page: show its answer here and run the same steps.
+  let handoff = null;
+  try { handoff = JSON.parse(sessionStorage.getItem("cubby.handoff") || "null"); sessionStorage.removeItem("cubby.handoff"); } catch {}
+  if (handoff && Date.now() - (handoff.at || 0) < 10 * 60 * 1000) {
+    opHist.push({ role: "user", content: handoff.text }, { role: "assistant", content: handoff.reply || "" });
+    $("opChips").hidden = true; opQuiet = Date.now() + 10000;
+    document.getElementById("opForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    say(esc(handoff.reply || "Picking up from the home page.").replace(/\b(\d[\d,.]*\s?(?:TUSD|USDC|EURC|XLM))\b/g, "<b>$1</b>"));
+    runActions(handoff.actions || []);
+  }
   $("opForm").onsubmit = async (e) => {
     e.preventDefault();
     const text = $("opIn").value.trim(); if (!text) return;

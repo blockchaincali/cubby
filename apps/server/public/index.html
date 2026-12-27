@@ -617,6 +617,133 @@ const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined
   }
 })();
 </script>
+<!-- Floating AI operator: answers here, then hands any action to the dashboard to finish. -->
+<style>
+.ag-fab{position:fixed;right:22px;bottom:22px;z-index:80;width:60px;height:60px;border-radius:50%;border:1px solid var(--line2);background:#F4F4F2;color:#0A0A0A;display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 40px -12px rgba(0,0,0,.8),0 0 0 6px rgba(255,255,255,.05);transition:transform .3s var(--ease),box-shadow .3s}
+.ag-fab:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 18px 44px -12px rgba(0,0,0,.85),0 0 0 8px rgba(255,255,255,.07)}
+.ag-fab svg{width:26px;height:26px}
+.ag-fab::after{content:"";position:absolute;top:3px;right:3px;width:12px;height:12px;border-radius:50%;background:#3DDC97;border:2px solid #F4F4F2;animation:agp 2.4s infinite}
+.ag-fab.open::after{display:none}
+@keyframes agp{0%{box-shadow:0 0 0 0 rgba(61,220,151,.55)}70%{box-shadow:0 0 0 9px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+.ag-tip{position:fixed;right:94px;bottom:36px;z-index:80;background:#F4F4F2;color:#0A0A0A;font-size:13.5px;padding:9px 13px;border-radius:12px;box-shadow:0 10px 30px -10px rgba(0,0,0,.7);opacity:0;transform:translateX(8px);transition:all .4s var(--ease);pointer-events:none;white-space:nowrap}
+.ag-tip.on{opacity:1;transform:none}
+.ag-panel{position:fixed;right:22px;bottom:96px;z-index:81;width:min(392px,calc(100vw - 28px));max-height:min(620px,calc(100vh - 120px));display:flex;flex-direction:column;background:#0B0B0B;border:1px solid var(--line2);border-radius:22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.9);overflow:hidden;opacity:0;transform:translateY(14px) scale(.98);transform-origin:bottom right;pointer-events:none;transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.ag-panel.on{opacity:1;transform:none;pointer-events:auto}
+.ag-hd{display:flex;align-items:center;gap:12px;padding:16px 16px 14px;border-bottom:1px solid var(--line)}
+.ag-av{width:36px;height:36px;border-radius:11px;background:#F4F4F2;color:#0A0A0A;display:grid;place-items:center}
+.ag-av svg{width:20px;height:20px}
+.ag-hd b{display:block;font-weight:500;font-size:15px}
+.ag-hd small{color:var(--mute);font-size:12.5px;display:flex;align-items:center;gap:6px}
+.ag-hd small::before{content:"";width:6px;height:6px;border-radius:50%;background:#3DDC97}
+.ag-x{margin-left:auto;background:transparent;border:0;color:var(--mute);font-size:20px;cursor:pointer;width:34px;height:34px;border-radius:9px}
+.ag-x:hover{background:rgba(255,255,255,.06);color:#fff}
+.ag-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.ag-m{max-width:88%;padding:11px 14px;border-radius:16px;font-size:14.5px;line-height:1.5;animation:agin .35s var(--ease)}
+.ag-m.bot{background:#151515;border:1px solid var(--line);border-bottom-left-radius:6px}
+.ag-m.me{align-self:flex-end;background:#F4F4F2;color:#0A0A0A;border-bottom-right-radius:6px}
+.ag-m b{font-weight:600}
+.ag-m.think{color:var(--mute)}
+.ag-m.think i{display:inline-block;width:5px;height:5px;margin-left:3px;border-radius:50%;background:var(--mute);animation:agd 1.2s infinite}
+.ag-m.think i:nth-child(2){animation-delay:.15s}.ag-m.think i:nth-child(3){animation-delay:.3s}
+@keyframes agd{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@keyframes agin{from{opacity:0;transform:translateY(6px)}}
+.ag-steps{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.ag-steps span{font-size:13px;color:#BDBDB9;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#0E0E0E}
+.ag-go{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.ag-go .bar{flex:1;height:3px;border-radius:3px;background:var(--line);overflow:hidden}
+.ag-go .bar i{display:block;height:100%;width:0;background:#F4F4F2;transition:width 2.2s linear}
+.ag-go a{color:#fff;text-decoration:none;white-space:nowrap}
+.ag-chips{display:flex;flex-direction:column;gap:7px;padding:0 16px 12px}
+.ag-chips button{font:inherit;font-size:13.5px;text-align:left;color:#D6D6D2;background:transparent;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;cursor:pointer;transition:all .2s}
+.ag-chips button:hover{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.35);color:#fff}
+.ag-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.ag-form input{flex:1;font:inherit;font-size:15px;color:#fff;background:#080808;border:1px solid var(--line2);border-radius:12px;padding:11px 13px;outline:none}
+.ag-form input:focus{border-color:rgba(255,255,255,.45)}
+.ag-form button{width:44px;border-radius:12px;border:0;background:#F4F4F2;color:#0A0A0A;font-size:18px;cursor:pointer}
+.ag-form button:disabled{opacity:.4;cursor:default}
+.ag-note{padding:0 16px 12px;font-size:11.5px;color:var(--dim)}
+@media (max-width:520px){.ag-panel{right:14px;left:14px;width:auto;bottom:90px}.ag-fab{right:16px;bottom:16px}.ag-tip{display:none}}
+</style>
+<button class="ag-fab" id="agFab" type="button" aria-label="Ask Cubby's AI operator" aria-expanded="false" aria-controls="agPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5v7.5M13.5 17.25H21"/></svg></button>
+<div class="ag-tip" id="agTip">Ask Cubby to bill someone ✦</div>
+<div class="ag-panel" id="agPanel" role="dialog" aria-label="Cubby AI operator" aria-hidden="true">
+  <div class="ag-hd"><div class="ag-av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg></div><div><b>Cubby</b><small id="agSub">AI operator · testnet vault</small></div><button class="ag-x" id="agX" type="button" aria-label="Close">×</button></div>
+  <div class="ag-body" id="agBody" aria-live="polite"></div>
+  <div class="ag-chips" id="agChips"></div>
+  <form class="ag-form" id="agForm"><input id="agIn" autocomplete="off" placeholder="e.g. bill Northwind 250 TUSD for January" aria-label="Tell Cubby what to do"><button id="agGo" aria-label="Send">→</button></form>
+  <div class="ag-note" id="agNote">Plans with AI; anything it does runs in the dashboard, and money only leaves the vault through its on-chain rules.</div>
+</div>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const bold = (t) => esc(t).replace(/\b(\d[\d,.]*\s?(?:TUSD|USDC|EURC|PYUSD|USDT0|XLM))\b/g, "<b>$1</b>");
+  let cfg = null, first = "Northwind Studio", hist = [], started = false, busy = false;
+  const body = $("agBody");
+  const msg = (cls, html) => { const d = document.createElement("div"); d.className = "ag-m " + cls; d.innerHTML = html; body.appendChild(d); body.scrollTop = body.scrollHeight; return d; };
+  const type = (el, html) => new Promise((done) => {
+    const tmp = document.createElement("div"); tmp.innerHTML = html; const parts = [...tmp.childNodes].map((n) => [n.textContent, n.nodeName === "B"]);
+    const total = parts.reduce((a, [t]) => a + t.length, 0); let shown = 0; const step = Math.max(1, Math.round(total / 90));
+    const tick = () => { shown = Math.min(total, shown + step); let left = shown;
+      el.innerHTML = parts.map(([t, b]) => { const s = esc(t.slice(0, Math.max(0, left))); left -= t.length; return b ? `<b>${s}</b>` : s; }).join("");
+      body.scrollTop = body.scrollHeight; shown < total ? setTimeout(tick, 16) : done(); };
+    tick();
+  });
+  const describe = (a) => a.type === "create_customer" ? `Give ${esc(a.label)} a cubby`
+    : a.type === "create_invoice" ? `Bill ${esc(a.customer)} ${esc(a.amount)} ${esc(a.token)}${a.memo ? " · " + esc(a.memo) : ""}`
+    : a.type === "refund" ? `Refund ${esc(a.amount)} ${esc(a.token)} to ${esc(a.customer)}`
+    : a.type === "sweep" ? `Sweep ${esc(a.amount)} ${esc(a.token)} to the treasury` : esc(a.type || "step");
+  const chips = () => [`Who still owes me money?`, `Bill ${first} 250 TUSD for the January retainer`, `Add Orbit Labs and bill them 120 TUSD`, `Sweep 600 TUSD to the treasury`];
+  function renderChips(show) { $("agChips").innerHTML = show ? chips().map((c) => `<button type="button">${esc(c)}</button>`).join("") : ""; $("agChips").querySelectorAll("button").forEach((b) => (b.onclick = () => ask(b.textContent))); }
+
+  async function ask(text) {
+    if (busy || !text.trim()) return; busy = true; renderChips(false); $("agIn").value = ""; $("agGo").disabled = true;
+    msg("me", esc(text));
+    const t = msg("bot think", "Thinking it through<i></i><i></i><i></i>");
+    try {
+      const r = await fetch("/api/operator", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: text, history: hist }) });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "The operator couldn't answer just now.");
+      hist.push({ role: "user", content: text }, { role: "assistant", content: j.reply || "" });
+      t.className = "ag-m bot"; await type(t, bold(j.reply || "Done."));
+      const acts = (j.actions || []).filter((a) => !a.error);
+      if (acts.length) {
+        t.insertAdjacentHTML("beforeend", `<div class="ag-steps">${acts.map((a) => `<span>→ ${describe(a)}</span>`).join("")}</div><div class="ag-go"><span>Opening the dashboard</span><span class="bar"><i></i></span><a href="/app">Go now →</a></div>`);
+        body.scrollTop = body.scrollHeight;
+        try { sessionStorage.setItem("cubby.handoff", JSON.stringify({ text, reply: j.reply, actions: j.actions, at: Date.now() })); } catch {}
+        const bar = t.querySelector(".bar i"); requestAnimationFrame(() => requestAnimationFrame(() => (bar.style.width = "100%")));
+        setTimeout(() => (location.href = "/app"), 2300);
+        return;
+      }
+    } catch (e) { t.className = "ag-m bot"; t.textContent = e.message; }
+    busy = false; $("agGo").disabled = false; $("agIn").focus();
+  }
+
+  async function open() {
+    $("agPanel").classList.add("on"); $("agPanel").setAttribute("aria-hidden", "false"); $("agFab").classList.add("open"); $("agFab").setAttribute("aria-expanded", "true"); $("agTip").classList.remove("on");
+    if (started) return $("agIn").focus(); started = true;
+    if (!cfg) cfg = await fetch("/api/config").then((r) => r.json()).catch(() => ({}));
+    if (!cfg.operator) {
+      // Mainnet (read-only) or no model configured: send people to the testnet copy, where the operator works.
+      $("agForm").hidden = true; $("agNote").hidden = true; $("agSub").textContent = "AI operator";
+      const t = msg("bot", ""); const test = cfg.links?.testnet;
+      await type(t, cfg.network === "mainnet" ? "I run on the free testnet copy, so you can try me with test money: create customers, bill them and sweep the vault, all by asking." : "The operator isn't switched on for this copy.");
+      if (test) t.insertAdjacentHTML("beforeend", `<div class="ag-go"><a href="${esc(test)}/?agent=1">Open Cubby on testnet →</a></div>`);
+      return;
+    }
+    fetch("/api/customers").then((r) => r.json()).then((cs) => { if (cs[0]?.label) { first = cs[0].label; renderChips(!hist.length); } }).catch(() => {});
+    const t = msg("bot", ""); await type(t, "Hi, I'm Cubby's operator. I run this vault's books: tell me what to do in plain English, or pick one below. Anything I set up opens in the dashboard so you can see it happen.");
+    renderChips(true); $("agIn").focus();
+  }
+  function close() { $("agPanel").classList.remove("on"); $("agPanel").setAttribute("aria-hidden", "true"); $("agFab").classList.remove("open"); $("agFab").setAttribute("aria-expanded", "false"); }
+  $("agFab").onclick = () => ($("agPanel").classList.contains("on") ? close() : open());
+  $("agX").onclick = close;
+  addEventListener("keydown", (e) => e.key === "Escape" && close());
+  $("agForm").onsubmit = (e) => { e.preventDefault(); ask($("agIn").value); };
+  setTimeout(() => !started && $("agTip").classList.add("on"), 2500);
+  setTimeout(() => $("agTip").classList.remove("on"), 9000);
+  if (new URLSearchParams(location.search).has("agent")) setTimeout(open, 600);
+}
+</script>
 <script src="/netswitch.js"></script>
 <script src="/theme.js"></script>
 </body>
