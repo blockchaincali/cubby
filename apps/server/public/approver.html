@@ -46,13 +46,14 @@
   .res.ok{color:var(--brand)}.res.bad{color:var(--out)}
   [hidden]{display:none!important}
   @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (max-width:420px){.back{font-size:13px}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <a class="logo" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg>Cubby</a>
-    <span style="display:flex;gap:10px;align-items:center"><span data-netswitch></span><a class="back" href="/app">Dashboard →</a></span>
+    <span style="display:flex;gap:10px;align-items:center"><span data-netswitch></span><a class="back" href="/app" style="white-space:nowrap">Dashboard →</a></span>
   </div>
 
   <div class="card sheet">
