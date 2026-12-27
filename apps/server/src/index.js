@@ -698,8 +698,9 @@ app.listen(port, () => {
   watcher.start();
   pulse();
   setInterval(pulse, 5000);
-  ensureTreasuryTrustlines().catch((e) => console.log(`Treasury trustlines: ${e.message}`));
-  ensureTestnetPolicies().catch((e) => console.log(`Token policies: ${e.message}`));
+  // One after the other: both are sent from the admin account, so they'd race for its sequence number.
+  ensureTreasuryTrustlines().catch((e) => console.log(`Treasury trustlines: ${e.message}`))
+    .then(() => ensureTestnetPolicies()).catch((e) => console.log(`Token policies: ${e.message}`));
   pqStatus(true).then((p) => console.log(`Post-quantum approver: ${p.registered ? `registered (${p.fingerprint}), key held on the approver device` : "not registered"}`));
 });
 
