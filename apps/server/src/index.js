@@ -8,7 +8,7 @@ import QRCode from "qrcode";
 import {
   Asset, BASE_FEE, Contract, Keypair, Networks, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
-import { Books, Watcher, cubbyAddress, outflowMessage, pqVerify } from "cubby-sdk";
+import { Books, Watcher, cubbyAddress, outflowMessage, policyMessage, pqKeypair, pqSign, pqVerify } from "cubby-sdk";
 import { chain, isTransient } from "./chain.js";
 import { openStore } from "./store.js";
 import { deliver } from "./webhooks.js";
@@ -650,15 +650,44 @@ app.post("/api/operator", wrap(async (req, res) => {
 
 app.get("/api/status", (_req, res) => send(res, { ledger: latestLedger, network: DEPLOYMENT.network }));
 
+/** Testnet: give every configured token its payout policy (approval threshold and daily cap) if the
+ *  vault has none yet. set_policy needs the admin, the approver and, once a post-quantum key is
+ *  registered, an ML-DSA-65 signature: on testnet that key is the published demo key. On mainnet the
+ *  approver key stays on the owner's machine, so policies there are set with scripts/set-policies.mjs. */
+async function ensureTestnetPolicies() {
+  if (!admin || !approver || DEPLOYMENT.network === "mainnet") return;
+  const pending = [];
+  for (const t of TOKENS.filter((x) => x.policy)) {
+    const p = await net.read({ source: ADMIN_ADDRESS, contractId: VAULT, method: "policy", args: [nativeToScVal(t.contract, { type: "address" })] });
+    if (scValToNative(p) == null) pending.push(t);
+  }
+  if (!pending.length) return;
+  const pq = await pqStatus(true);
+  const demo = DEPLOYMENT.demoApproverSeed ? pqKeypair(Buffer.from(DEPLOYMENT.demoApproverSeed, "hex")) : null;
+  if (pq.registered && (!demo || Buffer.from(demo.publicKey).toString("hex") !== pq.publicKey)) return console.log("Token policies: the demo key isn't the vault's approver key; set them with scripts/set-policies.mjs");
+  for (const t of pending) {
+    const unit = 10n ** BigInt(t.decimals ?? 7);
+    const threshold = BigInt(t.policy.threshold) * unit, daily = BigInt(t.policy.daily) * unit;
+    let sig = xdr.ScVal.scvVoid();
+    if (pq.registered) {
+      const nonce = BigInt(scValToNative(await net.read({ source: ADMIN_ADDRESS, contractId: VAULT, method: "pq_nonce" })));
+      sig = xdr.ScVal.scvBytes(Buffer.from(pqSign(policyMessage({ vault: VAULT, nonce, token: t.contract, threshold, dailyLimit: daily }), demo.secretKey)));
+    }
+    const r = await net.invoke({ source: admin, signers: [approver], contractId: VAULT, method: "set_policy",
+      args: [nativeToScVal(t.contract, { type: "address" }), nativeToScVal(threshold, { type: "i128" }), nativeToScVal(daily, { type: "i128" }), sig] });
+    console.log(`${t.symbol} policy set: approval above ${t.policy.threshold}, ${t.policy.daily} a day (${r.hash})`);
+  }
+}
+
 /** Testnet: sweeps go to the admin address by default, so make sure it can hold every issued token.
  *  A changeTrust to an existing trustline is a no-op apart from the fee. */
 async function ensureTreasuryTrustlines() {
   if (!admin || DEPLOYMENT.network === "mainnet") return;
-  const issued = TOKENS.filter((t) => t.issuer && t.issuer !== ADMIN_ADDRESS);
+  const issued = TOKENS.filter((t) => (t.issuer || t.assetIssuer) && (t.issuer || t.assetIssuer) !== ADMIN_ADDRESS);
   if (!issued.length) return;
   const acct = await net.server.getAccount(ADMIN_ADDRESS);
   const b = new TransactionBuilder(acct, { fee: String(Number(BASE_FEE) * issued.length), networkPassphrase: NETWORK });
-  for (const t of issued) b.addOperation(Operation.changeTrust({ asset: new Asset(t.symbol, t.issuer) }));
+  for (const t of issued) b.addOperation(Operation.changeTrust({ asset: new Asset(t.assetCode || t.symbol, t.issuer || t.assetIssuer) }));
   const tx = b.setTimeout(120).build(); tx.sign(admin);
   const r = await net.send(tx);
   console.log(`Treasury holds ${issued.map((t) => t.symbol).join(", ")} (${r.hash})`);
@@ -670,6 +699,7 @@ app.listen(port, () => {
   pulse();
   setInterval(pulse, 5000);
   ensureTreasuryTrustlines().catch((e) => console.log(`Treasury trustlines: ${e.message}`));
+  ensureTestnetPolicies().catch((e) => console.log(`Token policies: ${e.message}`));
   pqStatus(true).then((p) => console.log(`Post-quantum approver: ${p.registered ? `registered (${p.fingerprint}), key held on the approver device` : "not registered"}`));
 });
 

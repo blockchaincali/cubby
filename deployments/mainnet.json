@@ -16,10 +16,57 @@
       "decimals": 7
     },
     {
+      "symbol": "EURC",
+      "name": "Euro Coin (Circle)",
+      "contract": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
+      "decimals": 7,
+      "assetIssuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+      "policy": {
+        "threshold": "5",
+        "daily": "50"
+      }
+    },
+    {
+      "symbol": "PYUSD",
+      "name": "PayPal USD (Paxos)",
+      "contract": "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2",
+      "decimals": 7,
+      "assetIssuer": "GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5",
+      "policy": {
+        "threshold": "5",
+        "daily": "50"
+      }
+    },
+    {
+      "symbol": "USDT0",
+      "name": "USDT0 (Tether, via LayerZero)",
+      "contract": "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF",
+      "decimals": 7,
+      "assetIssuer": "GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q",
+      "policy": {
+        "threshold": "5",
+        "daily": "50"
+      }
+    },
+    {
       "symbol": "XLM",
       "name": "Stellar Lumens",
       "contract": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
       "decimals": 7
+    }
+  ],
+  "notAccepted": [
+    {
+      "symbol": "MGUSD",
+      "assetIssuer": "GAIUGZZZSL47BKH27SUDZESZELFJDPE2UM52RACOSFJ7BIVBGKUEJSUZ",
+      "contract": "CDK2LDSYUKPEFN3HNE7K7ETUT3VIOBHSOXAK5CTO4A4RKKZQUCAIWCJA",
+      "reason": "auth_required: the issuer must authorise the vault's balance before it can receive MGUSD"
+    },
+    {
+      "symbol": "YLDS",
+      "assetIssuer": "GAC7MOPTQLQUM3KC24AW4GHS3RLF72LPEZO54AH7EZ6TSMGRB5SOAVH3",
+      "contract": "CALI5NJUXWSDKW4FUUQEAHTRD4IY6EQ4BIA6YGPMABRNXMXH7WWCC7Q6",
+      "reason": "auth_required: Figure must KYC and authorise each holder, the vault included"
     }
   ]
 }

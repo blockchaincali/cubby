@@ -24,6 +24,18 @@
       "faucetUrl": "https://faucet.circle.com"
     },
     {
+      "symbol": "EURC",
+      "name": "Euro Coin (Circle testnet)",
+      "contract": "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+      "decimals": 7,
+      "assetIssuer": "GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO",
+      "faucetUrl": "https://faucet.circle.com",
+      "policy": {
+        "threshold": "5",
+        "daily": "100"
+      }
+    },
+    {
       "symbol": "XLM",
       "name": "Stellar Lumens",
       "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",

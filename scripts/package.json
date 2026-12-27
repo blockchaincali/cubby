@@ -8,7 +8,8 @@
     "deploy:mainnet": "node deploy-mainnet.mjs",
     "recover:mainnet": "node recover-mainnet.mjs",
     "pq:demo-key": "node pq-key.mjs publish-demo",
-    "pq:rotate": "node pq-key.mjs rotate"
+    "pq:rotate": "node pq-key.mjs rotate",
+    "policies": "node set-policies.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
