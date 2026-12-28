@@ -152,24 +152,6 @@ function record(effects, events = []) {
   store.save();
 }
 
-/** Set (or clear) one API key's price per call. The next 402 for that key quotes it. */
-app.post("/api/agent/price", wrap(async (req, res) => {
-  if (!x402) throw httpError(503, "x402 is off on this copy. Try it on the testnet copy.");
-  const k = String(req.body?.apiKey || "");
-  if (!/^rk_[A-Za-z0-9]{3,32}$/.test(k)) throw httpError(400, "API keys look like rk_ followed by 3-32 letters or digits.");
-  const raw = req.body?.price;
-  if (raw === null || raw === "" || raw === undefined) delete store.keyPrices[k];
-  else {
-    let units;
-    try { units = toUnits(String(raw), TOKENS[0].decimals); } catch { throw httpError(400, "Give the price as a number, e.g. 0.02"); }
-    if (units <= 0n) throw httpError(400, "The price must be more than zero.");
-    if (units > X402_MAX) throw httpError(400, `Keep it at or under ${fmtUnits(X402_MAX, TOKENS[0].decimals)} ${TOKENS[0].symbol} per call: that's the demo agent's budget.`);
-    store.keyPrices[k] = String(units);
-  }
-  store.save();
-  send(res, { apiKey: k, price: priceFor(k), defaultPrice: X402_PRICE, custom: store.keyPrices[k] != null, token: TOKENS[0].symbol });
-}));
-
 // ------------------------------------------------------------------ cross-chain deposits (CCTP)
 const cctp = createCctp({
   network: DEPLOYMENT.network, vault: VAULT, rpcUrl: RPC_URL, books, store, admin, txUrl,
@@ -326,6 +308,23 @@ app.get("/api/agent/payments", (req, res) => {
   const k = String(req.query.key || "rk_agent");
   const id = store.apiKeys[k];
   send(res, { apiKey: k, customerId: id ?? null, cubby: id ? cubbyAddress(VAULT, id) : null, price: priceFor(k), defaultPrice: X402_PRICE, custom: store.keyPrices[k] != null, token: TOKENS[0].symbol, enabled: Boolean(x402), payments: store.x402Payments(k).map((p) => ({ ...p, explorer: txUrl(p.txHash) })) });
+/** Set (or clear) one API key's price per call. The next 402 for that key quotes it. */
+app.post("/api/agent/price", wrap(async (req, res) => {
+  if (!x402) throw httpError(503, "x402 is off on this copy. Try it on the testnet copy.");
+  const k = String(req.body?.apiKey || "");
+  if (!/^rk_[A-Za-z0-9]{3,32}$/.test(k)) throw httpError(400, "API keys look like rk_ followed by 3-32 letters or digits.");
+  const raw = req.body?.price;
+  if (raw === null || raw === "" || raw === undefined) delete store.keyPrices[k];
+  else {
+    let units;
+    try { units = toUnits(String(raw), TOKENS[0].decimals); } catch { throw httpError(400, "Give the price as a number, e.g. 0.02"); }
+    if (units <= 0n) throw httpError(400, "The price must be more than zero.");
+    if (units > X402_MAX) throw httpError(400, `Keep it at or under ${fmtUnits(X402_MAX, TOKENS[0].decimals)} ${TOKENS[0].symbol} per call: that's the demo agent's budget.`);
+    store.keyPrices[k] = String(units);
+  }
+  store.save();
+  send(res, { apiKey: k, price: priceFor(k), defaultPrice: X402_PRICE, custom: store.keyPrices[k] != null, token: TOKENS[0].symbol });
+}));
 });
 
 // ------------------------------------------------------------------ cross-chain deposits (CCTP)
