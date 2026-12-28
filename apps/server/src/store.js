@@ -101,6 +101,7 @@ function openSqlite({ DatabaseSync }, dir, vault) {
   const apiKeys = Object.fromEntries(db.prepare("SELECT key, customer_id FROM api_keys").all().map((r) => [r.key, r.customer_id]));
   const cctp = Object.fromEntries(db.prepare("SELECT burn_tx, data FROM cctp_jobs").all().map((r) => [r.burn_tx, JSON.parse(r.data)]));
   let billing = JSON.parse(getMeta("billing") || "null");
+  let keyPrices = JSON.parse(getMeta("keyPrices") || "{}");
 
   const q = {
     customer: db.prepare("INSERT INTO customers VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET label = excluded.label"),
@@ -122,6 +123,7 @@ function openSqlite({ DatabaseSync }, dir, vault) {
       setMeta.run("books", books.toJSON());
       if (cursor) setMeta.run("cursor", cursor);
       if (billing) setMeta.run("billing", JSON.stringify(billing));
+      setMeta.run("keyPrices", JSON.stringify(keyPrices));
       for (const c of books.customers.values()) q.customer.run(c.id, c.label, c.createdAt);
       for (const i of books.invoices.values()) q.invoice.run(i.id, i.customerId, i.token, String(i.amount), String(i.paid), i.status, i.memo ?? null, i.createdAt, i.paidAt ?? null);
       for (const a of activity) {
@@ -161,6 +163,8 @@ function openSqlite({ DatabaseSync }, dir, vault) {
     /** Cubby's own plan, usage and fees (see billing.js). */
     get billing() { return billing; },
     set billing(v) { billing = v; },
+    /** API key → x402 price per call, in token units (string). Keys without one use the default. */
+    get keyPrices() { return keyPrices; },
     /** Cross-chain (CCTP) deposits being followed, by burn transaction hash. */
     cctp,
     /** Remember an x402 payment, so the same transaction can never pay twice. */
@@ -212,6 +216,7 @@ function openJson(dir, vault) {
     apiKeys: state.apiKeys,
     get billing() { return state.billing; },
     set billing(v) { state.billing = v; },
+    get keyPrices() { return (state.keyPrices ||= {}); },
     cctp: state.cctp,
     recordX402(txHash, apiKey, amount, payer) {
       if (state.x402.some((p) => p.txHash === txHash)) return false;

@@ -196,6 +196,13 @@
   .pqmsg{margin:14px 0 0;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.45;color:var(--c-bad);background:rgba(255,122,107,.08);border:1px solid rgba(255,122,107,.25)}
   .pqmsg[data-kind="warn"]{color:var(--c-warn);background:rgba(224,169,59,.08);border-color:rgba(224,169,59,.28)}
   .modal .box a{color:var(--c-mint)}
+  .xrow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .xf{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mute)}
+  .xf input{width:190px}
+  .xprice{position:relative;display:block}.xprice input{width:150px;padding-right:58px}
+  .xprice b{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:500;color:var(--mute);pointer-events:none}
+  .xnote{margin:8px 0 12px;font-size:12.5px;color:var(--mute);min-height:1em}
+  @media (max-width:640px){.xf{flex:1 1 140px}.xf input,.xprice input{width:100%}#savePrice,#runAgent{width:100%}}
   .bill{margin-top:18px;padding:22px 24px}
   .bill .bh{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
   .bill .bl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--c-mute)}
@@ -350,7 +357,13 @@
       <section class="card sec" style="margin-top:18px" id="x402Card" hidden>
         <div class="sech"><h2>API keys &amp; AI agents <span class="pill paid" style="margin-left:6px">x402</span></h2><span class="dim" style="font-size:12.5px" id="x402Price"></span></div>
         <p style="margin:0 0 12px;color:var(--mute);font-size:13.5px">Every API key gets its own cubby. A call to <span class="mono">/api/agent/quote</span> answers <b>HTTP 402</b> with that key's W-address as <span class="mono">payTo</span>; the caller pays and gets the data, and the money lands in the vault already labelled with the key.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="agentKey" value="rk_agent" aria-label="API key" style="max-width:200px" class="mono"><button class="primary" id="runAgent">Run an AI agent that pays per call</button></div>
+        <div class="xrow">
+          <label class="xf"><span>API key</span><input id="agentKey" value="rk_agent" aria-label="API key" class="mono" autocomplete="off" spellcheck="false"></label>
+          <label class="xf"><span>Price per call</span><span class="xprice"><input id="agentPrice" inputmode="decimal" aria-label="Price per call" class="mono" placeholder="0.05"><b id="agentTok">TUSD</b></span></label>
+          <button id="savePrice" type="button">Set price</button>
+        </div>
+        <p class="xnote" id="priceNote"></p>
+        <button class="primary" id="runAgent">Run an AI agent that pays per call</button>
         <div id="agentOut" style="margin-top:12px"></div>
       </section>
       <section class="card sec" style="margin-top:18px">
@@ -996,8 +1009,32 @@ $("addHook").onclick = async () => {
 function x402Setup() {
   if (!cfg.x402) return;
   $("x402Card").hidden = false;
-  $("x402Price").textContent = `${fmt(cfg.x402.price)} ${cfg.x402.token} per call · ${cfg.x402.network}`;
+  $("x402Price").textContent = `default ${exact(cfg.x402.price)} ${cfg.x402.token} per call · ${cfg.x402.network}`;
+  $("agentTok").textContent = cfg.x402.token;
+  loadKeyPrice();
 }
+// Each API key can carry its own price; the 402 the caller gets quotes exactly that.
+let priceT = 0;
+async function loadKeyPrice() {
+  const k = $("agentKey").value.trim() || "rk_agent";
+  try {
+    const r = await fetch(`/api/agent/payments?key=${encodeURIComponent(k)}`).then((x) => x.json());
+    $("agentPrice").value = exact(r.price);
+    const n = r.payments?.length || 0;
+    $("priceNote").innerHTML = `${r.custom ? `<b>${esc(k)}</b> has its own rate.` : `<b>${esc(k)}</b> uses the default rate.`} The next 402 asks <b>${exact(r.price)} ${esc(r.token)}</b>${n ? ` · ${n} paid call${n === 1 ? "" : "s"} so far` : ""}${r.custom ? ` · <a href="#" id="resetPrice">use default</a>` : ""}`;
+    const rp = $("resetPrice"); if (rp) rp.onclick = (e) => { e.preventDefault(); setKeyPrice(null); };
+  } catch {}
+}
+async function setKeyPrice(price) {
+  const k = $("agentKey").value.trim() || "rk_agent", b = $("savePrice");
+  b.disabled = true;
+  try { const r = await api("/api/agent/price", { apiKey: k, price }); toast(`${k} now costs ${exact(r.price)} ${r.token} per call`); loadKeyPrice(); }
+  catch (e) { toast(e.message); }
+  b.disabled = false;
+}
+$("agentKey").addEventListener("input", () => { clearTimeout(priceT); priceT = setTimeout(loadKeyPrice, 350); });
+$("savePrice").onclick = () => setKeyPrice($("agentPrice").value.trim());
+$("agentPrice").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); setKeyPrice($("agentPrice").value.trim()); } });
 $("runAgent").onclick = async () => {
   const b = $("runAgent"), out = $("agentOut"), apiKey = $("agentKey").value.trim() || "rk_agent";
   b.disabled = true; b.textContent = "Agent is calling the API…";
@@ -1006,10 +1043,10 @@ $("runAgent").onclick = async () => {
   try {
     const r = await api("/api/agent/demo", { apiKey });
     const acc = r.steps?.[0]?.accepts?.[0] || {};
-    out.innerHTML = line(true, `Got <b>HTTP 402</b>: pay ${fmt(acc.amount || r.price)} ${r.token} to <span class="mono">${short(acc.payTo)}</span>, this key's own cubby`)
+    out.innerHTML = line(true, `Got <b>HTTP 402</b>: pay ${exact(acc.amount || r.price)} ${r.token} to <span class="mono">${short(acc.payTo)}</span>, this key's own cubby`)
       + line(true, `Agent signed the payment and retried · settled on Stellar${r.explorer ? ` · <a href="${esc(r.explorer)}" target="_blank" rel="noopener">tx ↗</a>` : ""}`)
       + line(true, `Got the data back: <span class="mono" style="font-size:12px">${esc(JSON.stringify(r.body?.data || {}, null, 1).replace(/\n\s*/g, " "))}</span>`);
-    toast("x402 call paid into the key's own cubby"); refresh();
+    toast("x402 call paid into the key's own cubby"); refresh(); loadKeyPrice();
   } catch (e) {
     out.innerHTML += `<p style="color:var(--out);font-size:13.5px;margin:6px 0 0">${esc(e.message)}</p>`;
   }

@@ -68,7 +68,7 @@ export const lastError = { value: null };
  * Mounts GET /api/agent/quote behind x402. Each API key (x-api-key header or ?key=) is a Cubby
  * customer, created the first time it's seen, and pays into its own W-address.
  */
-export function mountX402(app, { network, rpcUrl, vault, token, price, facilitatorSecret, books, store, onPaid, resource }) {
+export function mountX402(app, { network, rpcUrl, vault, token, price, priceFor = () => price, facilitatorSecret, books, store, onPaid, resource }) {
   const caip = network === "mainnet" ? "stellar:pubnet" : "stellar:testnet";
   const facilitator = new x402Facilitator().register(caip, new CubbyFacilitatorScheme([createEd25519Signer(facilitatorSecret, caip)], { rpcConfig: { url: rpcUrl } }));
   // The facilitator logs the cause of a rejection with console.error; keep the latest so the
@@ -123,7 +123,8 @@ export function mountX402(app, { network, rpcUrl, vault, token, price, facilitat
       accepts: [{
         scheme: "exact",
         network: caip,
-        price: { asset: token.contract, amount: String(price) },
+        // Each API key can have its own rate; the 402 quotes the caller's price.
+        price: (ctx) => ({ asset: token.contract, amount: String(priceFor(keyOf(ctx))) }),
         payTo: (ctx) => cubbyAddress(vault, customerFor(keyOf(ctx))),
         maxTimeoutSeconds: 120,
       }],
