@@ -48,7 +48,7 @@ THE PROBLEM
 
 [Upload: simulator.gif]
 
-Stablecoins settle in seconds, but knowing who paid still depends on a memo. The common setup on Stellar is one deposit account shared by every customer, with each payer asked to type a memo or reference. When it's forgotten or mistyped, the money arrives with no name on it and someone has to match it by hand or chase the customer.
+Stablecoins settle in seconds, but knowing who paid often still depends on a memo. Exchanges, custodial wallets and payment services on Stellar commonly receive deposits into one shared (omnibus) account and ask each payer to add a memo. People forget it often enough that Stellar has a standard (SEP-29) just to warn wallets when a memo is required. When it's forgotten or mistyped, the money arrives with no name on it and someone has to match it by hand or chase the customer.
 
 The alternatives each fall short. A separate Stellar account per customer avoids memos but costs a funded account and a trustline every time, and scatters the money across thousands of accounts. Muxed M-addresses fixed attribution for ordinary accounts, but the money still sits in a plain account with no rules on who can move it out.
 
