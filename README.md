@@ -2,7 +2,7 @@
 
 **Virtual accounts for stablecoins on Stellar.** Every customer gets their own deposit address. Every payment lands in one vault, already labelled with who paid. No memos, no spreadsheets.
 
-Built during Stellar Hacks: Full Orbit (14 to 29 December 2026). Runs on Stellar **testnet** (hosted demo) and **mainnet** (real USDC proof).
+Built during Stellar Hacks: Full Orbit (December 2026 to 1 January 2027). Runs on Stellar **testnet** (hosted demo) and **mainnet** (real USDC proof).
 
 - **Demo video:** https://youtu.be/iLiIn0dAZzg
 - **Try it here (testnet, free, recommended for judging):** https://cubby-testnet.up.railway.app · [dashboard](https://cubby-testnet.up.railway.app/app) · [faucet](https://cubby-testnet.up.railway.app/faucet). Every feature works here with test money, no real wallet funds needed.
@@ -55,7 +55,7 @@ git clone https://github.com/blockchaincali/cubby && cd cubby
 npm install && npm start
 ```
 
-Or skip the install and use the live app at https://cubby.up.railway.app.
+Or skip the install and use the live app at https://cubby-testnet.up.railway.app (testnet, every feature on).
 
 Open http://localhost:3000. That's the product page (with an interactive before-and-after demo), and the merchant dashboard is at http://localhost:3000/app.
 
@@ -90,7 +90,9 @@ On Railway (or any host), attach a volume and set `DATA_DIR` to it so the SQLite
 | `CUBBY_ADMIN_SECRET` | refunds, payouts, sweeps | testnet key of the vault admin; without it the server is read-only |
 | `CUBBY_APPROVER_SECRET` | outflows above the policy threshold | the vault's second signer |
 | `CUBBY_DEMO_PAYER_SECRET` | the testnet faucet on the pay page | sends test tokens to a visitor's wallet |
-| `CUBBY_X402_PRICE` | optional | price of one paid API call in the first token (default 0.05 on testnet) |
+| `CUBBY_X402_PRICE` | optional | default price of one paid API call in the first token (0.05 on testnet, 0.01 on mainnet); each API key can override it from the dashboard |
+| `ORBIO_API_KEY` | the AI operator (testnet) | key for Orbio's inference gateway; without it the operator is hidden. Optional: `ORBIO_BASE_URL`, `ORBIO_MODEL` |
+| `CUBBY_FEE_ACCOUNT` | optional, mainnet billing | Cubby's fee account (G…). On testnet it is derived from the admin key and created at startup |
 | `RPC_URL` | optional | defaults to `https://soroban-testnet.stellar.org` |
 | `PORT`, `DATA_DIR`, `PUBLIC_URL` | optional | server port, the folder for the SQLite database, public base URL |
 | `CUBBY_ENV` | optional | `mainnet` runs against `deployments/mainnet.json` |
@@ -99,7 +101,7 @@ On Railway (or any host), attach a volume and set `DATA_DIR` to it so the SQLite
 ### Tests
 
 ```bash
-cd packages/sdk && npm install && npm test      # 23 SDK tests
+cd packages/sdk && npm install && npm test      # 24 SDK tests
 cd contracts && cargo test                      # 18 vault contract tests (needs Rust)
 cd apps/server && npm test                      # server tests: approver device, x402, SQLite, CCTP, Vault Lab, AI operator, billing
 ```
@@ -124,6 +126,13 @@ GitHub Actions runs both on every push, builds the contract with `stellar contra
 | x402: an AI agent's paid API call, settled into its API key's own W-address | [`57405842…4c06`](https://stellar.expert/explorer/testnet/tx/57405842827fbf1f5cf010358e2956ed4fc2f64aa596981f22e1f3c562284c06) |
 | A 550 TUSD refund above the threshold, signed with ML-DSA-65 on the approver device (the server never held the key) | [`170f25ef…edc6`](https://stellar.expert/explorer/testnet/tx/170f25ef932586b0e9a0ca77d3aab8f323f2066967b441ab22375dac9b93edc6) |
 | **Cross-chain:** 2.00 USDC burned on Base Sepolia, minted on Stellar through Circle CCTP V2 and credited to API key rk_agent's cubby (id 4), paying inv_5 in full | [`ac5b9890…9bfb`](https://stellar.expert/explorer/testnet/tx/ac5b9890aad17c4afe0d647ebdaa7a4dfd9c8e7df9bdb63fbb4a8c2451749bfb) |
+| A customer paying an invoice into their W-address on this vault (Atlas Analytics, 40 TUSD, inv_13) | [`62946357…d28b`](https://stellar.expert/explorer/testnet/tx/629463574ebaaaed4944718c01b3e433f64235312f80a0951de041ef7865d28b) |
+| A 600 TUSD sweep approved with an ML-DSA-65 signature, verified on chain | [`95dc7568…90db`](https://stellar.expert/explorer/testnet/tx/95dc7568312b3ffdced005023659c9aeead1b75ce9f66455c35af1e4be4f90db) |
+| x402: an AI agent's paid call at a per-key price (0.02 TUSD for `rk_partner`), into the key's own W-address | [`09387c10…6cd2`](https://stellar.expert/explorer/testnet/tx/09387c10de64e8d7afcdd81642d32288fad92d4c1c00260154854044021f6cd2) |
+| Vault Lab: a large refund with no post-quantum approval, refused on chain (`PqSignatureRequired`) | [`a8584c32…86d4`](https://stellar.expert/explorer/testnet/tx/a8584c3238f8eddba34a2b5ad7c0532e2028ed247c04b54c4d0b5a50e15286d4) |
+| Billing: the Growth plan paid from the vault to the merchant's muxed address on Cubby's fee account | [`a2326dbf…a5f2`](https://stellar.expert/explorer/testnet/tx/a2326dbf7dd920041f4684575107c5b482c99ca45571d86fac6307ff5c63a5f2) |
+| Billing: a month's Cubby fees settled the same way | [`b44a33b7…2459`](https://stellar.expert/explorer/testnet/tx/b44a33b70cf65693f757a9341125a60f4e5b03a097a45a3860361170dff72459) |
+| EURC payout policy set with a post-quantum signature | [`9b742eaa…825e`](https://stellar.expert/explorer/testnet/tx/9b742eaa7c4ec645bd6d4d9fac2164722ad5b72db46c64402e320cfebe78825e) |
 | Every other payment | listed with explorer links on the vault page above, under “Live proof” on the product page, and in the dashboard's activity feed |
 
 ## Verify it on Stellar (mainnet)
@@ -164,16 +173,20 @@ Deploy your own with `cd scripts && npm run deploy:mainnet` (it never asks for a
 
 Finished and running:
 - **Vault contract** with an on-chain approval policy, daily limit and ML-DSA-65 post-quantum approval: replay, tampered amount, wrong recipient and wrong key are all rejected, and a signature made by the TypeScript SDK verifies in the contract (18 tests). Post-quantum approval costs about 2.9 million CPU instructions per outflow, well inside a transaction's budget.
-- **Payments to per-customer W-addresses**, attributed from the transfer event and reconciled against invoices: exact, partial and overpayments, with credit (23 SDK tests). Live on mainnet with real USDC, including a payment sent from a wallet's own send screen straight to a W-address ([`b751656e…545f`](https://stellar.expert/explorer/public/tx/b751656e8c45a61b0b73baaf76accdad852f9022b24b87b02729f2c410e5545f)).
+- **Payments to per-customer W-addresses**, attributed from the transfer event and reconciled against invoices: exact, partial and overpayments, with credit (24 SDK tests). Live on mainnet with real USDC, including a payment sent from a wallet's own send screen straight to a W-address ([`b751656e…545f`](https://stellar.expert/explorer/public/tx/b751656e8c45a61b0b73baaf76accdad852f9022b24b87b02729f2c410e5545f)).
 - **Approver device:** the post-quantum key lives in the approver's browser (`/approver`), never on the server. Messages built in the browser match the SDK and the contract byte for byte (server tests). The key can be **locked with a passkey** (Face ID, Touch ID, Windows Hello or a security key): the seed is encrypted with AES-GCM under a key derived from the passkey's PRF output, so a copied browser profile can't approve anything.
 - **AI operator (testnet):** tell the dashboard what to do in plain words ("bill Northwind 250 TUSD for January", "who still owes me?", "sweep 600 TUSD to the treasury"). A model on Orbio's inference gateway turns it into Cubby actions; the server checks each one against the real books, and the dashboard runs them through the same endpoints as the buttons. Money leaving the vault still meets the contract's payout policy, so above the threshold the post-quantum approver has to sign on their device: the agent can't get around it. Off on mainnet; needs `ORBIO_API_KEY` (and optionally `ORBIO_BASE_URL`, `ORBIO_MODEL`, default `anthropic/claude-haiku-5.5`).
 - **Any Stellar wallet** at checkout and on the faucet through the Stellar Wallets Kit, with a network check before signing.
 - **Issuer controls on show:** the dashboard reads each accepted asset's issuer flags from Horizon and shows whether the issuer can claw back or freeze balances. Circle's USDC: no clawback, trustlines revocable.
 - **x402 pay-per-call** into each API key's own W-address, on the official x402 packages, with an AI-agent demo in the dashboard and `npm run agent` (server tests cover the W-address checks).
 - **SQLite storage** (WAL, one transaction per save) for customers, invoices, activity, webhooks, API keys and x402 payments; a legacy `state.json` is imported automatically.
+- **Billing (Cubby's own business model):** per-payment fees, Starter/Growth/Scale plans with enforced limits (HTTP 402), fee settlement and plan payments as on-chain sweeps to a muxed fee address, and a [pricing page](https://cubby-testnet.up.railway.app/pricing) with a cost calculator (billing tests).
+- **Vault Lab** (`/lab`): eight real attacks sent to the live testnet vault, each refused inside a ledger for the expected reason, with an honest control that must pass first.
+- **Floating AI operator** on the home page: suggestions answer in place and anything that acts hands off to the dashboard to finish.
 - Dashboard with a live activity feed, invoices, statements, refunds, sweeps and HMAC-signed webhooks; hosted checkout with wallet and network checks; a testnet faucet.
 
 Honest limits:
+- **Billing is single-merchant and charges up front.** This deployment runs one vault, so plans and fees belong to that one merchant. Upgrading pays the first month on chain, but expiry and monthly renewal aren't enforced yet, so a plan stays on until the merchant changes it. Fees are settled when the merchant presses Settle, not on a schedule.
 - **The mainnet vault is unaudited**, so its limits are deliberately small (approval above 5 USDC, at most 50 USDC out per day). Both are on-chain settings the owner can raise.
 - **The "Try it" section on the product page is an in-page simulation** that explains the idea. The live behaviour is in the dashboard and on-chain.
 - **On testnet, the approver key is published** (`demoApproverSeed` in `deployments/testnet.json`) so anyone can try the approver device. The mainnet approver key has never left the owner's machine.
