@@ -165,7 +165,11 @@ This runs on the official x402 packages. @x402/stellar doesn't accept W-addresse
 
 PAY FROM ANOTHER CHAIN (CIRCLE CCTP)
 
+[Upload: cctp.gif]
+
 A customer whose USDC sits on Base doesn't need to bridge first. On the pay page they choose Pay from another chain, connect an EVM wallet and approve one burn. Circle's CCTP V2 moves the USDC to Stellar, and it lands in the same vault, credited to the same customer, settling the same invoice. The burn names Circle's CctpForwarder on Stellar as the recipient and the hook data carries the vault and the customer's id, so the money is never unlabelled. On the hosted app this runs on testnet (Base Sepolia to Stellar testnet).
+
+Here it is on the current testnet vault: Northwind Studio paid inv_16 (2.00 USDC) from MetaMask on Base Sepolia. One approval, one burn, Circle's attestation, and the USDC was minted on Stellar into the vault, credited to Northwind's cubby and matched to the invoice: https://stellar.expert/explorer/testnet/tx/f51ac036824a86cc4e1643319784a4d021c7ac09edcca21b161601381e6cd28d
 
 
 THE BUSINESS MODEL
