@@ -162,7 +162,7 @@ const short = (a) => a ? a.slice(0, 6) + "…" + a.slice(-5) : "";
 function countTo(el, to, suffix) {
   const from = shown ?? to; shown = to;
   const t0 = performance.now();
-  const f = (t) => { const k = Math.min(1, (t - t0) / 900), v = from + (to - from) * (1 - Math.pow(1 - k, 3));
+  const f = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / 900)), v = from + (to - from) * (1 - Math.pow(1 - k, 3));
     el.innerHTML = `${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}<small>${suffix}</small>`; if (k < 1) requestAnimationFrame(f); };
   requestAnimationFrame(f);
 }
