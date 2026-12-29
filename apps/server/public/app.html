@@ -1063,7 +1063,7 @@ function guide() {
   $("guide").hidden = false;
   if (received) {
     ["g1", "g1m", "g2", "g3", "g4"].forEach((id) => $(id).classList.add("done"));
-    $("guideSub").textContent = "Done. A payment landed and reconciled itself. Try a refund above the threshold next to see the post-quantum approval.";
+    $("guideSub").textContent = cfg?.readOnly ? "Done. A payment landed and reconciled itself. Refunds and the post-quantum approval run on the free testnet copy." : "Done. A payment landed and reconciled itself. Try a refund above the threshold next to see the post-quantum approval.";
   }
 }
 $("guideClose").onclick = () => { $("guide").hidden = true; try { localStorage.setItem(guideKey(), "hidden"); } catch {} };
