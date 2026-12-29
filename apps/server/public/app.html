@@ -462,7 +462,7 @@ function countTo(el, value, dp = 2) {
   if (from === to && el.textContent !== "–") return;
   const t0 = performance.now(), dur = 900;
   const step = (t) => {
-    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = from + (to - from) * e;
+    const k = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - k, 3), v = from + (to - from) * e;
     el.textContent = v.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp });
     if (k < 1) requestAnimationFrame(step);
   };
@@ -650,7 +650,7 @@ function spark(customerId) {
   svg.appendChild(dot); wire.classList.add("hot");
   const run = (path, dur, done) => {
     const L = path.getTotalLength(), t0 = performance.now();
-    const f = (t) => { const k = Math.min(1, (t - t0) / dur), p = path.getPointAtLength(L * (1 - Math.pow(1 - k, 2))); dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y); k < 1 ? requestAnimationFrame(f) : done(); };
+    const f = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / dur)), p = path.getPointAtLength(L * (1 - Math.pow(1 - k, 2))); dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y); k < 1 ? requestAnimationFrame(f) : done(); };
     requestAnimationFrame(f);
   };
   run(wire, 900, () => { books.classList.add("hot"); run(books, 450, () => { setTimeout(() => { dot.remove(); wire.classList.remove("hot"); books.classList.remove("hot"); }, 600); }); });
