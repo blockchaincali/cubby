@@ -76,6 +76,9 @@
   .conf{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
   .conf i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:fall 2.4s var(--ease) forwards}
   @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
+  .demopay{width:100%;background:transparent;border:1px dashed var(--line2,rgba(127,127,127,.35));color:var(--mute,#888);font:inherit;font-size:13.5px;padding:11px 14px;border-radius:12px;cursor:pointer;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .demopay b{color:var(--ink,inherit);font-weight:500}.demopay span{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--line2,rgba(127,127,127,.35))}
+  .demopay:hover{border-style:solid}.demopay:disabled{opacity:.6;cursor:wait}
 </style>
 </head>
 <body>
@@ -113,6 +116,7 @@
         </div>
         <div class="actions">
           <button class="primary" id="walletBtn">Pay with your Stellar wallet</button>
+          <button class="demopay" id="demoPay" hidden>No wallet? <b>Pay with Cubby's demo wallet</b> <span>testnet</span></button>
           <div class="fund" id="fund" hidden><div id="fundText"></div><button class="primary" id="fundBtn">Get test funds and pay</button></div>
         </div>
         <div class="err" id="err"></div>
@@ -191,6 +195,8 @@ async function load() {
   $("addr").textContent = inv.cubby;
   if (!qrDone) { $("qr").src = `/qr.svg?d=${encodeURIComponent(inv.cubby)}`; qrDone = true; }
   $("payArea").style.display = paidNow || inv.status === "void" ? "none" : "";
+  // Testnet only: a judge without a wallet can still pay, from the server's demo wallet.
+  $("demoPay").hidden = !(cfg && cfg.network !== "mainnet" && cfg.demoPayer && (cfg.faucet?.tokens || []).includes(inv.tokenSymbol));
   $("done").classList.toggle("show", paidNow);
   if (paidNow) {
     steps(3, false);
@@ -276,6 +282,7 @@ async function payFromWallet(retried = false) {
   btn("Pay with your Stellar wallet");
 }
 $("walletBtn").onclick = () => payFromWallet();
+$("demoPay").onclick = () => { $("demoPay").disabled = true; inFlight(() => post("/api/pay/demo", { invoiceId })).finally(() => { $("demoPay").disabled = false; }); };
 // ---------- pay from another chain (Circle CCTP into the customer's cubby)
 function xStep(n, working) { for (let i = 1; i <= 5; i++) { $(`x${i}`).classList.toggle("on", i < n || (i === n && !working)); $(`x${i}`).classList.toggle("work", i === n && working); } }
 function setupCrossChain() {
