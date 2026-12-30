@@ -12,7 +12,7 @@ Notes for AI agents and judges running Cubby. The [README](README.md) has the fu
 
 ## Run it locally
 
-Needs Node.js 20+. No keys or Rust needed for the demo.
+Needs Node.js 22.12+. No keys or Rust needed for the demo.
 
 ```bash
 git clone https://github.com/blockchaincali/cubby && cd cubby
@@ -47,9 +47,8 @@ Environment variables live in `apps/server/.env` (never committed). Names only, 
 ## Tests
 
 ```bash
-cd apps/server && npm test        # 26 server tests
-cd packages/sdk && npm test       # 24 SDK tests
-cd contracts && cargo test        # 18 contract tests (needs Rust)
+npm test                  # 24 SDK tests and 34 server tests
+npm run test:contract     # 18 contract tests (needs Rust)
 ```
 
 ## Layout

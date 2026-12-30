@@ -11,7 +11,7 @@ import {
 import { Books, Watcher, cubbyAddress, outflowMessage, policyMessage, pqKeypair, pqSign, pqVerify } from "cubby-sdk";
 import { chain, isTransient } from "./chain.js";
 import { openStore } from "./store.js";
-import { deliver } from "./webhooks.js";
+import { checkWebhookUrl, deliver } from "./webhooks.js";
 import { mountX402, runAgent, lastError as x402Error } from "./x402.js";
 import { createCctp } from "./cctp.js";
 import { createLab } from "./lab.js";
@@ -308,6 +308,7 @@ app.get("/api/agent/payments", (req, res) => {
   const k = String(req.query.key || "rk_agent");
   const id = store.apiKeys[k];
   send(res, { apiKey: k, customerId: id ?? null, cubby: id ? cubbyAddress(VAULT, id) : null, price: priceFor(k), defaultPrice: X402_PRICE, custom: store.keyPrices[k] != null, token: TOKENS[0].symbol, enabled: Boolean(x402), payments: store.x402Payments(k).map((p) => ({ ...p, explorer: txUrl(p.txHash) })) });
+});
 /** Set (or clear) one API key's price per call. The next 402 for that key quotes it. */
 app.post("/api/agent/price", wrap(async (req, res) => {
   if (!x402) throw httpError(503, "x402 is off on this copy. Try it on the testnet copy.");
@@ -325,7 +326,6 @@ app.post("/api/agent/price", wrap(async (req, res) => {
   store.save();
   send(res, { apiKey: k, price: priceFor(k), defaultPrice: X402_PRICE, custom: store.keyPrices[k] != null, token: TOKENS[0].symbol });
 }));
-});
 
 // ------------------------------------------------------------------ cross-chain deposits (CCTP)
 const cctpToken = () => TOKENS.find((t) => t.contract === cctp.config.usdc);
@@ -430,8 +430,10 @@ app.post("/api/invoices", wrap(async (req, res) => {
   const t = tokenBy(token);
   if (!t) throw httpError(400, `Unknown token ${token}`);
   if (!books.customers.has(String(customerId))) throw httpError(404, "No such customer");
+  const units = toUnits(amount, t.decimals);
+  if (units <= 0n) throw httpError(400, "An invoice needs an amount above zero.");
   billing.check("invoicesPerMonth", billing.used("invoices"));
-  const { invoice, effects } = books.addInvoice({ customerId: String(customerId), token: t.contract, amount: toUnits(amount, t.decimals), memo: memo ? String(memo).slice(0, 140) : undefined });
+  const { invoice, effects } = books.addInvoice({ customerId: String(customerId), token: t.contract, amount: units, memo: memo ? String(memo).slice(0, 140) : undefined });
   billing.use("invoices");
   record([{ type: "invoice.created", invoiceId: invoice.id, customerId: invoice.customerId, token: t.contract, amount: invoice.amount }, ...effects]);
   send(res, invoiceView(invoice), 201);
@@ -444,6 +446,7 @@ app.get("/api/invoices/:id", wrap(async (req, res) => {
 }));
 
 app.post("/api/invoices/:id/void", wrap(async (req, res) => {
+  if (!books.invoices.has(req.params.id)) throw httpError(404, "No such invoice");
   books.voidInvoice(req.params.id);
   record([{ type: "invoice.voided", invoiceId: req.params.id }]);
   send(res, invoiceView(books.invoices.get(req.params.id)));
@@ -619,7 +622,7 @@ app.get("/api/stream", (req, res) => {
 app.get("/api/webhooks", (_req, res) => send(res, store.webhooks.map(({ secret, ...h }) => h)));
 app.post("/api/webhooks", wrap(async (req, res) => {
   const url = String(req.body?.url || "");
-  if (!/^https?:\/\//.test(url)) throw httpError(400, "Give an http(s) URL");
+  try { await checkWebhookUrl(url); } catch (e) { throw httpError(400, e.message); }
   billing.check("webhooks", store.webhooks.length);
   const hook = { id: crypto.randomUUID(), url, secret: crypto.randomBytes(24).toString("hex"), createdAt: new Date().toISOString() };
   store.webhooks.push(hook);
@@ -806,6 +809,15 @@ async function ensureFeeAccount() {
   console.log(`Cubby fee account ${feeKeys.publicKey()} holds ${issued.map((t) => t.symbol).join(", ")} (${r.hash})`);
 }
 
+// Registered last: unknown API routes and malformed bodies answer in JSON, without a stack trace.
+app.use("/api", (_req, res) => send(res, { error: "No such endpoint" }, 404));
+app.use((err, _req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || 500;
+  if (status >= 500) console.error("[cubby]", err);
+  send(res, { error: err.type === "entity.parse.failed" ? "The request body isn't valid JSON." : status >= 500 ? "Something went wrong on the server." : err.message }, status);
+});
+
 app.listen(port, () => {
   console.log(`Cubby on :${port} · vault ${VAULT} · ${DEPLOYMENT.network}${admin ? "" : " · read-only (no CUBBY_ADMIN_SECRET)"} · ${store.kind} at ${store.file}`);
   watcher.start();
@@ -815,7 +827,7 @@ app.listen(port, () => {
   ensureTreasuryTrustlines().catch((e) => console.log(`Treasury trustlines: ${e.message}`))
     .then(() => ensureTestnetPolicies()).catch((e) => console.log(`Token policies: ${e.message}`))
     .then(() => ensureFeeAccount()).catch((e) => console.log(`Fee account: ${e.message}`));
-  pqStatus(true).then((p) => console.log(`Post-quantum approver: ${p.registered ? `registered (${p.fingerprint}), key held on the approver device` : "not registered"}`));
+  pqStatus(true).then((p) => console.log(`Post-quantum approver: ${p.registered ? `registered (${p.fingerprint}), key held on the approver device` : p.unknown ? "unknown (couldn't reach Stellar RPC)" : "not registered"}`));
 });
 
 export { app, books, Books };

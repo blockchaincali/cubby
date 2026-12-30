@@ -5,9 +5,10 @@
   "scripts": {
     "postinstall": "npm --prefix apps/server install --no-audit --no-fund",
     "start": "npm --prefix apps/server start",
-    "test": "npm --prefix packages/sdk test && cd contracts && cargo test",
+    "test": "npm --prefix packages/sdk ci --no-audit --no-fund && npm --prefix packages/sdk test && npm --prefix apps/server test",
     "start:mainnet": "npm --prefix apps/server run start:mainnet",
-    "agent": "node apps/server/src/agent.js"
+    "agent": "node apps/server/src/agent.js",
+    "test:contract": "cd contracts && cargo test"
   },
   "engines": {
     "node": ">=22.12"

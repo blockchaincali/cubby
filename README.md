@@ -12,7 +12,7 @@ Built during Stellar Hacks: Full Orbit (December 2026 to 1 January 2027). Runs o
 
 ## What it does
 
-Today a business that takes stablecoins on Stellar shares one deposit address with every customer and asks each of them to type a memo. When a memo is forgotten, mistyped or stripped by an exchange, the payment arrives with no name on it and someone has to chase it by hand.
+Exchanges, custodial wallets and payment services on Stellar commonly take deposits into one shared account and tell customers apart by a memo. It happens often enough that Stellar has a standard for it: [SEP-29](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0029.md) lets an account declare that payments to it need a memo. When a memo is forgotten or mistyped, the payment arrives with no name on it and someone has to chase it by hand.
 
 Banks solved this long ago with virtual accounts: a unique account number per customer, all landing in one pool. Cubby does the same on Stellar using a primitive that arrived in Protocol 30: **muxed contract addresses (CAP-84)**. A `W…` address is a contract address plus a 64-bit id. Tokens sent to it land in the one contract, and the transfer event carries the id as `to_muxed_id`.
 
@@ -48,7 +48,7 @@ Cubby charges the way payment infrastructure does: a small fee on each payment i
 
 ## How to run
 
-You need Node.js 20 or newer. No Rust, Stellar CLI or secrets are needed to run the demo.
+You need Node.js 22.12 or newer. No Rust, Stellar CLI or secrets are needed to run the demo.
 
 ```bash
 git clone https://github.com/blockchaincali/cubby && cd cubby
@@ -100,13 +100,16 @@ On Railway (or any host), attach a volume and set `DATA_DIR` to it so the SQLite
 
 ### Tests
 
+From the repository root, after `npm install`:
+
 ```bash
-cd packages/sdk && npm install && npm test      # 24 SDK tests
-cd contracts && cargo test                      # 18 vault contract tests (needs Rust)
-cd apps/server && npm test                      # server tests: approver device, x402, SQLite, CCTP, Vault Lab, AI operator, billing
+npm test                  # 24 SDK tests and 34 server tests
+npm run test:contract     # 18 vault contract tests (needs Rust)
 ```
 
-GitHub Actions runs both on every push, builds the contract with `stellar contract build`, and publishes the WASM and its SHA-256 to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest). `deploy:vault` checks that hash before deploying.
+The server tests start a real keyless copy of the app and call its API, and cover the approver device, x402, SQLite, CCTP, Vault Lab, AI operator, billing and webhooks.
+
+GitHub Actions runs each suite when its code changes, builds the contract with `stellar contract build`, and publishes the WASM and its SHA-256 to the [`vault-latest` release](https://github.com/blockchaincali/cubby/releases/tag/vault-latest). `deploy:vault` checks that hash before deploying.
 
 **Verifiable builds (SEP-55).** The *Verified vault release* workflow builds the vault in a clean GitHub runner with `source_repo=github:blockchaincali/cubby` in its metadata, publishes it as a release, attests it with GitHub's build provenance and registers it with StellarExpert. `npm run deploy:vault -- --verified` deploys that exact file (hash checked), and anyone can check a vault with `stellar contract verify --id <vault>`. The testnet vault runs this build; the mainnet vault predates it and will move to it on its next deployment.
 
@@ -121,20 +124,44 @@ GitHub Actions runs both on every push, builds the contract with `stellar contra
 | Post-quantum approver registered on this vault | [`c62483a1…c7de`](https://stellar.expert/explorer/testnet/tx/c62483a15e0bcaea3f31c8331e29cea4905ebc8e530f5884a6c061554b1ac7de) |
 | TUSD test token (SAC) | [`CDLIHHXL…ZBXK`](https://stellar.expert/explorer/testnet/contract/CDLIHHXLB7ND5L6LBDXFNGL7KXEJRFRGS7EUUCSHPEBNQU3PLX4DZBXK) |
 | TUSD token deployment | [`09aa3cee…8e89`](https://stellar.expert/explorer/testnet/tx/09aa3cee2eeddc6cb9f0d59e3b1939cacb58b2298054d04ab7f314191a4a8e89) |
-| A customer paying an invoice into their own W-address, from a wallet (first vault, before the post-quantum upgrade: [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ)) | [`1fce6a92…1f72`](https://stellar.expert/explorer/testnet/tx/1fce6a927b22a9716774aeb7de8420b5a63370e4da14e7328509bcd9d5ac1f72) |
-| *The rows below ran on the previous testnet vault [`CCC3FQ4S…3N6A`](https://stellar.expert/explorer/testnet/contract/CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A), before the redeploy from the verified build* | |
-| x402: an AI agent's paid API call, settled into its API key's own W-address | [`57405842…4c06`](https://stellar.expert/explorer/testnet/tx/57405842827fbf1f5cf010358e2956ed4fc2f64aa596981f22e1f3c562284c06) |
-| A 550 TUSD refund above the threshold, signed with ML-DSA-65 on the approver device (the server never held the key) | [`170f25ef…edc6`](https://stellar.expert/explorer/testnet/tx/170f25ef932586b0e9a0ca77d3aab8f323f2066967b441ab22375dac9b93edc6) |
-| **Cross-chain:** 2.00 USDC burned on Base Sepolia, minted on Stellar through Circle CCTP V2 and credited to API key rk_agent's cubby (id 4), paying inv_5 in full | [`ac5b9890…9bfb`](https://stellar.expert/explorer/testnet/tx/ac5b9890aad17c4afe0d647ebdaa7a4dfd9c8e7df9bdb63fbb4a8c2451749bfb) |
+
+**Payments, approvals and billing on this vault**
+
+| What | ID |
+| --- | --- |
 | A customer paying an invoice into their W-address on this vault (Atlas Analytics, 40 TUSD, inv_13) | [`62946357…d28b`](https://stellar.expert/explorer/testnet/tx/629463574ebaaaed4944718c01b3e433f64235312f80a0951de041ef7865d28b) |
+| The built-in demo wallet paying a 40 TUSD invoice (inv_15) into the customer's W-address | [`cbd3f288…1688`](https://stellar.expert/explorer/testnet/tx/cbd3f28826252852cbd3451851abe99cca2b79a5d3ba40bc1180a92b34501688) |
 | **Cross-chain on this vault:** 2.00 USDC burned on Base Sepolia from MetaMask, minted on Stellar through Circle CCTP V2 into Northwind Studio's cubby (id 1), paying inv_16 | [`f51ac036…d28d`](https://stellar.expert/explorer/testnet/tx/f51ac036824a86cc4e1643319784a4d021c7ac09edcca21b161601381e6cd28d) |
+| A 550 TUSD refund above the threshold, signed with ML-DSA-65 on the approver device (the server never held the key) | [`53e03c58…ab39`](https://stellar.expert/explorer/testnet/tx/53e03c58269cc6e5287a1933f3910e01819d9bdfbd9eee6a15f518b2a857ab39) |
 | A 600 TUSD sweep approved with an ML-DSA-65 signature, verified on chain | [`95dc7568…90db`](https://stellar.expert/explorer/testnet/tx/95dc7568312b3ffdced005023659c9aeead1b75ce9f66455c35af1e4be4f90db) |
 | x402: an AI agent's paid call at a per-key price (0.02 TUSD for `rk_partner`), into the key's own W-address | [`09387c10…6cd2`](https://stellar.expert/explorer/testnet/tx/09387c10de64e8d7afcdd81642d32288fad92d4c1c00260154854044021f6cd2) |
-| Vault Lab: a large refund with no post-quantum approval, refused on chain (`PqSignatureRequired`) | [`a8584c32…86d4`](https://stellar.expert/explorer/testnet/tx/a8584c3238f8eddba34a2b5ad7c0532e2028ed247c04b54c4d0b5a50e15286d4) |
 | Billing: the Growth plan paid from the vault to the merchant's muxed address on Cubby's fee account | [`a2326dbf…a5f2`](https://stellar.expert/explorer/testnet/tx/a2326dbf7dd920041f4684575107c5b482c99ca45571d86fac6307ff5c63a5f2) |
 | Billing: a month's Cubby fees settled the same way | [`b44a33b7…2459`](https://stellar.expert/explorer/testnet/tx/b44a33b70cf65693f757a9341125a60f4e5b03a097a45a3860361170dff72459) |
 | EURC payout policy set with a post-quantum signature | [`9b742eaa…825e`](https://stellar.expert/explorer/testnet/tx/9b742eaa7c4ec645bd6d4d9fac2164722ad5b72db46c64402e320cfebe78825e) |
-| Every other payment | listed with explorer links on the vault page above, under “Live proof” on the product page, and in the dashboard's activity feed |
+
+Every other payment is listed with explorer links on the vault page above, under “Live proof” on the product page, and in the dashboard's activity feed.
+
+**Attacks the vault refused.** Each of these was sent to the live vault from the [Vault Lab](https://cubby-testnet.up.railway.app/lab) and failed on chain, as it should. Run them again yourself from that page.
+
+| Attack | Failed transaction |
+| --- | --- |
+| No post-quantum approval on a large refund | [`3bca43e3…9148`](https://stellar.expert/explorer/testnet/tx/3bca43e32b197e67230b659ca6f2cf7ae399f06f92cab10a82970db32b7f9148) |
+| Amount changed after signing | [`0c8e9aca…0d8f`](https://stellar.expert/explorer/testnet/tx/0c8e9aca2047c7ad9bf5b16818706fccf16fbb49b6298a9ea6c10d7506630d8f) |
+| Recipient swapped after signing | [`9aafac95…7316`](https://stellar.expert/explorer/testnet/tx/9aafac954b2999543f4a8572e25bf79add62765d76eb889c1003f1866cfb7316) |
+| An old approval replayed | [`a98ad6b0…fefb`](https://stellar.expert/explorer/testnet/tx/a98ad6b01fb074f80f848fe2e93e1ec571787a80d5a168a4c12fa6f6a475fefb) |
+| Signed with the wrong post-quantum key | [`7982cf7d…d4f7`](https://stellar.expert/explorer/testnet/tx/7982cf7df680da5169636f7ab5bd253650a749646c7c11c2e3d2b5c0e070d4f7) |
+| Over the daily cap | [`6c625475…0121`](https://stellar.expert/explorer/testnet/tx/6c625475537da34f84853098c593a6086c059de550201702ef50e54c13f50121) |
+| Forged admin | [`398f7d5e…1318`](https://stellar.expert/explorer/testnet/tx/398f7d5e180794a5b2b341ffccada4bffcb64a2ef1979915583c97a87f421318) |
+| Negative amount | [`cc21f9ca…5baa`](https://stellar.expert/explorer/testnet/tx/cc21f9ca3c2a3d28939c7308e91596b51fb94276e7173b5e5807b1cc5a855baa) |
+
+**Earlier testnet vaults.** The first row ran on the first vault; the other three ran on the second, [`CCC3FQ4S…3N6A`](https://stellar.expert/explorer/testnet/contract/CCC3FQ4SIMUAABML4NGKJ6DUSE27K7KNYF5LHVQS26BIN6WF2S7L3N6A), before the redeploy from the verified build.
+
+| What | ID |
+| --- | --- |
+| A customer paying an invoice into their own W-address, from a wallet (first vault, before the post-quantum upgrade: [`CC3A36UG…WFBQ`](https://stellar.expert/explorer/testnet/contract/CC3A36UGEZCCMZILI2QFKPAV3NZ6QV36542MGOU5HRUXXCVTEXXJWFBQ)) | [`1fce6a92…1f72`](https://stellar.expert/explorer/testnet/tx/1fce6a927b22a9716774aeb7de8420b5a63370e4da14e7328509bcd9d5ac1f72) |
+| x402: an AI agent's paid API call, settled into its API key's own W-address | [`57405842…4c06`](https://stellar.expert/explorer/testnet/tx/57405842827fbf1f5cf010358e2956ed4fc2f64aa596981f22e1f3c562284c06) |
+| A 550 TUSD refund above the threshold, signed with ML-DSA-65 on the approver device (the server never held the key) | [`170f25ef…edc6`](https://stellar.expert/explorer/testnet/tx/170f25ef932586b0e9a0ca77d3aab8f323f2066967b441ab22375dac9b93edc6) |
+| **Cross-chain:** 2.00 USDC burned on Base Sepolia, minted on Stellar through Circle CCTP V2 and credited to API key rk_agent's cubby (id 4), paying inv_5 in full | [`ac5b9890…9bfb`](https://stellar.expert/explorer/testnet/tx/ac5b9890aad17c4afe0d647ebdaa7a4dfd9c8e7df9bdb63fbb4a8c2451749bfb) |
 
 ## Verify it on Stellar (mainnet)
 
@@ -160,7 +187,7 @@ Deploy your own with `cd scripts && npm run deploy:mainnet` (it never asks for a
 | Path | What |
 | --- | --- |
 | `contracts/vault` | The vault contract (Rust, soroban-sdk 30): refunds, payouts and sweeps with an approval threshold, a daily limit and ML-DSA-65 post-quantum approval, each emitting an event tagged with the customer id |
-| `packages/sdk` | `cubby-sdk` 0.3.0 (TypeScript): W-address helpers, event decoder, `Books` reconciliation engine, `Watcher` for Stellar RPC with an `attribute` hook for deposits that arrive through a forwarder |
+| `packages/sdk` | `cubby-sdk` 0.3.1 (TypeScript): W-address helpers, event decoder, `Books` reconciliation engine, `Watcher` for Stellar RPC with an `attribute` hook for deposits that arrive through a forwarder |
 | `apps/server` | Express server: REST API, live watcher, event stream, HMAC-signed webhooks, product page, dashboard (`/app`) and hosted checkout (`/pay/:invoice`) |
 | `apps/server/public/approver.html` | The approver device: holds the ML-DSA-65 key in the browser and signs approval requests |
 | `apps/server/src/x402.js` | x402 pay-per-call into W-addresses (official x402 packages + W-address extension) |
