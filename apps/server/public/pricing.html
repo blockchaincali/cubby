@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("cubby.theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/site.css">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pricing · Cubby</title>
 <meta name="description" content="Cubby pricing: a small fee on each payment it reconciles, plus a flat plan when you grow. Paid in stablecoins, on chain, through your own vault's rules.">
@@ -103,11 +104,9 @@
 </style>
 </head>
 <body>
+<script src="/site.js" data-page="pricing"></script>
 <div class="wrap">
-  <div class="top">
-    <a class="logo" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg>Cubby</a>
-    <div class="nav"><a href="/#how">How it works</a><a href="/lab">Try to break it</a><a href="/pricing" aria-current="page" style="color:var(--ink)">Pricing</a><a class="cta" href="/app">Dashboard</a></div>
-  </div>
+
 
   <div class="eyebrow"><i></i>Pricing</div>
   <h1>Pay for what lands.<br><em>Nothing for what doesn't.</em></h1>
@@ -166,7 +165,7 @@
     <div class="row"><a class="p" href="/app">Open the dashboard</a><a href="/app?upgrade=growth">Try an upgrade on testnet</a></div>
   </section>
 
-  <footer><span>Cubby · stablecoin virtual accounts on Stellar</span><span><a href="/">Home</a> · <a href="/lab">Vault Lab</a> · <a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub</a></span></footer>
+
 </div>
 
 <script>
@@ -241,6 +240,8 @@ renderPlans(); calc();
 const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))), { threshold: .12 });
 document.querySelectorAll(".rv").forEach((el) => io.observe(el));
 </script>
+<div data-sc-footer></div>
+<script src="/netswitch.js"></script>
 <script src="/theme.js"></script>
 </body>
 </html>
