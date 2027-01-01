@@ -16,6 +16,7 @@ import { mountX402, runAgent, lastError as x402Error } from "./x402.js";
 import { createCctp } from "./cctp.js";
 import { createLab } from "./lab.js";
 import { createOperator } from "./operator.js";
+import { createAssist } from "./assist.js";
 import { createBilling, PLANS } from "./billing.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -369,6 +370,8 @@ loadIssuerFlags();
 
 app.get("/api/config", (_req, res) => send(res, {
   operator: operator.enabled ? { model: operator.model } : null,
+  // Where the docs assistant answers: this copy, or the other network's copy when this one has no model key.
+  assist: assist.enabled ? { url: "", model: assist.model } : (DEPLOYMENT.network === "mainnet" && process.env.CUBBY_TESTNET_URL ? { url: process.env.CUBBY_TESTNET_URL.replace(/\/$/, ""), remote: true } : null),
   network: DEPLOYMENT.network, networkPassphrase: NETWORK, vault: VAULT, explorer: EXPLORER, tokens: TOKENS.map((t) => (issuerFlags[t.contract] ? { ...t, issuerFlags: issuerFlags[t.contract] } : t)),
   cctp: cctpToken() ? { usdc: cctp.config.usdc, forwarder: cctp.config.forwarder, relays: Boolean(admin), sources: cctp.sources.map(({ key, name, chainId, usdc, tokenMessenger, explorer, faucet, rpcUrl }) => ({ key, name, chainId, usdc, tokenMessenger, explorer, faucet, rpcUrl })) } : null,
   readOnly: !admin, x402: x402 ? { network: x402.caip, price: X402_PRICE, token: TOKENS[0].symbol } : null, faucet: DEPLOYMENT.network !== "mainnet" ? { xlm: true, tokens: demoPayer ? TOKENS.filter((t) => t.issuer).map((t) => t.symbol) : [] } : null, admin: ADMIN_ADDRESS, approver: approver?.publicKey() ?? DEPLOYMENT.approver,
@@ -745,6 +748,29 @@ app.post("/api/operator", wrap(async (req, res) => {
   billing.check("operatorPerMonth", billing.used("operator"));
   try { const r = await operator.ask(msg, Array.isArray(req.body?.history) ? req.body.history : []); billing.use("operator"); send(res, r); }
   catch (e) { console.warn("[cubby] operator:", e.message); throw httpError(502, "The operator couldn't reach its model just now. Try again in a moment."); }
+}));
+
+// Docs assistant: answers from the docs page only and can't move money, so it may run on mainnet.
+// The other network's copy (CUBBY_MAINNET_URL / CUBBY_TESTNET_URL) may call it across origins, so a
+// copy without its own model key can still offer it.
+const assist = createAssist({ docsPath: path.join(here, "..", "public", "docs.html"), network: DEPLOYMENT.network, vault: VAULT, origin: PUBLIC_URL });
+const assistOrigins = new Set([process.env.CUBBY_MAINNET_URL, process.env.CUBBY_TESTNET_URL, PUBLIC_URL].filter(Boolean).map((u) => { try { return new URL(u).origin; } catch { return null; } }).filter(Boolean));
+app.use("/api/assist", (req, res, next) => {
+  const o = req.get("origin");
+  if (o && assistOrigins.has(o)) res.set({ "access-control-allow-origin": o, "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", vary: "Origin" });
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+app.post("/api/assist", wrap(async (req, res) => {
+  if (!assist.enabled) throw httpError(404, "The docs assistant isn't switched on for this copy.");
+  const msg = String(req.body?.message || "").trim();
+  if (!msg) throw httpError(400, "Ask a question about Cubby.");
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const why = assist.allow(ip); if (why) throw httpError(429, why);
+  const p = req.body?.page || {};
+  const page = { network: p.network === "mainnet" ? "mainnet" : p.network === "testnet" ? "testnet" : undefined, origin: /^https?:\/\/[\w.:-]+$/.test(String(p.origin || "")) ? String(p.origin) : undefined, vault: /^C[A-Z2-7]{55}$/.test(String(p.vault || "")) ? String(p.vault) : undefined };
+  try { send(res, await assist.ask(msg, Array.isArray(req.body?.history) ? req.body.history : [], page)); }
+  catch (e) { console.warn("[cubby] assist:", e.message); throw httpError(502, "The assistant couldn't reach its model just now. Try again in a moment."); }
 }));
 
 app.get("/api/status", (_req, res) => send(res, { ledger: latestLedger, network: DEPLOYMENT.network }));

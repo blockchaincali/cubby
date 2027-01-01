@@ -104,7 +104,7 @@ On Railway (or any host), attach a volume and set `DATA_DIR` to it so the SQLite
 From the repository root, after `npm install`:
 
 ```bash
-npm test                  # 24 SDK tests and 34 server tests
+npm test                  # 24 SDK tests and 38 server tests
 npm run test:contract     # 18 vault contract tests (needs Rust)
 ```
 
@@ -211,6 +211,7 @@ Finished and running:
 - **SQLite storage** (WAL, one transaction per save) for customers, invoices, activity, webhooks, API keys and x402 payments; a legacy `state.json` is imported automatically.
 - **Billing (Cubby's own business model):** per-payment fees, Starter/Growth/Scale plans with enforced limits (HTTP 402), fee settlement and plan payments as on-chain sweeps to a muxed fee address, and a [pricing page](https://cubby-testnet.up.railway.app/pricing) with a cost calculator (billing tests).
 - **Vault Lab** (`/lab`): eight real attacks sent to the live testnet vault, each refused inside a ledger for the expected reason, with an honest control that must pass first.
+- **Docs with an AI assistant** ([/docs](https://cubby-testnet.up.railway.app/docs)): quickstart, concepts, the full REST API with live calls, webhooks, SDK and x402, plus "Ask Cubby", which answers from the docs only, with working code and links to the sections it used. It can't act on anything: hands-on requests ("bill Northwind 250 TUSD") are handed to the dashboard's operator. It works on mainnet too; the mainnet copy holds no keys, so its questions are answered by the testnet copy.
 - **Floating AI operator** on the home page: suggestions answer in place and anything that acts hands off to the dashboard to finish.
 - Dashboard with a live activity feed, invoices, statements, refunds, sweeps and HMAC-signed webhooks; hosted checkout with wallet and network checks; a testnet faucet.
 

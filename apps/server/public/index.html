@@ -190,6 +190,13 @@ h1 .l1{display:block;color:var(--c-t3)}
 .code .bar span{margin-left:10px;font-family:var(--mono);font-size:12.5px;color:var(--mute)}
 .code .bar button{margin-left:auto;font:inherit;font-size:12px;color:var(--mute);background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
 .code pre{margin:0;padding:22px;font-family:var(--mono);font-size:13.5px;line-height:1.75;color:var(--c-t3);overflow:auto;min-height:290px}
+.askd{display:flex;gap:8px;margin:22px 0 0;max-width:520px}
+.askd input{flex:1;min-width:0;font:inherit;font-size:15px;color:var(--c-hi);background:rgba(var(--c-ink-rgb),.03);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;outline:none}
+.askd input:focus{border-color:var(--c-mute)}
+.askd button{font:inherit;font-size:14px;font-weight:500;border:0;border-radius:12px;padding:0 16px;background:var(--c-hi2);color:var(--c-lo);cursor:pointer}
+.askc{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;max-width:560px}
+.askc button{font:inherit;font-size:13px;color:var(--c-t4);background:transparent;border:1px solid var(--line2);border-radius:999px;padding:6px 12px;cursor:pointer}
+.askc button:hover{color:var(--c-hi);border-color:var(--c-mute)}
 @media (max-width:560px){.code pre{font-size:12px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:0}.code{border-radius:16px}.txs .th{flex-wrap:wrap;gap:4px 12px}.ag-fab{width:52px;height:52px}.ag-fab svg{width:22px;height:22px}}
 .code .foot{display:flex;gap:18px;padding:10px 16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:var(--dim)}
 .k{color:var(--c-hi);font-weight:500}.s{color:var(--c-mintlt)}.f{color:var(--c-t3)}.c2{color:var(--c-dim)}
@@ -356,8 +363,10 @@ footer .fine{margin-top:44px;color:var(--dim);font-size:13px;display:flex;justif
         <button data-t="1">Watch payments land<small>Every payment arrives already credited to the right customer and invoice.</small></button>
         <button data-t="2">Get a signed webhook<small>Unlock an account the moment its invoice is paid.</small></button>
       </div>
-      <p style="margin:18px 0 0"><a class="btn" href="/docs">Read the docs →</a></p>
-      <div class="chips"><span>18 contract tests</span><span>24 SDK tests</span><span>34 server tests</span><span>SEP-55 verified build</span></div>
+      <form class="askd" id="askd"><input id="askdIn" autocomplete="off" placeholder="Ask the docs anything…" aria-label="Ask the docs"><button aria-label="Ask">Ask →</button></form>
+      <div class="askc" id="askc"><button type="button">Verify a webhook in Node</button><button type="button">Take my first test payment</button><button type="button">Charge AI agents per call</button></div>
+      <p style="margin:14px 0 0"><a class="btn" href="/docs">Read the docs →</a></p>
+      <div class="chips"><span>18 contract tests</span><span>24 SDK tests</span><span>38 server tests</span><span>SEP-55 verified build</span></div>
     </div>
     <div class="code reveal">
       <div class="bar"><i></i><i></i><i></i><span id="fname">address.ts</span><button id="copy">Copy</button></div>
@@ -711,6 +720,7 @@ const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined
     $("agPanel").classList.add("on"); $("agPanel").setAttribute("aria-hidden", "false"); $("agFab").classList.add("open"); $("agFab").setAttribute("aria-expanded", "true"); $("agTip").classList.remove("on");
     if (started) return $("agIn").focus(); started = true;
     if (!cfg) cfg = await fetch("/api/config").then((r) => r.json()).catch(() => ({}));
+    if (!cfg.operator && cfg.assist && window.CubbyAssist) { started = false; close(); return CubbyAssist.open(); }
     if (!cfg.operator) {
       // Mainnet (read-only) or no model configured: send people to the testnet copy, where the operator works.
       $("agForm").hidden = true; $("agNote").hidden = true; $("agSub").textContent = "AI operator";
@@ -730,7 +740,17 @@ const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined
   $("agForm").onsubmit = (e) => { e.preventDefault(); ask($("agIn").value); };
   setTimeout(() => !started && $("agTip").classList.add("on"), 2500);
   setTimeout(() => $("agTip").classList.remove("on"), 9000);
-  if (new URLSearchParams(location.search).has("agent")) setTimeout(open, 600);
+  const qs = new URLSearchParams(location.search);
+  if (qs.has("agent")) setTimeout(async () => { await open(); const q = qs.get("q"); if (q && cfg?.operator) { history.replaceState(null, "", location.pathname); ask(q.slice(0, 300)); } }, 600);
+}
+</script>
+<script src="/assist.js"></script>
+<script>
+{
+  const f = document.getElementById("askd"), i = document.getElementById("askdIn");
+  const go = (q) => (window.CubbyAssist ? CubbyAssist.open(q) : (location.href = "/docs?ask=" + encodeURIComponent(q)));
+  f.onsubmit = (e) => { e.preventDefault(); if (i.value.trim()) { go(i.value.trim()); i.value = ""; } };
+  document.querySelectorAll("#askc button").forEach((b) => (b.onclick = () => go(b.textContent)));
 }
 </script>
 <script src="/netswitch.js"></script>

@@ -118,6 +118,15 @@
   .skr a small{display:block;color:var(--c-dim);font-size:12px;margin-top:2px}
   .skr a.sel,.skr a:hover{background:rgba(var(--c-ink-rgb),.06);color:var(--c-hi)}
   .skr .empty{padding:18px;color:var(--mute);font-size:14px}
+  .askd{display:flex;align-items:center;gap:10px;margin:26px 0 0;max-width:720px;border:1px solid var(--line2);border-radius:14px;padding:6px 6px 6px 14px;background:rgba(var(--c-ink-rgb),.03);transition:border-color .2s}
+  .askd:focus-within{border-color:var(--c-mute)}
+  .askd svg{width:18px;height:18px;color:var(--c-mint);flex:none}
+  .askd input{flex:1;min-width:0;border:0;background:transparent;color:var(--c-hi);font:inherit;font-size:15px;outline:none;padding:8px 0}
+  .askd button{font:inherit;font-size:14px;font-weight:500;border:0;border-radius:10px;padding:9px 16px;background:var(--c-hi2);color:var(--c-lo);cursor:pointer}
+  .askc{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 0;max-width:760px}
+  .askc button{font:inherit;font-size:13px;color:var(--c-t4);background:transparent;border:1px solid var(--line2);border-radius:999px;padding:6px 12px;cursor:pointer}
+  .askc button:hover{color:var(--c-hi);border-color:var(--c-mute)}
+  .skr a.ask{color:var(--c-hi)}.skr a.ask small{color:var(--c-mint)}
   .mnav{display:none}
   @media (max-width:1180px){.dz{grid-template-columns:220px minmax(0,1fr);gap:36px}.toc{display:none}}
   @media (max-width:860px){
@@ -174,6 +183,8 @@
         <a class="card" href="#api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><b>REST API</b><span>Customers, invoices, refunds and approvals. Try the read calls live.</span></a>
         <a class="card" href="#webhooks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h4l3-8 4 16 3-8h2"/></svg><b>Webhooks</b><span>A signed POST the moment an invoice is paid.</span></a>
       </div>
+      <form class="askd" id="askd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg><input id="askdIn" autocomplete="off" placeholder="Rather not read? Ask Cubby how to do anything…" aria-label="Ask Cubby"><button>Ask</button></form>
+      <div class="askc" id="askc"><button type="button">Take my first test payment</button><button type="button">Verify a webhook in Node</button><button type="button">What happens above the threshold?</button><button type="button">Bill Northwind 250 TUSD</button></div>
       <h3>How it fits together</h3>
       <ul>
         <li><strong>Vault:</strong> one Soroban contract holds every customer's money and enforces the payout rules (a daily cap, plus a second signature above a set amount).</li>
@@ -534,6 +545,9 @@ watcher.<span class="f">start</span>();</pre></div>
         <li><strong>Money moves only when you press Confirm</strong>, and then through the same calls as the buttons, so the vault's daily limit and post-quantum approval still apply. The AI can't get around them.</li>
         <li>It's switched off on mainnet and limited per visitor on testnet.</li>
       </ul>
+      <h3>Ask Cubby (docs assistant)</h3>
+      <p>The "Ask Cubby" button on this page answers questions from these docs only, with working code and links to the sections it used. It can't act on anything: when you ask it to do something, it hands the instruction to the operator above. It also works on mainnet, where anything hands-on opens the free testnet copy. <code>POST /api/assist</code> with <code>{ message, history? }</code> returns <code>{ reply, code, sections, handoff }</code>.</p>
+      <h3>Operator API</h3>
       <p><code>POST /api/operator</code> with <code>{ message, history? }</code> returns <code>{ reply, actions }</code>. It answers <code>404</code> when the operator isn't switched on and <code>429</code> when the limit is reached.</p>
     </section>
 
@@ -607,6 +621,7 @@ cd .. && npm start</pre></div>
 
 <div class="sk" id="sk" role="dialog" aria-modal="true" aria-label="Search docs"><div class="skb"><input id="skq" placeholder="Search the docs…" autocomplete="off"><div class="skr" id="skr"></div></div></div>
 
+<script src="/assist.js" data-fab></script>
 <script src="/netswitch.js"></script>
 <script>
 (() => {
@@ -633,6 +648,11 @@ cd .. && npm start</pre></div>
       run.textContent = "Run again";
     };
   });
+
+  // ask box
+  const ask = (v) => window.CubbyAssist && CubbyAssist.open(v);
+  $("#askd").onsubmit = (e) => { e.preventDefault(); const v = $("#askdIn").value.trim(); if (v) { ask(v); $("#askdIn").value = ""; } };
+  $$("#askc button").forEach((b) => (b.onclick = () => ask(b.textContent)));
 
   // live config
   fetch("/api/config").then((r) => r.json()).then((c) => {
@@ -685,9 +705,11 @@ cd .. && npm start</pre></div>
     const score = (e) => words.reduce((n, w) => n + (e.title.toLowerCase().includes(w) ? 4 : 0) + (e.text.includes(w) ? 1 : 0), 0) + (e.title.toLowerCase().includes(v) ? 6 : 0);
     hits = (words.length ? index.map((e) => [e, score(e)]).filter(([e, n]) => words.every((w) => e.text.includes(w) || e.title.toLowerCase().includes(w))).sort((a, b) => b[1] - a[1]).map(([e]) => e) : index.filter((e) => e.sub === "Section")).slice(0, 12);
     sel = Math.min(sel, Math.max(hits.length - 1, 0));
-    res.innerHTML = hits.length ? hits.map((h, i) => `<a href="${h.href}" class="${i === sel ? "sel" : ""}" data-i="${i}">${h.title.replace(/</g, "&lt;")}<small>${h.sub.replace(/</g, "&lt;")}</small></a>`).join("") : `<div class="empty">Nothing found for “${q.value.replace(/</g, "&lt;")}”.</div>`;
+    if (words.length && window.CubbyAssist) hits.unshift({ title: `Ask Cubby: “${q.value.trim()}”`, sub: "Get an answer with code from the docs assistant", ask: q.value.trim() });
+    sel = Math.min(sel, Math.max(hits.length - 1, 0));
+    res.innerHTML = hits.length ? hits.map((h, i) => `<a href="${h.href || "#"}" class="${i === sel ? "sel" : ""}${h.ask ? " ask" : ""}" data-i="${i}">${h.title.replace(/</g, "&lt;")}<small>${h.sub.replace(/</g, "&lt;")}</small></a>`).join("") : `<div class="empty">Nothing found for “${q.value.replace(/</g, "&lt;")}”.</div>`;
   };
-  const go = (h) => { close(); if (h.ep) h.ep.open = true; location.hash = h.href; };
+  const go = (h) => { close(); if (h.ask) return CubbyAssist.open(h.ask); if (h.ep) h.ep.open = true; location.hash = h.href; };
   const open = () => { sk.classList.add("on"); q.value = ""; sel = 0; render(); setTimeout(() => q.focus(), 10); };
   const close = () => sk.classList.remove("on");
   $$("[data-search]").forEach((b) => (b.onclick = open));
