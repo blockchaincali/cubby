@@ -92,7 +92,7 @@ On Railway (or any host), attach a volume and set `DATA_DIR` to it so the SQLite
 | `CUBBY_APPROVER_SECRET` | outflows above the policy threshold | the vault's second signer |
 | `CUBBY_DEMO_PAYER_SECRET` | the testnet faucet on the pay page | sends test tokens to a visitor's wallet |
 | `CUBBY_X402_PRICE` | optional | default price of one paid API call in the first token (0.05 on testnet, 0.01 on mainnet); each API key can override it from the dashboard |
-| `ORBIO_API_KEY` | the AI operator (testnet) | key for Orbio's inference gateway; without it the operator is hidden. Optional: `ORBIO_BASE_URL`, `ORBIO_MODEL` |
+| `ORBIO_API_KEY` | the AI operator and docs assistant (any network; on a read-only copy the operator can't refund or sweep) | key for Orbio's inference gateway; without it the operator is hidden. Optional: `ORBIO_BASE_URL`, `ORBIO_MODEL` |
 | `CUBBY_FEE_ACCOUNT` | optional, mainnet billing | Cubby's fee account (G…). On testnet it is derived from the admin key and created at startup |
 | `RPC_URL` | optional | defaults to `https://soroban-testnet.stellar.org` |
 | `PORT`, `DATA_DIR`, `PUBLIC_URL` | optional | server port, the folder for the SQLite database, public base URL |
@@ -104,7 +104,7 @@ On Railway (or any host), attach a volume and set `DATA_DIR` to it so the SQLite
 From the repository root, after `npm install`:
 
 ```bash
-npm test                  # 24 SDK tests and 38 server tests
+npm test                  # 24 SDK tests and 39 server tests
 npm run test:contract     # 18 vault contract tests (needs Rust)
 ```
 
@@ -204,14 +204,14 @@ Finished and running:
 - **Vault contract** with an on-chain approval policy, daily limit and ML-DSA-65 post-quantum approval: replay, tampered amount, wrong recipient and wrong key are all rejected, and a signature made by the TypeScript SDK verifies in the contract (18 tests). Post-quantum approval costs about 2.9 million CPU instructions per outflow, well inside a transaction's budget.
 - **Payments to per-customer W-addresses**, attributed from the transfer event and reconciled against invoices: exact, partial and overpayments, with credit (24 SDK tests). Live on mainnet with real USDC, including a payment sent from a wallet's own send screen straight to a W-address ([`b751656e…545f`](https://stellar.expert/explorer/public/tx/b751656e8c45a61b0b73baaf76accdad852f9022b24b87b02729f2c410e5545f)).
 - **Approver device:** the post-quantum key lives in the approver's browser (`/approver`), never on the server. Messages built in the browser match the SDK and the contract byte for byte (server tests). The key can be **locked with a passkey** (Face ID, Touch ID, Windows Hello or a security key): the seed is encrypted with AES-GCM under a key derived from the passkey's PRF output, so a copied browser profile can't approve anything.
-- **AI operator (testnet):** tell the dashboard what to do in plain words ("bill Northwind 250 TUSD for January", "who still owes me?", "sweep 600 TUSD to the treasury"). A model on Orbio's inference gateway turns it into Cubby actions; the server checks each one against the real books, and the dashboard runs them through the same endpoints as the buttons. Money leaving the vault still meets the contract's payout policy, so above the threshold the post-quantum approver has to sign on their device: the agent can't get around it. Off on mainnet; needs `ORBIO_API_KEY` (and optionally `ORBIO_BASE_URL`, `ORBIO_MODEL`, default `anthropic/claude-haiku-5.5`).
+- **AI operator (testnet and mainnet):** tell the dashboard what to do in plain words ("bill Northwind 250 TUSD for January", "who still owes me?", "sweep 600 TUSD to the treasury"). A model on Orbio's inference gateway turns it into Cubby actions; the server checks each one against the real books, and the dashboard runs them through the same endpoints as the buttons. Money leaving the vault still meets the contract's payout policy, so above the threshold the post-quantum approver has to sign on their device: the agent can't get around it. On mainnet it reads the live books and can add and bill customers, but the copy holds no vault keys, so refunds and sweeps are refused there and pointed to testnet. Needs `ORBIO_API_KEY` (and optionally `ORBIO_BASE_URL`, `ORBIO_MODEL`, default `anthropic/claude-haiku-5.5`).
 - **Any Stellar wallet** at checkout and on the faucet through the Stellar Wallets Kit, with a network check before signing.
 - **Issuer controls on show:** the dashboard reads each accepted asset's issuer flags from Horizon and shows whether the issuer can claw back or freeze balances. Circle's USDC: no clawback, trustlines revocable.
 - **x402 pay-per-call** into each API key's own W-address, on the official x402 packages, with an AI-agent demo in the dashboard and `npm run agent` (server tests cover the W-address checks).
 - **SQLite storage** (WAL, one transaction per save) for customers, invoices, activity, webhooks, API keys and x402 payments; a legacy `state.json` is imported automatically.
 - **Billing (Cubby's own business model):** per-payment fees, Starter/Growth/Scale plans with enforced limits (HTTP 402), fee settlement and plan payments as on-chain sweeps to a muxed fee address, and a [pricing page](https://cubby-testnet.up.railway.app/pricing) with a cost calculator (billing tests).
 - **Vault Lab** (`/lab`): eight real attacks sent to the live testnet vault, each refused inside a ledger for the expected reason, with an honest control that must pass first.
-- **Docs with an AI assistant** ([/docs](https://cubby-testnet.up.railway.app/docs)): quickstart, concepts, the full REST API with live calls, webhooks, SDK and x402, plus "Ask Cubby", which answers from the docs only, with working code and links to the sections it used. It can't act on anything: hands-on requests ("bill Northwind 250 TUSD") are handed to the dashboard's operator. It works on mainnet too; the mainnet copy holds no keys, so its questions are answered by the testnet copy.
+- **Docs with an AI assistant** ([/docs](https://cubby-testnet.up.railway.app/docs)): quickstart, concepts, the full REST API with live calls, webhooks, SDK and x402, plus "Ask Cubby", which answers from the docs only, with working code and links to the sections it used. It can't act on anything: hands-on requests ("bill Northwind 250 TUSD") are handed to the dashboard's operator. It works on mainnet too; a copy without a model key sends its questions to the testnet copy.
 - **Floating AI operator** on the home page: suggestions answer in place and anything that acts hands off to the dashboard to finish.
 - Dashboard with a live activity feed, invoices, statements, refunds, sweeps and HMAC-signed webhooks; hosted checkout with wallet and network checks; a testnet faucet.
 

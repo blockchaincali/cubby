@@ -543,7 +543,7 @@ watcher.<span class="f">start</span>();</pre></div>
       <ul>
         <li><strong>The model only plans.</strong> It returns a short reply and a list of proposed actions. The server checks each one (the customer exists, the token is accepted, the amount is valid) and drops anything else.</li>
         <li><strong>Money moves only when you press Confirm</strong>, and then through the same calls as the buttons, so the vault's daily limit and post-quantum approval still apply. The AI can't get around them.</li>
-        <li>It's switched off on mainnet and limited per visitor on testnet.</li>
+        <li>It runs on mainnet too. That copy holds no vault keys, so there it answers questions and can add and bill customers, but refunds and sweeps are refused and pointed to testnet. It's limited to a few requests a minute per visitor.</li>
       </ul>
       <h3>Ask Cubby (docs assistant)</h3>
       <p>The "Ask Cubby" button on this page answers questions from these docs only, with working code and links to the sections it used. It can't act on anything: when you ask it to do something, it hands the instruction to the operator above. It also works on mainnet, where anything hands-on opens the free testnet copy. <code>POST /api/assist</code> with <code>{ message, history? }</code> returns <code>{ reply, code, sections, handoff }</code>.</p>
@@ -586,7 +586,7 @@ cd .. && npm start</pre></div>
         <tr><td>App</td><td><a href="https://cubby-testnet.up.railway.app">cubby-testnet.up.railway.app</a><br>Every feature. Start here.</td><td><a href="https://cubby.up.railway.app">cubby.up.railway.app</a><br>Read-only. Real USDC.</td></tr>
         <tr><td>Vault</td><td><code>CD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVELZZ</code></td><td><code>CCXHRFGIATT7EQJQL6OYUBFDVYI3Q2UK6TC7HVL4GUR5K75Q3VVVSDI3</code></td></tr>
         <tr><td>Tokens</td><td>TUSD, Circle testnet USDC, XLM</td><td>Circle USDC</td></tr>
-        <tr><td>Extras</td><td>Cross-chain from Base Sepolia, AI operator, faucet</td><td>Watches and reconciles real USDC. No keys on the server.</td></tr>
+        <tr><td>Extras</td><td>Cross-chain from Base Sepolia, AI operator, faucet</td><td>Watches and reconciles real USDC, with the AI operator and docs assistant. No vault keys on the server.</td></tr>
       </table></div>
       <p>Every proof transaction (deposits, refunds, refused attacks, post-quantum approvals) is listed with explorer links in the <a href="https://github.com/blockchaincali/cubby#verify-it-on-stellar-testnet" target="_blank" rel="noopener">README</a>.</p>
     </section>

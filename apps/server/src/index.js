@@ -369,7 +369,7 @@ async function loadIssuerFlags() {
 loadIssuerFlags();
 
 app.get("/api/config", (_req, res) => send(res, {
-  operator: operator.enabled ? { model: operator.model } : null,
+  operator: operator.enabled ? { model: operator.model, readOnly: !admin } : null,
   // Where the docs assistant answers: this copy, or the other network's copy when this one has no model key.
   assist: assist.enabled ? { url: "", model: assist.model } : (DEPLOYMENT.network === "mainnet" && process.env.CUBBY_TESTNET_URL ? { url: process.env.CUBBY_TESTNET_URL.replace(/\/$/, ""), remote: true } : null),
   network: DEPLOYMENT.network, networkPassphrase: NETWORK, vault: VAULT, explorer: EXPLORER, tokens: TOKENS.map((t) => (issuerFlags[t.contract] ? { ...t, issuerFlags: issuerFlags[t.contract] } : t)),
@@ -738,7 +738,7 @@ app.post("/api/billing/plan", wrap(async (req, res) => {
 }));
 
 // ------------------------------------------------------------------ the operator (AI, testnet)
-const operator = createOperator({ books, tokens: TOKENS, network: DEPLOYMENT.network, vault: VAULT, vaultBalance, tokenBy, toUnits, fmt: fmtUnits });
+const operator = createOperator({ books, tokens: TOKENS, network: DEPLOYMENT.network, vault: VAULT, vaultBalance, tokenBy, toUnits, fmt: fmtUnits, readOnly: !admin });
 app.post("/api/operator", wrap(async (req, res) => {
   if (!operator.enabled) throw httpError(404, "The operator isn't switched on for this copy.");
   const msg = String(req.body?.message || "").trim();

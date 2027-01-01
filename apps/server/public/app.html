@@ -865,14 +865,16 @@ async function outflow(path, body, label) {
 }
 
 
-// ---------- the AI operator (testnet): plain-English instructions become Cubby actions.
+// ---------- the AI operator: plain-English instructions become Cubby actions.
 // The model only plans; every action runs through the same endpoints as the buttons, and money
 // leaving the vault still meets the vault's on-chain policy and the post-quantum approver.
 const opHist = []; let opQuiet = 0;
 function setupOperator() {
   $("opBadge").hidden = false; $("opForm").hidden = false; $("opChips").hidden = false;
+  $("opIn").placeholder = `Tell Cubby what to do, e.g. bill Northwind ${cfg.operator?.readOnly ? 5 : 250} ${cfg.tokens[0]?.symbol || "TUSD"} for January`;
   const first = customers[0]?.label || "Northwind Studio";
-  const chips = [`Who still owes me money?`, `Bill ${first} 250 TUSD for the January retainer`, `Add Orbit Labs and bill them 120 TUSD`, `Sweep 600 TUSD to the treasury`];
+  const chips = ((cfg, first) => { const sym = cfg?.tokens?.[0]?.symbol || "TUSD", ro = cfg?.operator?.readOnly, big = ro ? "5" : "250", small = ro ? "2" : "120";
+    return [`Who still owes me money?`, `Bill ${first} ${big} ${sym} for the January retainer`, `Add Orbit Labs and bill them ${small} ${sym}`, ro ? `What came in most recently?` : `Sweep 600 ${sym} to the treasury`]; })(cfg, first);
   $("opChips").innerHTML = chips.map((c) => `<button type="button">${esc(c)}</button>`).join("");
   $("opChips").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("opIn").value = b.textContent; $("opForm").requestSubmit(); }));
   // Picked up from the agent on the home page: show its answer here and run the same steps.

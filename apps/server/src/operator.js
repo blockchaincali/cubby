@@ -11,9 +11,11 @@
 
 const ACTIONS = ["create_customer", "create_invoice", "refund", "sweep"];
 
-export function createOperator({ books, tokens, network, vault, vaultBalance, tokenBy, toUnits, fmt, env = process.env }) {
+export function createOperator({ books, tokens, network, vault, vaultBalance, tokenBy, toUnits, fmt, readOnly = false, env = process.env }) {
   const key = env.ORBIO_API_KEY, base = (env.ORBIO_BASE_URL || "https://api.orbio.so/api/v1").replace(/\/$/, ""), model = env.ORBIO_MODEL || "anthropic/claude-haiku-5.5";
-  const enabled = Boolean(key) && network !== "mainnet";
+  // On mainnet it runs too: this copy holds no keys, so it can read the books, add customers and
+  // bill them, but refunds and sweeps are refused here and pointed at the testnet copy.
+  const enabled = Boolean(key);
 
   // Spend guard: a few calls per minute per visitor, and a daily ceiling for the whole server.
   const perIp = new Map(); let day = new Date().toDateString(), today = 0;
@@ -62,14 +64,18 @@ Rules:
 - Use only customers, invoices and tokens that are in the snapshot, except create_customer. If a customer to bill doesn't exist, create them first, then bill them.
 - Never invent amounts. If the owner is vague about an amount or who, ask in "reply" and return no actions.
 - Refunds and sweeps move real money out of the vault. The vault contract enforces a payout policy: above its threshold, the business's post-quantum approver must sign on their own device. You cannot bypass this; say so when it applies.
-- At most 4 actions. Amounts are plain decimals like "250" or "0.5". Be brief and friendly.`;
+- At most 4 actions. Amounts are plain decimals like "250" or "0.5". Be brief and friendly.${readOnly ? `
+- THIS COPY IS READ-ONLY (${network}, real money, no keys on the server). You can answer questions, create customers and create invoices. Never plan refunds or sweeps here: explain that money can't leave the vault from this copy, and that they can try refunds and sweeps with test money on the testnet copy.` : ""}`;
 
   function parse(text) {
     const s = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "");
     const m = s.match(/\{[\s\S]*\}/);
     if (!m) return { reply: s.slice(0, 400), actions: [] };
-    try { const j = JSON.parse(m[0]); return { reply: String(j.reply || "").slice(0, 600), actions: Array.isArray(j.actions) ? j.actions.slice(0, 4) : [] }; }
-    catch { return { reply: "I couldn't work that out. Could you say it another way?", actions: [] }; }
+    try { const j = JSON.parse(m[0].replace(/\n/g, " ")); return { reply: String(j.reply || "").slice(0, 600), actions: Array.isArray(j.actions) ? j.actions.slice(0, 4) : [] }; }
+    catch {
+      const r = s.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+      return { reply: r ? r[1].replace(/\\(.)/g, "$1") : "I couldn't work that out. Could you say it another way?", actions: [] };
+    }
   }
 
   // Check each planned action against the real books, and turn names into ids.
@@ -84,6 +90,7 @@ Rules:
     for (const a of actions) {
       const type = String(a?.type || "");
       if (!ACTIONS.includes(type)) continue;
+      if (readOnly && (type === "refund" || type === "sweep")) { out.push({ type, error: "This copy is read-only: try refunds and sweeps on testnet" }); continue; }
       if (type === "create_customer") {
         const label = String(a.label || "").trim().slice(0, 80);
         if (label && !find(label)) { out.push({ type, label }); made.add(label.toLowerCase()); }
@@ -112,7 +119,7 @@ Rules:
     const r = await fetch(`${base}/chat/completions`, {
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ model, messages: msgs, max_tokens: 500, temperature: 0.2 }),
+      body: JSON.stringify({ model, messages: msgs, max_tokens: 800, temperature: 0.2 }),
       signal: AbortSignal.timeout(30_000),
     });
     const j = await r.json().catch(() => ({}));

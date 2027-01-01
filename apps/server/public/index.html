@@ -366,7 +366,7 @@ footer .fine{margin-top:44px;color:var(--dim);font-size:13px;display:flex;justif
       <form class="askd" id="askd"><input id="askdIn" autocomplete="off" placeholder="Ask the docs anything…" aria-label="Ask the docs"><button aria-label="Ask">Ask →</button></form>
       <div class="askc" id="askc"><button type="button">Verify a webhook in Node</button><button type="button">Take my first test payment</button><button type="button">Charge AI agents per call</button></div>
       <p style="margin:14px 0 0"><a class="btn" href="/docs">Read the docs →</a></p>
-      <div class="chips"><span>18 contract tests</span><span>24 SDK tests</span><span>38 server tests</span><span>SEP-55 verified build</span></div>
+      <div class="chips"><span>18 contract tests</span><span>24 SDK tests</span><span>39 server tests</span><span>SEP-55 verified build</span></div>
     </div>
     <div class="code reveal">
       <div class="bar"><i></i><i></i><i></i><span id="fname">address.ts</span><button id="copy">Copy</button></div>
@@ -691,7 +691,8 @@ const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined
     : a.type === "create_invoice" ? `Bill ${esc(a.customer)} ${esc(a.amount)} ${esc(a.token)}${a.memo ? " · " + esc(a.memo) : ""}`
     : a.type === "refund" ? `Refund ${esc(a.amount)} ${esc(a.token)} to ${esc(a.customer)}`
     : a.type === "sweep" ? `Sweep ${esc(a.amount)} ${esc(a.token)} to the treasury` : esc(a.type || "step");
-  const chips = () => [`Who still owes me money?`, `Bill ${first} 250 TUSD for the January retainer`, `Add Orbit Labs and bill them 120 TUSD`, `Sweep 600 TUSD to the treasury`];
+  const chips = () => ((cfg, first) => { const sym = cfg?.tokens?.[0]?.symbol || "TUSD", ro = cfg?.operator?.readOnly, big = ro ? "5" : "250", small = ro ? "2" : "120";
+    return [`Who still owes me money?`, `Bill ${first} ${big} ${sym} for the January retainer`, `Add Orbit Labs and bill them ${small} ${sym}`, ro ? `What came in most recently?` : `Sweep 600 ${sym} to the treasury`]; })(cfg, first);
   function renderChips(show) { if (show) body.appendChild($("agChips")); $("agChips").innerHTML = show ? chips().map((c) => `<button type="button">${esc(c)}</button>`).join("") : ""; $("agChips").querySelectorAll("button").forEach((b) => (b.onclick = () => ask(b.textContent))); }
 
   async function ask(text) {
@@ -730,7 +731,12 @@ const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined
       return;
     }
     fetch("/api/customers").then((r) => r.json()).then((cs) => { if (cs[0]?.label) { first = cs[0].label; if (greeted) renderChips(!hist.length); } }).catch(() => {});
-    const t = msg("bot", ""); await type(t, "Hi, I'm Cubby's operator. Tell me what to do in plain English, or pick one below. Anything I set up opens in the dashboard so you can watch it happen.");
+    const sym0 = cfg.tokens?.[0]?.symbol || "TUSD", ro = cfg.operator.readOnly;
+    $("agSub").textContent = `AI operator · ${cfg.network} vault`;
+    $("agIn").placeholder = `e.g. bill Northwind ${ro ? 5 : 250} ${sym0} for January`;
+    const t = msg("bot", ""); await type(t, ro
+      ? `Hi, I'm Cubby's operator, reading the live ${cfg.network} books with real ${sym0}. Ask who owes what, or have me add and bill customers. Money can't leave the vault from this copy, so refunds and sweeps run on testnet.`
+      : "Hi, I'm Cubby's operator. Tell me what to do in plain English, or pick one below. Anything I set up opens in the dashboard so you can watch it happen.");
     greeted = true; renderChips(true); $("agIn").focus();
   }
   function close() { $("agPanel").classList.remove("on"); $("agPanel").setAttribute("aria-hidden", "true"); $("agFab").classList.remove("open"); $("agFab").setAttribute("aria-expanded", "false"); }

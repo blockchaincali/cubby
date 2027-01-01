@@ -38,7 +38,7 @@ Environment variables live in `apps/server/.env` (never committed). Names only, 
 | `CUBBY_ADMIN_SECRET` | vault admin; enables refunds, payouts, sweeps, billing charges, x402 settlement |
 | `CUBBY_APPROVER_SECRET` | the vault's second signer |
 | `CUBBY_DEMO_PAYER_SECRET` | testnet faucet and the demo AI agent's wallet |
-| `ORBIO_API_KEY` | AI operator (testnet only) and the docs assistant (any network); optional `ORBIO_BASE_URL`, `ORBIO_MODEL` |
+| `ORBIO_API_KEY` | AI operator and docs assistant (any network; a read-only copy's operator can't refund or sweep); optional `ORBIO_BASE_URL`, `ORBIO_MODEL` |
 | `CUBBY_TESTNET_URL`, `CUBBY_MAINNET_URL` | the other network's copy: the network switch, and where a copy without a model key sends docs questions |
 | `CUBBY_X402_PRICE` | default price per paid API call |
 | `CUBBY_FEE_ACCOUNT` | Cubby's fee account on mainnet (derived automatically on testnet) |
@@ -48,7 +48,7 @@ Environment variables live in `apps/server/.env` (never committed). Names only, 
 ## Tests
 
 ```bash
-npm test                  # 24 SDK tests and 38 server tests
+npm test                  # 24 SDK tests and 39 server tests
 npm run test:contract     # 18 contract tests (needs Rust)
 ```
 

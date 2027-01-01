@@ -60,14 +60,29 @@ Rules:
 - You can't act on anything yourself. If the person asks to DO something in Cubby (create a customer, bill or invoice someone, refund, sweep, see who owes money), explain briefly and set "handoff" to a clear one-line instruction for the dashboard's AI operator, e.g. "Bill Northwind 250 TUSD for January". Otherwise "handoff" is null.
 - Never ask for or accept secret keys, seed phrases or passwords.`;
 
+  // Models sometimes put raw line breaks inside JSON strings; escape them before parsing.
+  function lenient(t) {
+    try { return JSON.parse(t); } catch {}
+    let out = "", inStr = false, esc = false;
+    for (const ch of t) {
+      if (inStr) {
+        if (esc) { esc = false; out += ch; continue; }
+        if (ch === "\\") { esc = true; out += ch; continue; }
+        if (ch === '"') inStr = false;
+        out += ch === "\n" ? "\\n" : ch === "\r" ? "" : ch === "\t" ? "\\t" : ch;
+      } else { if (ch === '"') inStr = true; out += ch; }
+    }
+    return JSON.parse(out);
+  }
+
   const knowledge = () => `Section ids: ${sections.map((s) => s.id).join(", ")}\n\n` + sections.map((s) => `### [${s.id}] ${s.title}\n${s.text}`).join("\n\n");
 
   function parse(text) {
     const s = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "");
-    const m = s.match(/\{[\s\S]*\}/);
+    const m = s.match(/\{[\s\S]*\}/) || (s.startsWith("{") ? [s] : null);
     if (!m) return { reply: s.slice(0, 900), code: null, sections: [], handoff: null };
     try {
-      const j = JSON.parse(m[0]);
+      const j = lenient(m[0]);
       const code = j.code && typeof j.code.text === "string" && j.code.text.trim() ? { lang: String(j.code.lang || "").slice(0, 12), text: j.code.text.slice(0, 2500) } : null;
       return {
         reply: String(j.reply || "").slice(0, 1200),
@@ -75,7 +90,13 @@ Rules:
         sections: (Array.isArray(j.sections) ? j.sections : []).map(String).filter((id) => ids.has(id)).slice(0, 3),
         handoff: j.handoff ? String(j.handoff).slice(0, 200) : null,
       };
-    } catch { return { reply: "I couldn't put that answer together. Could you ask it another way?", code: null, sections: [], handoff: null }; }
+    } catch {
+      // Cut off or malformed JSON: keep whatever reply text there is rather than showing raw JSON.
+      const r = s.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)/);
+      const reply = r ? r[1].replace(/\\n/g, " ").replace(/\\"/g, '"').replace(/\\(.)/g, "$1").trim() : "";
+      const secs = [...s.matchAll(/"sections"\s*:\s*\[([^\]]*)\]/g)].flatMap((x) => [...x[1].matchAll(/"([\w-]+)"/g)].map((y) => y[1])).filter((id) => ids.has(id)).slice(0, 3);
+      return { reply: reply ? (/[.!?]$/.test(reply) ? reply : reply + "…") : "I couldn't put that answer together. Could you ask it another way?", code: null, sections: secs, handoff: null };
+    }
   }
 
   async function ask(message, history = [], page = {}) {
@@ -88,7 +109,7 @@ Rules:
     const r = await fetch(`${base}/chat/completions`, {
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ model, messages: msgs, max_tokens: 700, temperature: 0.2 }),
+      body: JSON.stringify({ model, messages: msgs, max_tokens: 1400, temperature: 0.2 }),
       signal: AbortSignal.timeout(30_000),
     });
     const j = await r.json().catch(() => ({}));

@@ -1,5 +1,5 @@
 // The AI operator only plans: whatever the model says, actions are checked against the real
-// books before the dashboard runs them, and nothing runs on mainnet.
+// books before the dashboard runs them, and on a read-only copy (mainnet) no money can leave.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Books } from "cubby-sdk";
@@ -9,16 +9,30 @@ const TOKENS = [{ symbol: "TUSD", contract: "CTUSD", decimals: 7 }];
 const toUnits = (a, d) => { if (!/^\d+(\.\d+)?$/.test(a)) throw new Error("bad"); const [w, f = ""] = a.split("."); return BigInt(w) * 10n ** BigInt(d) + BigInt(f.padEnd(d, "0") || "0"); };
 const fmt = (v, d) => (Number(v) / 10 ** d).toString();
 
-function make(plan, network = "testnet") {
+function make(plan, network = "testnet", readOnly = false) {
   const books = new Books(); books.addCustomer("Northwind Studio"); books.addCustomer("Atlas Analytics");
-  const op = createOperator({ books, tokens: TOKENS, network, vault: "CVAULT", vaultBalance: async () => 0n, tokenBy: (q) => TOKENS.find((t) => t.symbol === q), toUnits, fmt, env: { ORBIO_API_KEY: "k", ORBIO_BASE_URL: "http://model" } });
+  const op = createOperator({ books, tokens: TOKENS, network, vault: "CVAULT", vaultBalance: async () => 0n, tokenBy: (q) => TOKENS.find((t) => t.symbol === q), toUnits, fmt, readOnly, env: { ORBIO_API_KEY: "k", ORBIO_BASE_URL: "http://model" } });
   globalThis.fetch = async (_url, init) => ({ ok: true, json: async () => ({ choices: [{ message: { content: typeof plan === "function" ? plan(JSON.parse(init.body)) : plan } }] }) });
   return op;
 }
 
-test("off on mainnet, on for testnet with a key", () => {
-  assert.equal(make("{}", "mainnet").enabled, false);
+test("on wherever there is a key, mainnet included", () => {
+  assert.equal(make("{}", "mainnet", true).enabled, true);
   assert.equal(make("{}").enabled, true);
+});
+
+test("a read-only copy refuses refunds and sweeps but can still bill", async () => {
+  let sys = "";
+  const op = make((body) => { sys = body.messages[0].content; return JSON.stringify({ reply: "ok", actions: [
+    { type: "refund", customer: "Northwind", amount: "1", token: "TUSD" },
+    { type: "sweep", amount: "1", token: "TUSD" },
+    { type: "create_invoice", customer: "Northwind", amount: "5", token: "TUSD" },
+  ] }); }, "mainnet", true);
+  const r = await op.ask("do things");
+  assert.match(sys, /READ-ONLY/);
+  assert.ok(r.actions[0].error && r.actions[1].error);
+  assert.equal(r.actions[2].type, "create_invoice");
+  assert.equal(r.actions[2].customerId, "1");
 });
 
 test("names become ids; unknown customers, tokens and amounts are refused", async () => {
