@@ -12,7 +12,7 @@
     <div class="sc-links">
       <a class="sc-opt" href="${home}#how"${cur("how")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>How it works</a>
       <a href="/lab" data-testnet-href="/lab"${cur("lab")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Try to break it</a>
-      <a class="sc-opt" href="${home}#build"${cur("build")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Developers</a>
+      <a class="sc-opt" href="/docs"${cur("docs")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Developers</a>
       <a class="sc-opt" href="/pricing"${cur("pricing")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Pricing</a>
       <a class="sc-opt" href="/faucet" data-testnet-href="/faucet"${cur("faucet")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c3 4 6 7 6 11a6 6 0 01-12 0c0-4 3-7 6-11z"/></svg>Test funds</a>
       <a class="sc-cta" href="/app" data-testnet-href="/app" data-testnet-label="Try it free"><span class="sc-roll" data-roll>Dashboard</span></a>
@@ -36,7 +36,7 @@
     <div class="cols">
       <div><a class="sc-logo" href="/">${logo}Cubby</a><p style="color:var(--c-mute);margin:10px 0 0;max-width:260px">Stablecoin virtual accounts on Stellar.</p></div>
       <div><h5>Product</h5><a href="/app" data-testnet-href="/app">Dashboard</a><a href="/pricing">Pricing</a><a href="/approver">Approver</a><a href="/faucet" data-testnet-href="/faucet">Test funds</a></div>
-      <div><h5>Build</h5><a href="/#build">SDK</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/blockchaincali/cubby/blob/main/contracts/vault/src/test.rs" target="_blank" rel="noopener">Contract tests</a></div>
+      <div><h5>Build</h5><a href="/docs">Docs</a><a href="/docs#api">REST API</a><a href="/docs#sdk">SDK</a><a href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/blockchaincali/cubby/blob/main/contracts/vault/src/test.rs" target="_blank" rel="noopener">Contract tests</a></div>
       <div><h5>Verify</h5><a href="/lab" data-testnet-href="/lab">Vault Lab</a><a class="sc-vault" href="https://github.com/blockchaincali/cubby#proof" target="_blank" rel="noopener">Vault on Stellar Expert</a><a href="https://github.com/blockchaincali/cubby/releases/tag/vault-v1.0.0" target="_blank" rel="noopener">Verified build</a></div>
     </div>
     <div class="fine"><span class="sc-net">Running on Stellar.</span><span>Built on Stellar · Protocol 30</span></div>

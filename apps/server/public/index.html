@@ -356,7 +356,8 @@ footer .fine{margin-top:44px;color:var(--dim);font-size:13px;display:flex;justif
         <button data-t="1">Watch payments land<small>Every payment arrives already credited to the right customer and invoice.</small></button>
         <button data-t="2">Get a signed webhook<small>Unlock an account the moment its invoice is paid.</small></button>
       </div>
-      <div class="chips"><span>18 contract tests</span><span>24 SDK tests</span><span>26 server tests</span><span>SEP-55 verified build</span></div>
+      <p style="margin:18px 0 0"><a class="btn" href="/docs">Read the docs →</a></p>
+      <div class="chips"><span>18 contract tests</span><span>24 SDK tests</span><span>34 server tests</span><span>SEP-55 verified build</span></div>
     </div>
     <div class="code reveal">
       <div class="bar"><i></i><i></i><i></i><span id="fname">address.ts</span><button id="copy">Copy</button></div>
@@ -555,10 +556,10 @@ const codes = [
 <span class="k">const</span> books = <span class="k">new</span> <span class="f">Books</span>();
 books.<span class="f">addInvoice</span>({ customerId: <span class="s">"42"</span>, token: USDC, amount: <span class="s">120_0000000n</span> });
 
-<span class="k">new</span> <span class="f">Watcher</span>({ rpc, vault, tokens: [USDC],
+<span class="k">new</span> <span class="f">Watcher</span>({ rpcUrl, vault, tokens: [USDC], books,
   <span class="f">onEffects</span>: (effects) => effects.<span class="f">forEach</span>(notifyYourApp),
   <span class="c2">// payment.received → invoice.paid, already attributed</span>
-}, books).<span class="f">start</span>();`,
+}).<span class="f">start</span>();`,
 `app.<span class="f">post</span>(<span class="s">"/cubby/webhook"</span>, (req, res) => {
   <span class="k">if</span> (!<span class="f">validSignature</span>(req, SECRET)) <span class="k">return</span> res.<span class="f">sendStatus</span>(<span class="s">401</span>);
 

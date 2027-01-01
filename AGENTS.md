@@ -5,7 +5,7 @@ Notes for AI agents and judges running Cubby. The [README](README.md) has the fu
 ## Fastest check: the live app
 
 - Testnet (every feature, free test money): https://cubby-testnet.up.railway.app
-- Dashboard: https://cubby-testnet.up.railway.app/app · Vault Lab: /lab · Pricing: /pricing · Faucet: /faucet
+- Dashboard: https://cubby-testnet.up.railway.app/app · Vault Lab: /lab · Pricing: /pricing · Faucet: /faucet · Docs: /docs
 - Mainnet (real USDC, read-only): https://cubby.up.railway.app
 - Testnet vault: `CD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVELZZ`
 - Mainnet vault: `CCXHRFGIATT7EQJQL6OYUBFDVYI3Q2UK6TC7HVL4GUR5K75Q3VVVSDI3`

@@ -15,7 +15,7 @@ Live app (mainnet, real USDC, read-only): https://cubby.up.railway.app
 Source: https://github.com/blockchaincali/cubby
 Vault contract on mainnet: CCXHRFGIATT7EQJQL6OYUBFDVYI3Q2UK6TC7HVL4GUR5K75Q3VVVSDI3
 Vault contract on testnet: CD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVELZZ
-Demo video (4 minutes): https://youtu.be/uW9RNXwt-9E
+Demo video (4 minutes): https://youtu.be/iLiIn0dAZzg
 
 
 WHAT'S NEW SINCE THE FIRST SUBMISSION

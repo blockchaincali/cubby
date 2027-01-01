@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("cubby.theme")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/site.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · Cubby</title>
+<meta name="description" content="Cubby docs: give every customer their own stablecoin address on Stellar, and let payments reconcile themselves. Quickstart, concepts, REST API, webhooks, SDK and x402.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#050505">
+<link rel="stylesheet" href="/shared.css">
+<style>
+  body{min-height:100vh}
+  .dz{display:grid;grid-template-columns:240px minmax(0,1fr) 200px;gap:48px;max-width:1320px;margin:0 auto;padding:36px 28px 40px}
+  /* sidebar */
+  .side{position:sticky;top:92px;align-self:start;max-height:calc(100vh - 110px);overflow:auto;padding-right:6px;scrollbar-width:thin}
+  .sbtn{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:rgba(var(--c-ink-rgb),.03);color:var(--mute);font:inherit;font-size:13.5px;padding:9px 12px;border-radius:11px;cursor:pointer;margin-bottom:22px;transition:border-color .2s}
+  .sbtn:hover{border-color:var(--line2);color:var(--ink)}
+  .sbtn svg{width:15px;height:15px;flex:none}
+  .sbtn kbd{margin-left:auto}
+  kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line2);border-radius:6px;padding:1px 6px;color:var(--mute);background:rgba(var(--c-ink-rgb),.03)}
+  .side h6{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--c-dim);font-weight:600;margin:22px 0 8px}
+  .side h6:first-of-type{margin-top:0}
+  .side a{display:block;font-size:14px;color:var(--mute);text-decoration:none;padding:6px 10px;border-radius:8px;border-left:2px solid transparent;transition:color .15s,background .15s}
+  .side a:hover{color:var(--ink);background:rgba(var(--c-ink-rgb),.03)}
+  .side a.on{color:var(--c-hi);background:rgba(var(--c-ink-rgb),.05);border-left-color:var(--c-mint)}
+  /* content */
+  main{min-width:0}
+  .crumb{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--c-mute);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+  .crumb i{width:6px;height:6px;border-radius:50%;background:var(--c-mint);box-shadow:0 0 10px var(--c-mint)}
+  h1{font-family:var(--display);font-size:clamp(36px,5vw,58px);font-weight:400;letter-spacing:-.045em;line-height:1.04;margin:14px 0 16px;color:var(--c-hi)}
+  .lead{font-size:17.5px;line-height:1.65;color:var(--c-t4);max-width:720px;margin:0}
+  main section{padding-top:72px;margin-top:-20px}
+  main h2{font-family:var(--display);font-size:clamp(26px,3vw,34px);font-weight:400;letter-spacing:-.035em;margin:0 0 12px;color:var(--c-hi);display:flex;align-items:center;gap:10px}
+  main h3{font-size:17px;font-weight:500;margin:34px 0 10px;color:var(--c-hi)}
+  main p,main li{font-size:15.5px;line-height:1.7;color:var(--c-t4)}
+  main p{margin:0 0 14px;max-width:760px}
+  main ul,main ol{padding-left:22px;margin:0 0 16px;max-width:760px}
+  main li{margin:4px 0}
+  main a{color:var(--c-hi);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+  main a:hover{text-decoration-color:var(--c-mint)}
+  main strong{color:var(--c-hi);font-weight:500}
+  code{font-family:var(--mono);font-size:.88em;background:rgba(var(--c-ink-rgb),.06);border:1px solid var(--line);padding:1px 6px;border-radius:6px;color:var(--c-hi);word-break:break-word}
+  .anchor{opacity:0;color:var(--c-dim);text-decoration:none!important;font-size:.7em;transition:opacity .2s}
+  h2:hover .anchor,h3:hover .anchor{opacity:1}
+  hr{border:0;border-top:1px solid var(--line);margin:64px 0 0}
+  /* cards */
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:30px 0 8px}
+  .card{display:block;border:1px solid var(--line);border-radius:16px;padding:18px;background:rgba(var(--c-ink-rgb),.02);text-decoration:none!important;transition:border-color .25s,transform .25s var(--ease)}
+  .card:hover{border-color:var(--line2);transform:translateY(-2px)}
+  .card b{display:block;color:var(--c-hi);font-weight:500;font-size:15px;margin-bottom:6px}
+  .card span{color:var(--mute);font-size:13.5px;line-height:1.55}
+  .card svg{width:18px;height:18px;color:var(--c-mint);margin-bottom:12px}
+  /* callouts */
+  .note{border:1px solid var(--line);border-left:3px solid var(--c-mint);border-radius:12px;padding:14px 16px;margin:18px 0;background:rgba(var(--c-ink-rgb),.02);max-width:760px}
+  .note.warn{border-left-color:var(--c-warn)}
+  .note p{margin:0;font-size:14.5px}
+  .note b{color:var(--c-hi);font-weight:500}
+  /* steps */
+  .steps{counter-reset:s;list-style:none;padding:0;max-width:760px}
+  .steps>li{counter-increment:s;position:relative;padding:2px 0 18px 46px;border-left:1px solid var(--line);margin-left:14px}
+  .steps>li:last-child{border-left-color:transparent}
+  .steps>li::before{content:counter(s);position:absolute;left:-15px;top:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-family:var(--mono);background:var(--c-panel2);border:1px solid var(--line2);color:var(--c-hi)}
+  .steps>li b{color:var(--c-hi);font-weight:500}
+  /* code */
+  .code{border:1px solid var(--line);border-radius:14px;background:var(--c-panel);margin:16px 0 20px;overflow:hidden;max-width:860px}
+  .code .bar{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--mute)}
+  .code .bar .tab{background:none;border:0;color:var(--mute);font:inherit;padding:5px 9px;border-radius:7px;cursor:pointer}
+  .code .bar .tab.on{background:rgba(var(--c-ink-rgb),.07);color:var(--c-hi)}
+  .code .bar .sp{flex:1}
+  .code .bar .cp,.code .bar .run{background:none;border:1px solid var(--line);color:var(--mute);font:inherit;padding:4px 10px;border-radius:7px;cursor:pointer;transition:color .15s,border-color .15s}
+  .code .bar .cp:hover,.code .bar .run:hover{color:var(--c-hi);border-color:var(--line2)}
+  .code .bar .run{color:var(--c-mint);border-color:rgba(61,220,151,.35)}
+  .code pre{margin:0;padding:16px 18px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.65;color:var(--c-t3);tab-size:2}
+  .code pre[hidden]{display:none}
+  .code .out{border-top:1px dashed var(--line);max-height:320px;color:var(--c-t4);font-size:12.5px}
+  .k{color:var(--c-violet)}.s{color:var(--c-mint)}.c{color:var(--c-dim)}.f{color:var(--c-info)}.n{color:var(--c-warn)}
+  /* tables */
+  .tbl{width:100%;max-width:860px;border-collapse:collapse;margin:14px 0 22px;font-size:14px}
+  .tbl th{text-align:left;font-weight:500;color:var(--c-mute);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:9px 12px;border-bottom:1px solid var(--line2)}
+  .tbl td{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--c-t4);vertical-align:top;line-height:1.55}
+  .tbl td:first-child{white-space:nowrap}
+  .tblw{overflow-x:auto;max-width:860px}
+  /* endpoints */
+  .ep{border:1px solid var(--line);border-radius:14px;margin:12px 0;max-width:860px;background:rgba(var(--c-ink-rgb),.015)}
+  .ep>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;font-family:var(--mono);font-size:13.5px;color:var(--c-hi)}
+  .ep>summary::-webkit-details-marker{display:none}
+  .ep>summary em{font-style:normal;font-family:var(--display);color:var(--mute);font-size:13.5px;margin-left:auto;text-align:right}
+  .ep[open]>summary{border-bottom:1px solid var(--line)}
+  .ep .bd{padding:6px 16px 4px}
+  .ep .bd p{font-size:14.5px}
+  .m{font-size:11px;font-weight:600;letter-spacing:.04em;padding:3px 7px;border-radius:6px;min-width:44px;text-align:center}
+  .m.get{background:rgba(157,180,255,.14);color:var(--c-info)}
+  .m.post{background:rgba(61,220,151,.14);color:var(--c-mint)}
+  .pill{display:inline-block;font-size:11px;font-family:var(--mono);padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--mute);vertical-align:middle}
+  .pill.live{color:var(--c-mint);border-color:rgba(61,220,151,.4)}
+  /* on this page */
+  .toc{position:sticky;top:92px;align-self:start;font-size:13px}
+  .toc h6{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--c-dim);font-weight:600;margin:0 0 10px}
+  .toc a{display:block;color:var(--mute);text-decoration:none;padding:4px 0;line-height:1.4}
+  .toc a:hover,.toc a.on{color:var(--c-hi)}
+  .toc .tlive{margin-top:22px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;color:var(--mute);line-height:1.6}
+  .toc .tlive b{color:var(--c-hi);font-weight:500;font-family:var(--mono);font-size:11.5px;word-break:break-all}
+  .pager{display:flex;justify-content:space-between;gap:12px;margin-top:72px;max-width:860px}
+  /* search */
+  .sk{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 0}
+  .sk.on{display:flex}
+  .skb{width:min(620px,100%);background:var(--c-panel);border:1px solid var(--line2);border-radius:16px;box-shadow:0 40px 100px -30px rgba(0,0,0,.6);overflow:hidden}
+  .skb input{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--c-hi);font:inherit;font-size:16px;padding:16px 18px;outline:none}
+  .skr{max-height:52vh;overflow:auto;padding:6px}
+  .skr a{display:block;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--c-t4)}
+  .skr a small{display:block;color:var(--c-dim);font-size:12px;margin-top:2px}
+  .skr a.sel,.skr a:hover{background:rgba(var(--c-ink-rgb),.06);color:var(--c-hi)}
+  .skr .empty{padding:18px;color:var(--mute);font-size:14px}
+  .mnav{display:none}
+  @media (max-width:1180px){.dz{grid-template-columns:220px minmax(0,1fr);gap:36px}.toc{display:none}}
+  @media (max-width:860px){
+    .dz{grid-template-columns:minmax(0,1fr);padding:22px 18px 40px}
+    .side{display:none}
+    .mnav{display:flex;gap:8px;position:sticky;top:68px;z-index:5;background:var(--c-bg);padding:10px 0;margin:-6px 0 8px;border-bottom:1px solid var(--line)}
+    .mnav select{flex:1;min-width:0;background:var(--c-panel);border:1px solid var(--line2);color:var(--c-hi);font:inherit;font-size:14px;padding:9px 10px;border-radius:10px}
+    .mnav .sbtn{width:auto;margin:0}
+    .cards{grid-template-columns:minmax(0,1fr)}
+    .ep>summary{flex-wrap:wrap}.ep>summary em{margin-left:0;width:100%;text-align:left}
+  }
+</style>
+</head>
+<body>
+<script src="/site.js" data-page="docs"></script>
+
+<div class="dz">
+  <nav class="side" id="side" aria-label="Docs">
+    <button class="sbtn" data-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search docs<kbd>⌘K</kbd></button>
+    <h6>Get started</h6>
+    <a href="#intro">What Cubby is</a>
+    <a href="#quickstart">Quickstart</a>
+    <h6>Concepts</h6>
+    <a href="#w-addresses">W-addresses</a>
+    <a href="#vault">The vault</a>
+    <a href="#books">Books and matching</a>
+    <a href="#approvals">Post-quantum approvals</a>
+    <h6>Accept payments</h6>
+    <a href="#checkout">Pay links and checkout</a>
+    <a href="#cross-chain">From Base (CCTP)</a>
+    <a href="#x402">x402 for APIs and agents</a>
+    <h6>Build</h6>
+    <a href="#api">REST API</a>
+    <a href="#webhooks">Webhooks</a>
+    <a href="#stream">Live stream</a>
+    <a href="#sdk">TypeScript SDK</a>
+    <a href="#operator">AI operator</a>
+    <h6>Run and verify</h6>
+    <a href="#self-host">Self-host</a>
+    <a href="#verify">Verified build</a>
+    <a href="#networks">Networks and contracts</a>
+    <a href="#limits">What isn't finished</a>
+  </nav>
+
+  <main id="doc">
+    <div class="mnav"><select id="jump" aria-label="Jump to section"></select><button class="sbtn" data-search aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div>
+
+    <section id="intro" style="padding-top:8px;margin-top:0">
+      <span class="crumb"><i></i>Cubby docs</span>
+      <h1>Every customer gets their own address. Payments sort themselves.</h1>
+      <p class="lead">Cubby gives a business one vault contract on Stellar and a separate deposit address for each customer. When money arrives, Cubby already knows who sent it and which invoice it pays. No memo to type, no spreadsheet to match, no one chasing payments by hand.</p>
+      <div class="cards">
+        <a class="card" href="#quickstart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg><b>Quickstart</b><span>Take a payment on testnet in about two minutes.</span></a>
+        <a class="card" href="#api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><b>REST API</b><span>Customers, invoices, refunds and approvals. Try the read calls live.</span></a>
+        <a class="card" href="#webhooks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h4l3-8 4 16 3-8h2"/></svg><b>Webhooks</b><span>A signed POST the moment an invoice is paid.</span></a>
+      </div>
+      <h3>How it fits together</h3>
+      <ul>
+        <li><strong>Vault:</strong> one Soroban contract holds every customer's money and enforces the payout rules (a daily cap, plus a second signature above a set amount).</li>
+        <li><strong>W-address:</strong> each customer gets an address made from the vault and their customer number, following Stellar's CAP-84. Any Stellar wallet can pay it.</li>
+        <li><strong>Books:</strong> a reconciliation engine reads the vault's events and credits the right customer and invoice, partial payments and overpayments included.</li>
+        <li><strong>Server and dashboard:</strong> the REST API, webhooks, hosted checkout and the dashboard you can try at <a href="/app">/app</a>.</li>
+      </ul>
+    </section>
+
+    <section id="quickstart">
+      <h2>Quickstart <a class="anchor" href="#quickstart">#</a></h2>
+      <p>This uses the hosted testnet copy, so there is nothing to install. Test tokens have no value.</p>
+      <ol class="steps">
+        <li><b>Open the dashboard.</b> Go to <a href="/app">/app</a> on testnet. It comes with a vault and sample customers already set up.</li>
+        <li><b>Create a customer.</b> Each one gets a W-address straight away.
+          <div class="code" data-code><div class="bar"><span>Terminal</span><span class="sp"></span><button class="cp">Copy</button></div><pre>curl -X POST <span class="f" data-origin>https://cubby-testnet.up.railway.app</span>/api/customers \
+  -H 'content-type: application/json' \
+  -d '{"label":"Northwind Ltd"}'</pre></div></li>
+        <li><b>Create an invoice</b> for that customer. Amounts are decimal strings in the token's units.
+          <div class="code" data-code><div class="bar"><span>Terminal</span><span class="sp"></span><button class="cp">Copy</button></div><pre>curl -X POST <span class="f" data-origin>https://cubby-testnet.up.railway.app</span>/api/invoices \
+  -H 'content-type: application/json' \
+  -d '{"customerId":"7","token":"TUSD","amount":"120","memo":"January retainer"}'</pre></div>
+          The response includes a <code>payUrl</code> you can send to the customer.</li>
+        <li><b>Pay it.</b> Open the <code>payUrl</code> and pay with any Stellar wallet. Get free test funds at <a href="/faucet">/faucet</a> first, or use the demo payer in the dashboard.</li>
+        <li><b>Watch it close.</b> Within a few seconds the invoice shows as paid, the customer's statement gains a line, and any webhook you added receives <code>invoice.paid</code>.</li>
+      </ol>
+    </section>
+
+    <hr>
+
+    <section id="w-addresses">
+      <h2>W-addresses <a class="anchor" href="#w-addresses">#</a></h2>
+      <p>A W-address combines two things: the vault's contract address and a 64-bit customer number. Stellar's CAP-84 (muxed contract addresses) defines the format. Money sent to any W-address lands in the same vault, and the contract's deposit event still carries the customer number. That is how Cubby knows who paid without asking the payer to type a memo.</p>
+      <ul>
+        <li>Addresses are worked out, not stored. The same vault and customer number always give the same address, so you can create them offline.</li>
+        <li>Nothing needs to be deployed per customer, and there are no extra accounts to fund.</li>
+        <li>A payment sent to the plain vault address (with no customer number) is logged as <code>deposit.unattributed</code>, so nothing goes missing silently.</li>
+      </ul>
+      <div class="code" data-code><div class="bar"><span>address.ts</span><span class="sp"></span><button class="cp">Copy</button></div><pre><span class="k">import</span> { cubbyAddress, parseCubbyAddress, isCubbyOf } <span class="k">from</span> <span class="s">"cubby-sdk"</span>;
+
+<span class="k">const</span> w = <span class="f">cubbyAddress</span>(vault, <span class="n">42n</span>);   <span class="c">// the deposit address for customer 42</span>
+<span class="f">parseCubbyAddress</span>(w);               <span class="c">// { vault, customerId: 42n }</span>
+<span class="f">isCubbyOf</span>(vault, w);                <span class="c">// true</span></pre></div>
+    </section>
+
+    <section id="vault">
+      <h2>The vault <a class="anchor" href="#vault">#</a></h2>
+      <p>One Soroban contract holds the money. Its source is in <code>contracts/vault</code>. Money can leave in only three ways, and each needs the admin's signature:</p>
+      <div class="tblw"><table class="tbl">
+        <tr><th>Function</th><th>What it does</th></tr>
+        <tr><td><code>refund</code></td><td>Sends money back to a payer, against one customer's balance.</td></tr>
+        <tr><td><code>payout</code></td><td>Pays out a customer's credit to an address you choose.</td></tr>
+        <tr><td><code>sweep</code></td><td>Moves collected money to your treasury.</td></tr>
+      </table></div>
+      <p>Every token has a policy that the contract enforces itself, so a compromised server can't get around it:</p>
+      <ul>
+        <li><strong>Daily limit:</strong> total outflows per UTC day. Going over fails with <code>OverDailyLimit</code> (error #2).</li>
+        <li><strong>Approval threshold:</strong> any single outflow <em>above</em> this amount also needs the approver's signature. An amount exactly equal to the threshold doesn't.</li>
+      </ul>
+      <div class="tblw"><table class="tbl">
+        <tr><th>Network</th><th>Approval above</th><th>Daily limit</th></tr>
+        <tr><td>Testnet (TUSD)</td><td>500 TUSD</td><td>10,000 TUSD</td></tr>
+        <tr><td>Mainnet (USDC)</td><td>5 USDC</td><td>50 USDC</td></tr>
+      </table></div>
+      <p>The result: if someone steals the server's admin key, each outflow they send is capped at the threshold, and all of them together at the daily limit. You can watch the contract refuse attacks live in the <a href="/lab">Vault Lab</a>.</p>
+    </section>
+
+    <section id="books">
+      <h2>Books and matching <a class="anchor" href="#books">#</a></h2>
+      <p>The <code>Books</code> engine turns chain events into accounting. It is pure and deterministic: replaying an event it has already seen changes nothing, so you can safely re-run from any point.</p>
+      <ul>
+        <li>A payment goes to that customer's <strong>oldest open invoice</strong> in the same token first.</li>
+        <li>Paying less than the invoice leaves it <code>partial</code>. Paying more clears it, and the rest goes to the next open invoice or is kept as credit.</li>
+        <li>Credit is used automatically against the customer's next invoice.</li>
+        <li>A refund larger than the customer's credit is flagged with <code>balance.negative</code>, and the excess is never charged against their next payment.</li>
+      </ul>
+      <h3>Invoice statuses</h3>
+      <p><code>open</code> → <code>partial</code> → <code>paid</code>, or <code>void</code> once cancelled.</p>
+      <h3 id="events">Event types</h3>
+      <div class="tblw"><table class="tbl">
+        <tr><th>Type</th><th>When</th></tr>
+        <tr><td><code>payment.received</code></td><td>Money arrived at a customer's W-address.</td></tr>
+        <tr><td><code>invoice.created</code></td><td>An invoice was made.</td></tr>
+        <tr><td><code>invoice.partially_paid</code></td><td>A payment covered part of an invoice. Carries <code>paid</code> and <code>remaining</code>.</td></tr>
+        <tr><td><code>invoice.paid</code></td><td>An invoice is fully paid.</td></tr>
+        <tr><td><code>invoice.voided</code></td><td>An invoice was cancelled.</td></tr>
+        <tr><td><code>credit.added</code></td><td>Money beyond the open invoices was kept as credit.</td></tr>
+        <tr><td><code>deposit.unattributed</code></td><td>Money reached the plain vault address with no customer number.</td></tr>
+        <tr><td><code>refund.sent</code> · <code>payout.sent</code> · <code>sweep.sent</code></td><td>Money left the vault.</td></tr>
+        <tr><td><code>balance.negative</code></td><td>A refund or payout was more than the customer's credit.</td></tr>
+        <tr><td><code>x402.paid</code></td><td>An API call was paid through x402.</td></tr>
+      </table></div>
+    </section>
+
+    <section id="approvals">
+      <h2>Post-quantum approvals <a class="anchor" href="#approvals">#</a></h2>
+      <p>Outflows above the threshold need a second signature from an approver key. That key is <strong>ML-DSA-65</strong>, a post-quantum signature scheme, checked on chain with Stellar's CAP-87 host functions. The approver key lives on a separate device (see <a href="/approver">/approver</a>), and can be locked behind a passkey, so stealing the server is not enough.</p>
+      <ol class="steps">
+        <li><b>The server asks for the outflow.</b> The contract refuses it with <code>PqSignatureRequired</code> (error #4), and the API answers <code>409</code> with <code>needsApproval: true</code> and an <code>approval</code> object.</li>
+        <li><b>The approver reviews it.</b> The approver page shows the action, amount, recipient and customer, and signs a message that covers all of them plus a one-time nonce.</li>
+        <li><b>The signature is submitted.</b> <code>POST /api/approvals/:id/sign</code> sends the transaction with the signature. The contract checks it and pays out.</li>
+      </ol>
+      <p>Because the signature covers the exact amount, recipient and nonce, it can't be edited, redirected or reused. If Stellar's network is busy, the request goes back to <code>pending</code> (API answers <code>503</code>) and can simply be approved again. Nothing was sent.</p>
+    </section>
+
+    <hr>
+
+    <section id="checkout">
+      <h2>Pay links and checkout <a class="anchor" href="#checkout">#</a></h2>
+      <p>Every invoice has a hosted pay page at <code>/pay/:invoiceId</code>. The payer connects any Stellar wallet (through Stellar Wallets Kit), and the page builds and submits a transfer to that customer's W-address. A QR code of the W-address is also available at <code>/qr.svg</code>.</p>
+      <p>To build your own checkout, use the same two calls the pay page uses:</p>
+      <ol>
+        <li><code>POST /api/pay/build</code> with <code>{ invoiceId, from, amount? }</code> returns an unsigned transaction (<code>xdr</code>) ready for the wallet to sign.</li>
+        <li><code>POST /api/pay/submit</code> with <code>{ xdr }</code> sends the signed transaction and returns the hash plus the events it caused.</li>
+      </ol>
+      <p>If the wallet can't hold the token or has too little, <code>/api/pay/build</code> answers <code>400</code> with <code>needsTrustline</code> or <code>needsFunds</code>, so your page can explain what to do.</p>
+    </section>
+
+    <section id="cross-chain">
+      <h2>From Base (CCTP) <a class="anchor" href="#cross-chain">#</a></h2>
+      <p>On testnet, a payer can send USDC from Base Sepolia. Circle's CCTP burns it on Base and mints it on Stellar into the vault. The customer number travels inside the transfer, so the deposit is still credited to the right customer and invoice.</p>
+      <div class="tblw"><table class="tbl">
+        <tr><th>Call</th><th>What it does</th></tr>
+        <tr><td><code>POST /api/cctp/quote</code></td><td>The amounts and contract details the payer's EVM wallet needs.</td></tr>
+        <tr><td><code>POST /api/cctp/track</code></td><td>Tells Cubby about a burn on Base, so it can watch for Circle's attestation and relay the mint.</td></tr>
+        <tr><td><code>GET /api/cctp/:burnTx</code></td><td>Progress of one transfer: burned, attested, minted.</td></tr>
+      </table></div>
+      <p>The pay page does all of this for you: choose "Pay from Base" on any USDC invoice.</p>
+    </section>
+
+    <section id="x402">
+      <h2>x402 for APIs and agents <a class="anchor" href="#x402">#</a></h2>
+      <p>x402 lets an API charge per call: the server answers <code>HTTP 402 Payment Required</code>, the caller pays, and then gets the response. Cubby gives each API key its own W-address, so every call's payment is already labelled with the key that made it. This suits AI agents that pay for data as they go.</p>
+      <div class="code" data-code><div class="bar"><span>Terminal</span><span class="sp"></span><button class="cp">Copy</button></div><pre><span class="c"># 1. Ask without paying: you get a 402 with the price and this key's W-address</span>
+curl -i <span class="f" data-origin>https://cubby-testnet.up.railway.app</span>/api/agent/quote -H 'x-api-key: rk_demo_agent'
+
+<span class="c"># 2. An x402 client pays and retries automatically. The payment lands in the</span>
+<span class="c">#    vault already credited to that key's customer.</span></pre></div>
+      <ul>
+        <li>The default price is 0.05 TUSD per call on testnet and 0.01 USDC on mainnet. Each key can have its own price, set from the dashboard or with <code>POST /api/agent/price</code>.</li>
+        <li><code>POST /api/agent/demo</code> runs a sample agent that pays for one call, and <code>GET /api/agent/payments</code> lists recent paid calls.</li>
+        <li>The demo agent only pays the asset named in the 402, and never more than 1 token per call.</li>
+      </ul>
+      <p>Stellar's x402 packages couldn't pay a W-address out of the box. What we changed is written up in <a href="https://github.com/blockchaincali/cubby/blob/main/docs/x402-w-addresses.md" target="_blank" rel="noopener">docs/x402-w-addresses.md</a>.</p>
+    </section>
+
+    <hr>
+
+    <section id="api">
+      <h2>REST API <a class="anchor" href="#api">#</a></h2>
+      <p>Everything is JSON over HTTPS, at <code data-origin>https://cubby-testnet.up.railway.app</code><code>/api</code>. A few rules apply to every call:</p>
+      <ul>
+        <li><strong>Amounts you send</strong> are decimal strings in the token's units, like <code>"120.50"</code>. <strong>Amounts you get back</strong> are whole numbers of the token's smallest unit, as strings (TUSD and USDC on Stellar have 7 decimals, so <code>"1200000000"</code> is 120).</li>
+        <li><strong>Tokens</strong> are named by symbol (<code>TUSD</code>, <code>USDC</code>, <code>XLM</code>) or by contract address.</li>
+        <li><strong>Errors</strong> come back as <code>{ "error": "…" }</code> with a normal HTTP status, sometimes with extra fields that say what to do next. Going over a plan's limit answers <code>402</code> and says which plan lifts it.</li>
+      </ul>
+      <div class="note warn"><p><b>About access.</b> The hosted demo's API is open, so judges and visitors can try it without an account. A real deployment puts it behind your own sign-in. Treat this API as the part your backend talks to, not something to expose to the public.</p></div>
+      <p>Calls marked <span class="pill live">Run</span> go to this server, right now, and show the real answer.</p>
+
+      <h3 id="api-setup">Setup and status</h3>
+      <details class="ep" open><summary><span class="m get">GET</span>/api/config<em>Network, vault, tokens, features</em></summary><div class="bd">
+        <p>The vault's contract id, the tokens it accepts (with the issuer's flags, such as clawback), and which features this copy has switched on: x402, cross-chain, the operator, read-only mode.</p>
+        <div class="code" data-code data-run="/api/config"><div class="bar"><span>Request</span><span class="sp"></span><button class="run">Run</button><button class="cp">Copy</button></div><pre>curl <span class="f" data-origin>https://cubby-testnet.up.railway.app</span>/api/config</pre></div>
+      </div></details>
+      <details class="ep"><summary><span class="m get">GET</span>/api/overview<em>Balances, totals, recent activity</em></summary><div class="bd">
+        <p>What the vault holds per token, what has been received and what is still owed, the latest ledger and the last 50 events.</p>
+        <div class="code" data-code data-run="/api/overview"><div class="bar"><span>Request</span><span class="sp"></span><button class="run">Run</button><button class="cp">Copy</button></div><pre>curl <span class="f" data-origin>https://cubby-testnet.up.railway.app</span>/api/overview</pre></div>
+      </div></details>
+      <details class="ep"><summary><span class="m get">GET</span>/api/status<em>Latest ledger</em></summary><div class="bd">
+        <div class="code" data-code data-run="/api/status"><div class="bar"><span>Request</span><span class="sp"></span><button class="run">Run</button><button class="cp">Copy</button></div><pre>curl <span class="f" data-origin>https://cubby-testnet.up.railway.app</span>/api/status</pre></div>
+      </div></details>
+      <details class="ep"><summary><span class="m post">POST</span>/api/sync<em>Check the chain now</em></summary><div class="bd">
+        <p>Cubby checks for new payments every 4 seconds. This makes it check straight away, and returns what it found.</p>
+      </div></details>
+
+      <h3 id="api-customers">Customers</h3>
+      <details class="ep"><summary><span class="m get">GET</span>/api/customers<em>All customers</em></summary><div class="bd">
+        <p>Each customer with their W-address (<code>cubby</code>), balance per token and number of open invoices.</p>
+        <div class="code" data-code data-run="/api/customers"><div class="bar"><span>Request</span><span class="sp"></span><button class="run">Run</button><button class="cp">Copy</button></div><pre>curl <span class="f" data-origin>https://cubby-testnet.up.railway.app</span>/api/customers</pre></div>
+      </div></details>
+      <details class="ep"><summary><span class="m post">POST</span>/api/customers<em>Create a customer</em></summary><div class="bd">
+        <div class="tblw"><table class="tbl"><tr><th>Field</th><th>Notes</th></tr><tr><td><code>label</code></td><td>Required. The customer's name, up to 80 characters.</td></tr></table></div>
+        <p>Returns <code>201</code> with the customer, including their W-address.</p>
+        <div class="code" data-code><div class="bar"><span>Response</span><span class="sp"></span><button class="cp">Copy</button></div><pre>{
+  <span class="s">"id"</span>: <span class="s">"7"</span>,
+  <span class="s">"label"</span>: <span class="s">"Northwind Ltd"</span>,
+  <span class="s">"cubby"</span>: <span class="s">"WD72R6…"</span>,
+  <span class="s">"balances"</span>: [{ <span class="s">"token"</span>: <span class="s">"TUSD"</span>, … }],
+  <span class="s">"openInvoices"</span>: <span class="n">0</span>
+}</pre></div>
+      </div></details>
+      <details class="ep"><summary><span class="m get">GET</span>/api/customers/:id<em>One customer, statement and invoices</em></summary><div class="bd">
+        <p>The customer plus their <code>statement</code> (every payment, refund and payout, newest first, with explorer links) and their <code>invoices</code>.</p>
+      </div></details>
+
+      <h3 id="api-invoices">Invoices</h3>
+      <details class="ep"><summary><span class="m post">POST</span>/api/invoices<em>Create an invoice</em></summary><div class="bd">
+        <div class="tblw"><table class="tbl"><tr><th>Field</th><th>Notes</th></tr>
+          <tr><td><code>customerId</code></td><td>Required.</td></tr>
+          <tr><td><code>amount</code></td><td>Required, above zero. Decimal string.</td></tr>
+          <tr><td><code>token</code></td><td>Optional. Defaults to the first token in <code>/api/config</code>.</td></tr>
+          <tr><td><code>memo</code></td><td>Optional, up to 140 characters.</td></tr></table></div>
+        <p>Returns <code>201</code> with the invoice, including <code>remaining</code>, the customer's W-address and the hosted <code>payUrl</code>. If the customer already has credit, it is applied at once and the invoice may already be paid.</p>
+      </div></details>
+      <details class="ep"><summary><span class="m get">GET</span>/api/invoices/:id<em>One invoice</em></summary><div class="bd"><p>Status, amount, paid, remaining, customer and pay link.</p></div></details>
+      <details class="ep"><summary><span class="m post">POST</span>/api/invoices/:id/void<em>Cancel an invoice</em></summary><div class="bd"><p>Marks it <code>void</code>. Money already paid against it stays with the customer as credit.</p></div></details>
+
+      <h3 id="api-outflows">Refunds, payouts and sweeps</h3>
+      <p>These move real money out of the vault, so the contract's policy applies. If an amount is above the approval threshold, the call answers <code>409</code> with an approval request instead of sending (see <a href="#approvals">Post-quantum approvals</a>).</p>
+      <details class="ep"><summary><span class="m post">POST</span>/api/customers/:id/refund<em>Refund a customer</em></summary><div class="bd">
+        <div class="tblw"><table class="tbl"><tr><th>Field</th><th>Notes</th></tr>
+          <tr><td><code>amount</code></td><td>Required.</td></tr>
+          <tr><td><code>token</code></td><td>Optional. Defaults to the first token.</td></tr>
+          <tr><td><code>to</code></td><td>Optional. Defaults to the address that last paid this customer in this token.</td></tr></table></div>
+        <div class="code" data-code><div class="bar"><span class="tab on" data-t="0">Sent</span><span class="tab" data-t="1">Needs approval</span><span class="sp"></span><button class="cp">Copy</button></div><pre>{ <span class="s">"hash"</span>: <span class="s">"ac5b…"</span>, <span class="s">"explorer"</span>: <span class="s">"https://stellar.expert/…"</span>, <span class="s">"pq"</span>: <span class="n">false</span> }</pre><pre hidden><span class="c">// HTTP 409</span>
+{
+  <span class="s">"error"</span>: <span class="s">"Above the approval threshold. The post-quantum approver must sign this on their device."</span>,
+  <span class="s">"needsApproval"</span>: <span class="n">true</span>,
+  <span class="s">"pq"</span>: <span class="n">true</span>,
+  <span class="s">"approval"</span>: { <span class="s">"id"</span>: <span class="s">"…"</span>, <span class="s">"status"</span>: <span class="s">"pending"</span>, <span class="s">"action"</span>: <span class="s">"refund"</span>, <span class="s">"amount"</span>: <span class="s">"6000000000"</span>, <span class="s">"nonce"</span>: <span class="s">"3"</span>, … }
+}</pre></div>
+      </div></details>
+      <details class="ep"><summary><span class="m post">POST</span>/api/customers/:id/payout<em>Pay out a customer's credit</em></summary><div class="bd"><p>Same as a refund, but <code>to</code> is required.</p></div></details>
+      <details class="ep"><summary><span class="m post">POST</span>/api/sweep<em>Move money to your treasury</em></summary><div class="bd"><p><code>{ amount, token?, to? }</code>. <code>to</code> defaults to the admin address.</p></div></details>
+
+      <h3 id="api-approvals">Approvals</h3>
+      <details class="ep"><summary><span class="m get">GET</span>/api/approvals<em>Pending approval requests</em></summary><div class="bd">
+        <div class="code" data-code data-run="/api/approvals"><div class="bar"><span>Request</span><span class="sp"></span><button class="run">Run</button><button class="cp">Copy</button></div><pre>curl <span class="f" data-origin>https://cubby-testnet.up.railway.app</span>/api/approvals</pre></div>
+      </div></details>
+      <details class="ep"><summary><span class="m get">GET</span>/api/approvals/:id<em>One request</em></summary><div class="bd"><p>Requests expire after 15 minutes.</p></div></details>
+      <details class="ep"><summary><span class="m post">POST</span>/api/approvals/:id/sign<em>Approve with an ML-DSA-65 signature</em></summary><div class="bd">
+        <p><code>{ signature }</code>: the 3,309-byte ML-DSA-65 signature as hex, over the message from the SDK's <code>outflowMessage()</code>. The server checks it against the vault's registered key before sending.</p>
+        <div class="tblw"><table class="tbl"><tr><th>Status</th><th>Meaning</th></tr>
+          <tr><td><code>200</code></td><td>Sent. <code>result</code> has the transaction hash.</td></tr>
+          <tr><td><code>400</code></td><td>Not an ML-DSA-65 signature.</td></tr>
+          <tr><td><code>403</code></td><td>Signed by the wrong key.</td></tr>
+          <tr><td><code>503</code></td><td>Stellar's network was busy. Nothing was sent; the request is pending again.</td></tr>
+          <tr><td><code>409</code></td><td>The transaction failed, for example over the daily limit.</td></tr></table></div>
+      </div></details>
+      <details class="ep"><summary><span class="m post">POST</span>/api/approvals/:id/reject<em>Turn a request down</em></summary><div class="bd"><p>Marks it <code>rejected</code>. Nothing is sent.</p></div></details>
+
+      <h3 id="api-other">Activity, webhooks and checkout</h3>
+      <details class="ep"><summary><span class="m get">GET</span>/api/activity<em>The last 100 events</em></summary><div class="bd">
+        <div class="code" data-code data-run="/api/activity"><div class="bar"><span>Request</span><span class="sp"></span><button class="run">Run</button><button class="cp">Copy</button></div><pre>curl <span class="f" data-origin>https://cubby-testnet.up.railway.app</span>/api/activity</pre></div>
+      </div></details>
+      <details class="ep"><summary><span class="m get">GET</span>/api/stream<em>Server-sent events</em></summary><div class="bd"><p>See <a href="#stream">Live stream</a>.</p></div></details>
+      <details class="ep"><summary><span class="m get">GET</span>/api/webhooks · <span class="m post">POST</span>/api/webhooks<em>List or add endpoints</em></summary><div class="bd"><p>See <a href="#webhooks">Webhooks</a>.</p></div></details>
+      <details class="ep"><summary><span class="m post">POST</span>/api/pay/build · /api/pay/submit<em>Your own checkout</em></summary><div class="bd"><p>See <a href="#checkout">Pay links and checkout</a>.</p></div></details>
+      <details class="ep"><summary><span class="m post">POST</span>/api/faucet/xlm · /api/faucet/build<em>Test funds (testnet only)</em></summary><div class="bd"><p><code>/api/faucet/xlm</code> with <code>{ address }</code> funds a new wallet through Friendbot. <code>/api/faucet/build</code> with <code>{ from, token }</code> returns a transaction that adds the token's trustline and sends 1,000 test tokens; the wallet signs it and you submit it with <code>/api/pay/submit</code>.</p></div></details>
+    </section>
+
+    <section id="webhooks">
+      <h2>Webhooks <a class="anchor" href="#webhooks">#</a></h2>
+      <p>Add an endpoint and Cubby POSTs every <a href="#events">event</a> to it as it happens. The usual one to act on is <code>invoice.paid</code>: unlock the account, ship the order, send the receipt.</p>
+      <div class="code" data-code><div class="bar"><span>Terminal</span><span class="sp"></span><button class="cp">Copy</button></div><pre>curl -X POST <span class="f" data-origin>https://cubby-testnet.up.railway.app</span>/api/webhooks \
+  -H 'content-type: application/json' \
+  -d '{"url":"https://example.com/cubby/webhook"}'
+
+<span class="c"># → { "id": "…", "url": "…", "secret": "4f1c…" }   the secret is shown only this once</span></pre></div>
+      <h3>What each delivery looks like</h3>
+      <ul>
+        <li>Header <code>x-cubby-event</code>: the event type.</li>
+        <li>Header <code>x-cubby-signature</code>: <code>sha256=</code> plus the hex HMAC-SHA256 of the raw body, keyed with your secret.</li>
+        <li>Body: the event, with <code>id</code>, <code>at</code>, <code>type</code>, its fields, and <code>customerLabel</code> and <code>explorer</code> where they apply.</li>
+      </ul>
+      <div class="code" data-code><div class="bar"><span>Body</span><span class="sp"></span><button class="cp">Copy</button></div><pre>{
+  <span class="s">"id"</span>: <span class="s">"1f0c…"</span>, <span class="s">"at"</span>: <span class="s">"2027-01-01T09:30:12.004Z"</span>,
+  <span class="s">"type"</span>: <span class="s">"invoice.paid"</span>,
+  <span class="s">"invoiceId"</span>: <span class="s">"inv_7"</span>, <span class="s">"customerId"</span>: <span class="s">"7"</span>, <span class="s">"amount"</span>: <span class="s">"1200000000"</span>,
+  <span class="s">"customerLabel"</span>: <span class="s">"Northwind Ltd"</span>
+}</pre></div>
+      <h3>Check the signature</h3>
+      <p>Always check it before trusting the body, and compare with a constant-time function.</p>
+      <div class="code" data-code><div class="bar"><span class="tab on" data-t="0">Node</span><span class="tab" data-t="1">Python</span><span class="sp"></span><button class="cp">Copy</button></div><pre><span class="k">import</span> crypto <span class="k">from</span> <span class="s">"node:crypto"</span>;
+<span class="k">import</span> express <span class="k">from</span> <span class="s">"express"</span>;
+
+<span class="k">const</span> app = <span class="f">express</span>();
+app.<span class="f">post</span>(<span class="s">"/cubby/webhook"</span>, express.<span class="f">raw</span>({ type: <span class="s">"application/json"</span> }), (req, res) => {
+  <span class="k">const</span> want = <span class="s">"sha256="</span> + crypto.<span class="f">createHmac</span>(<span class="s">"sha256"</span>, process.env.CUBBY_WEBHOOK_SECRET).<span class="f">update</span>(req.body).<span class="f">digest</span>(<span class="s">"hex"</span>);
+  <span class="k">const</span> got = req.<span class="f">get</span>(<span class="s">"x-cubby-signature"</span>) || <span class="s">""</span>;
+  <span class="k">if</span> (got.length !== want.length || !crypto.<span class="f">timingSafeEqual</span>(Buffer.<span class="f">from</span>(got), Buffer.<span class="f">from</span>(want))) <span class="k">return</span> res.<span class="f">sendStatus</span>(<span class="n">401</span>);
+
+  <span class="k">const</span> e = JSON.<span class="f">parse</span>(req.body);
+  <span class="k">if</span> (e.type === <span class="s">"invoice.paid"</span>) <span class="f">unlockAccount</span>(e.customerId);
+  res.<span class="f">sendStatus</span>(<span class="n">200</span>);
+});</pre><pre hidden><span class="k">import</span> hmac, hashlib, os, json
+<span class="k">from</span> flask <span class="k">import</span> Flask, request, abort
+
+app = Flask(__name__)
+
+<span class="f">@app.post</span>(<span class="s">"/cubby/webhook"</span>)
+<span class="k">def</span> <span class="f">cubby_webhook</span>():
+    want = <span class="s">"sha256="</span> + hmac.new(os.environ[<span class="s">"CUBBY_WEBHOOK_SECRET"</span>].encode(), request.get_data(), hashlib.sha256).hexdigest()
+    <span class="k">if not</span> hmac.compare_digest(want, request.headers.get(<span class="s">"x-cubby-signature"</span>, <span class="s">""</span>)):
+        abort(<span class="n">401</span>)
+    e = json.loads(request.get_data())
+    <span class="k">if</span> e[<span class="s">"type"</span>] == <span class="s">"invoice.paid"</span>:
+        unlock_account(e[<span class="s">"customerId"</span>])
+    <span class="k">return</span> <span class="s">""</span>, <span class="n">200</span></pre></div>
+      <h3>Delivery rules</h3>
+      <ul>
+        <li>Answer with any <code>2xx</code> within 5 seconds. Otherwise Cubby tries up to 3 times in total, waiting a little longer each time.</li>
+        <li>Redirects aren't followed, and endpoints must be public addresses. Cubby re-checks the address before every send.</li>
+        <li>Each event has a unique <code>id</code>. Use it to ignore a delivery you have already handled.</li>
+      </ul>
+    </section>
+
+    <section id="stream">
+      <h2>Live stream <a class="anchor" href="#stream">#</a></h2>
+      <p>For a browser dashboard, <code>GET /api/stream</code> sends every event as it happens, as server-sent events. Plain messages are activity events. Named <code>approval</code> and <code>cctp</code> events report changes to approval requests and cross-chain transfers.</p>
+      <div class="code" data-code><div class="bar"><span>Browser</span><span class="sp"></span><button class="cp">Copy</button></div><pre><span class="k">const</span> es = <span class="k">new</span> <span class="f">EventSource</span>(<span class="s">"/api/stream"</span>);
+es.<span class="f">onmessage</span> = (m) => <span class="f">show</span>(JSON.<span class="f">parse</span>(m.data));            <span class="c">// payment.received, invoice.paid, …</span>
+es.<span class="f">addEventListener</span>(<span class="s">"approval"</span>, (m) => <span class="f">refresh</span>(JSON.<span class="f">parse</span>(m.data)));</pre></div>
+    </section>
+
+    <section id="sdk">
+      <h2>TypeScript SDK <a class="anchor" href="#sdk">#</a></h2>
+      <p><code>cubby-sdk</code> (0.3.1) is everything the server uses, for when you'd rather keep the books in your own database. It sits on top of the official Stellar SDK.</p>
+      <div class="note"><p><b>Install.</b> It isn't on npm yet. Use it from the repository's <code>packages/sdk</code> folder, for example with <code>npm install ./packages/sdk</code> from a clone.</p></div>
+      <div class="tblw"><table class="tbl">
+        <tr><th>Export</th><th>What it's for</th></tr>
+        <tr><td><code>cubbyAddress</code> · <code>parseCubbyAddress</code> · <code>isCubbyOf</code></td><td>Make and read W-addresses.</td></tr>
+        <tr><td><code>Books</code></td><td>The reconciliation engine: <code>addCustomer</code>, <code>addInvoice</code>, <code>voidInvoice</code>, <code>apply(event)</code>, <code>balance</code>, <code>statementFor</code>, <code>replay</code>.</td></tr>
+        <tr><td><code>Watcher</code></td><td>Polls Stellar RPC for the vault's events and feeds them to <code>Books</code> in order, with a cursor you can save.</td></tr>
+        <tr><td><code>decodeEvent</code></td><td>Turns a raw contract event into a deposit or outflow.</td></tr>
+        <tr><td><code>pqKeypair</code> · <code>pqSign</code> · <code>pqVerify</code> · <code>outflowMessage</code></td><td>Post-quantum approver keys and the exact message the vault checks.</td></tr>
+      </table></div>
+      <div class="code" data-code><div class="bar"><span>watch.ts</span><span class="sp"></span><button class="cp">Copy</button></div><pre><span class="k">import</span> { Books, Watcher } <span class="k">from</span> <span class="s">"cubby-sdk"</span>;
+
+<span class="k">const</span> books = <span class="k">new</span> <span class="f">Books</span>();
+<span class="k">const</span> acme = books.<span class="f">addCustomer</span>(<span class="s">"Acme Ltd"</span>);
+books.<span class="f">addInvoice</span>({ customerId: acme.id, token: USDC, amount: <span class="n">120_0000000n</span> }); <span class="c">// 120 USDC</span>
+
+<span class="k">const</span> watcher = <span class="k">new</span> <span class="f">Watcher</span>({
+  rpcUrl: <span class="s">"https://soroban-testnet.stellar.org"</span>,
+  vault, tokens: [USDC], books,
+  cursor: <span class="k">await</span> <span class="f">loadCursor</span>(),
+  onCursor: saveCursor,
+  onEffects: (effects) => effects.<span class="f">forEach</span>(notifyYourApp), <span class="c">// payment.received → invoice.paid</span>
+});
+watcher.<span class="f">start</span>();</pre></div>
+      <h3>Signing an approval</h3>
+      <div class="code" data-code><div class="bar"><span>approve.ts</span><span class="sp"></span><button class="cp">Copy</button></div><pre><span class="k">import</span> { pqKeypair, pqSign, outflowMessage } <span class="k">from</span> <span class="s">"cubby-sdk"</span>;
+
+<span class="k">const</span> { secretKey } = <span class="f">pqKeypair</span>(seed); <span class="c">// 32-byte seed, kept on the approver's device</span>
+<span class="k">const</span> a = <span class="k">await</span> (<span class="k">await</span> <span class="f">fetch</span>(<span class="s">`/api/approvals/${id}`</span>)).<span class="f">json</span>();
+<span class="k">const</span> msg = <span class="f">outflowMessage</span>({ vault: a.vault, nonce: a.nonce, action: a.action, token: a.token,
+                            to: a.to, amount: <span class="f">BigInt</span>(a.amount), customerId: a.customerId });
+<span class="k">const</span> signature = Buffer.<span class="f">from</span>(<span class="f">pqSign</span>(msg, secretKey)).<span class="f">toString</span>(<span class="s">"hex"</span>);
+<span class="k">await</span> <span class="f">fetch</span>(<span class="s">`/api/approvals/${id}/sign`</span>, { method: <span class="s">"POST"</span>, headers: { <span class="s">"content-type"</span>: <span class="s">"application/json"</span> }, body: JSON.<span class="f">stringify</span>({ signature }) });</pre></div>
+    </section>
+
+    <section id="operator">
+      <h2>AI operator <a class="anchor" href="#operator">#</a></h2>
+      <p>The dashboard has an operator you can talk to in plain English: "who still owes us?", "invoice Northwind 250 TUSD for January", "refund Acme 40". It answers questions from your books and prepares actions.</p>
+      <ul>
+        <li><strong>The model only plans.</strong> It returns a short reply and a list of proposed actions. The server checks each one (the customer exists, the token is accepted, the amount is valid) and drops anything else.</li>
+        <li><strong>Money moves only when you press Confirm</strong>, and then through the same calls as the buttons, so the vault's daily limit and post-quantum approval still apply. The AI can't get around them.</li>
+        <li>It's switched off on mainnet and limited per visitor on testnet.</li>
+      </ul>
+      <p><code>POST /api/operator</code> with <code>{ message, history? }</code> returns <code>{ reply, actions }</code>. It answers <code>404</code> when the operator isn't switched on and <code>429</code> when the limit is reached.</p>
+    </section>
+
+    <hr>
+
+    <section id="self-host">
+      <h2>Self-host <a class="anchor" href="#self-host">#</a></h2>
+      <p>You need Node.js 22.12 or newer. Rust and the Stellar CLI are only needed to build the contract yourself.</p>
+      <div class="code" data-code><div class="bar"><span>Terminal</span><span class="sp"></span><button class="cp">Copy</button></div><pre>git clone https://github.com/blockchaincali/cubby && cd cubby
+npm install && npm start          <span class="c"># read-only, against the public testnet vault</span>
+
+<span class="c"># Your own vault (full mode)</span>
+cd scripts && npm install
+npm run deploy:vault   <span class="c"># writes scripts/.env and deployments/testnet.json</span>
+npm run setup:demo     <span class="c"># test token, demo payer, policy, ML-DSA-65 approver</span>
+cd .. && npm start</pre></div>
+      <p>Without an admin key the server runs <strong>read-only</strong>: it watches and reconciles, and you can still create customers and invoices and pay them from any testnet wallet. Refunds, payouts, sweeps, x402 and the AI operator need keys; without them, refunds, payouts and sweeps answer <code>503</code>. The full list of environment variables is in the <a href="https://github.com/blockchaincali/cubby#environment-variables-appsserverenv-written-by-setupdemo" target="_blank" rel="noopener">README</a>.</p>
+      <div class="note warn"><p><b>Keep <code>.env</code> files private.</b> They hold the admin key. Never commit them.</p></div>
+    </section>
+
+    <section id="verify">
+      <h2>Verified build <a class="anchor" href="#verify">#</a></h2>
+      <p>You don't have to trust that the deployed vault matches the code. Release <a href="https://github.com/blockchaincali/cubby/releases/tag/vault-v1.0.0" target="_blank" rel="noopener">vault-v1.0.0</a> is built by GitHub Actions from this repository, with a signed build provenance record (SEP-55). The testnet vault was deployed from that exact file.</p>
+      <ol>
+        <li>Download <code>cubby_vault.wasm</code> from the release and work out its SHA-256.</li>
+        <li>Compare it with the WASM hash of the vault on Stellar Expert.</li>
+        <li>Check the provenance record: <code>gh attestation verify cubby_vault.wasm -R blockchaincali/cubby</code>.</li>
+      </ol>
+      <p>Re-running the build workflow gives a byte-for-byte identical file.</p>
+    </section>
+
+    <section id="networks">
+      <h2>Networks and contracts <a class="anchor" href="#networks">#</a></h2>
+      <div class="tblw"><table class="tbl">
+        <tr><th></th><th>Testnet</th><th>Mainnet</th></tr>
+        <tr><td>App</td><td><a href="https://cubby-testnet.up.railway.app">cubby-testnet.up.railway.app</a><br>Every feature. Start here.</td><td><a href="https://cubby.up.railway.app">cubby.up.railway.app</a><br>Read-only. Real USDC.</td></tr>
+        <tr><td>Vault</td><td><code>CD72R6LXMMRAXBKRVGQZSWYMNHBTNSDSOWYMNSH7IQSZZTXVYVBVELZZ</code></td><td><code>CCXHRFGIATT7EQJQL6OYUBFDVYI3Q2UK6TC7HVL4GUR5K75Q3VVVSDI3</code></td></tr>
+        <tr><td>Tokens</td><td>TUSD, Circle testnet USDC, XLM</td><td>Circle USDC</td></tr>
+        <tr><td>Extras</td><td>Cross-chain from Base Sepolia, AI operator, faucet</td><td>Watches and reconciles real USDC. No keys on the server.</td></tr>
+      </table></div>
+      <p>Every proof transaction (deposits, refunds, refused attacks, post-quantum approvals) is listed with explorer links in the <a href="https://github.com/blockchaincali/cubby#verify-it-on-stellar-testnet" target="_blank" rel="noopener">README</a>.</p>
+    </section>
+
+    <section id="limits">
+      <h2>What isn't finished <a class="anchor" href="#limits">#</a></h2>
+      <p>We'd rather you hear it here than find it:</p>
+      <ul>
+        <li>The hosted API has no sign-in. It runs one demo business, open to everyone.</li>
+        <li><code>cubby-sdk</code> isn't published to npm yet.</li>
+        <li>The mainnet vault is unaudited, so its limits are deliberately small: approval above 5 USDC, at most 50 USDC out a day.</li>
+        <li>Billing plans don't expire or renew yet, and fees are settled when the merchant presses Settle.</li>
+        <li>Cross-chain deposits run on testnet only, and Base is the only source chain wired up.</li>
+        <li>On testnet the approver key is published on purpose, so anyone can try the approver device. The mainnet key has never left the owner's machine.</li>
+        <li>The "Try it" panel on the home page is an in-page simulation. The real behaviour is in the dashboard and on chain.</li>
+      </ul>
+      <p>The full list is in the README's <a href="https://github.com/blockchaincali/cubby#whats-finished-and-what-isnt" target="_blank" rel="noopener">"What's finished, and what isn't"</a>.</p>
+    </section>
+
+    <div class="pager">
+      <a class="btn" href="/app" data-testnet-href="/app">Open the dashboard</a>
+      <a class="btn" href="https://github.com/blockchaincali/cubby" target="_blank" rel="noopener">View on GitHub ↗</a>
+    </div>
+  </main>
+
+  <aside class="toc" id="toc"><h6>On this page</h6><div id="tocl"></div>
+    <div class="tlive">This page is live. Examples use this server:<br><b id="liveNet">–</b><br>Vault<br><b id="liveVault">–</b></div>
+  </aside>
+</div>
+
+<div data-sc-footer></div>
+
+<div class="sk" id="sk" role="dialog" aria-modal="true" aria-label="Search docs"><div class="skb"><input id="skq" placeholder="Search the docs…" autocomplete="off"><div class="skr" id="skr"></div></div></div>
+
+<script src="/netswitch.js"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const origin = location.origin;
+  $$("[data-origin]").forEach((e) => (e.textContent = origin));
+
+  // copy, tabs, run
+  $$("[data-code]").forEach((box) => {
+    const pres = $$("pre:not(.out)", box);
+    $$(".tab", box).forEach((t) => (t.onclick = () => { $$(".tab", box).forEach((x) => x.classList.toggle("on", x === t)); pres.forEach((p, i) => (p.hidden = i !== +t.dataset.t)); }));
+    const cp = $(".cp", box);
+    if (cp) cp.onclick = () => { const p = pres.find((x) => !x.hidden); navigator.clipboard?.writeText(p.textContent); cp.textContent = "Copied"; setTimeout(() => (cp.textContent = "Copy"), 1400); };
+    const run = $(".run", box);
+    if (run) run.onclick = async () => {
+      let out = $("pre.out", box);
+      if (!out) { out = document.createElement("pre"); out.className = "out"; box.append(out); }
+      run.textContent = "Running…";
+      try {
+        const r = await fetch(box.dataset.run);
+        const body = await r.json();
+        out.textContent = `HTTP ${r.status}\n` + JSON.stringify(body, (k, v) => (Array.isArray(v) && v.length > 8 ? [...v.slice(0, 8), `… ${v.length - 8} more`] : v), 2);
+      } catch (e) { out.textContent = "Couldn't reach the server: " + e.message; }
+      run.textContent = "Run again";
+    };
+  });
+
+  // live config
+  fetch("/api/config").then((r) => r.json()).then((c) => {
+    $("#liveNet").textContent = `${origin.replace(/^https?:\/\//, "")} · ${c.network}`;
+    $("#liveVault").textContent = c.vault;
+  }).catch(() => {});
+
+  // sections, TOC, scrollspy
+  const secs = $$("main section[id]");
+  const titleOf = (s) => ($("h2", s) || $("h1", s)).childNodes[0].textContent.trim();
+  const sideLinks = $$("#side a[href^='#']");
+  const jump = $("#jump");
+  sideLinks.forEach((a) => { const o = document.createElement("option"); o.value = a.getAttribute("href"); o.textContent = a.textContent; jump.append(o); });
+  jump.onchange = () => (location.hash = jump.value);
+  const tocl = $("#tocl");
+  const buildToc = (sec) => {
+    tocl.innerHTML = "";
+    const hs = $$("h3", sec);
+    if (!hs.length) { tocl.innerHTML = `<a href="#${sec.id}">${titleOf(sec)}</a>`; return; }
+    hs.forEach((h, i) => { if (!h.id) h.id = `${sec.id}-${i}`; const a = document.createElement("a"); a.href = "#" + h.id; a.textContent = h.textContent.replace("#", "").trim(); tocl.append(a); });
+  };
+  let cur = null;
+  const spy = () => {
+    let s = secs[0];
+    for (const x of secs) if (x.getBoundingClientRect().top < 140) s = x;
+    if (s === cur) return;
+    cur = s;
+    sideLinks.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + s.id));
+    if ([...jump.options].some((o) => o.value === "#" + s.id)) jump.value = "#" + s.id;
+    buildToc(s);
+  };
+  addEventListener("scroll", spy, { passive: true }); spy();
+  // open an endpoint linked directly
+  const openHash = () => { const t = location.hash && document.getElementById(location.hash.slice(1)); if (t && t.tagName === "DETAILS") t.open = true; };
+  addEventListener("hashchange", openHash); openHash();
+
+  // search
+  const index = [];
+  secs.forEach((s) => {
+    const sec = titleOf(s);
+    index.push({ title: sec, sub: "Section", href: "#" + s.id, text: (sec + " " + ($("p", s)?.textContent || "")).toLowerCase() });
+    $$("h3", s).forEach((h) => index.push({ title: h.textContent.replace("#", "").trim(), sub: sec, href: "#" + (h.id || s.id), text: (h.textContent + " " + (h.nextElementSibling?.textContent || "") + " " + (h.nextElementSibling?.nextElementSibling?.textContent || "")).toLowerCase() }));
+    $$("details.ep", s).forEach((d, i) => { if (!d.id) d.id = `ep-${i}-${s.id}`; const sm = $("summary", d); index.push({ title: sm.childNodes[1]?.textContent?.trim() || sm.textContent, sub: $("em", sm)?.textContent || "Endpoint", href: "#" + d.id, text: d.textContent.toLowerCase(), ep: d }); });
+  });
+  const sk = $("#sk"), q = $("#skq"), res = $("#skr");
+  let sel = 0, hits = [];
+  const render = () => {
+    const v = q.value.trim().toLowerCase();
+    const words = v.split(/\s+/).filter(Boolean);
+    const score = (e) => words.reduce((n, w) => n + (e.title.toLowerCase().includes(w) ? 4 : 0) + (e.text.includes(w) ? 1 : 0), 0) + (e.title.toLowerCase().includes(v) ? 6 : 0);
+    hits = (words.length ? index.map((e) => [e, score(e)]).filter(([e, n]) => words.every((w) => e.text.includes(w) || e.title.toLowerCase().includes(w))).sort((a, b) => b[1] - a[1]).map(([e]) => e) : index.filter((e) => e.sub === "Section")).slice(0, 12);
+    sel = Math.min(sel, Math.max(hits.length - 1, 0));
+    res.innerHTML = hits.length ? hits.map((h, i) => `<a href="${h.href}" class="${i === sel ? "sel" : ""}" data-i="${i}">${h.title.replace(/</g, "&lt;")}<small>${h.sub.replace(/</g, "&lt;")}</small></a>`).join("") : `<div class="empty">Nothing found for “${q.value.replace(/</g, "&lt;")}”.</div>`;
+  };
+  const go = (h) => { close(); if (h.ep) h.ep.open = true; location.hash = h.href; };
+  const open = () => { sk.classList.add("on"); q.value = ""; sel = 0; render(); setTimeout(() => q.focus(), 10); };
+  const close = () => sk.classList.remove("on");
+  $$("[data-search]").forEach((b) => (b.onclick = open));
+  sk.onclick = (e) => { if (e.target === sk) close(); };
+  res.onclick = (e) => { const a = e.target.closest("a[data-i]"); if (a) { e.preventDefault(); go(hits[+a.dataset.i]); } };
+  q.oninput = () => { sel = 0; render(); };
+  q.onkeydown = (e) => {
+    if (e.key === "ArrowDown") { sel = Math.min(sel + 1, hits.length - 1); render(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); render(); e.preventDefault(); }
+    else if (e.key === "Enter" && hits[sel]) go(hits[sel]);
+    else if (e.key === "Escape") close();
+  };
+  addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); sk.classList.contains("on") ? close() : open(); }
+    else if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
+  });
+  if (/Mac|iPhone|iPad/.test(navigator.platform) === false) $$("kbd").forEach((k) => (k.textContent = "Ctrl K"));
+})();
+</script>
+</body>
+</html>
