@@ -8,7 +8,6 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cubby: every payment, already labelled</title>
-<meta name="claude:search" content="A dark, minimal landing page prototype for Cubby, a stablecoin virtual-accounts product on Stellar. It has a flowing-lines hero, live vault numbers, an animated address decoder, a three-check refund demo, SDK code tabs and a try-to-break-it section. Similar to a modern fintech or developer-tool homepage.">
 <meta name="description" content="Give each customer their own Stellar address. Money lands in one vault, already labelled with who paid. No memos, no spreadsheets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -416,7 +415,7 @@ footer .fine{margin-top:44px;color:var(--dim);font-size:13px;display:flex;justif
 </div>
 
 <div data-sc-footer></div>
-<div class="preview-note" id="pnote">Preview · sample numbers until it runs on the Cubby server</div>
+<div class="preview-note" id="pnote" role="status">Live numbers aren't answering right now. Reload to try again.</div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -604,9 +603,8 @@ const fmt = (v, d = 7) => (Number(BigInt(v)) / 10 ** d).toLocaleString(undefined
     const es = new EventSource("/api/stream");
     es.addEventListener("ledger", (e) => ($("sLedger").textContent = Number(e.data).toLocaleString()));
   } catch {
-    // Opened outside the Cubby server (a preview): show sample numbers, clearly marked.
-    $("sLedger").textContent = "6,423,763"; $("sHeld").textContent = "770.3 TUSD"; $("sCust").textContent = "5"; $("sUn").textContent = "0"; $("tRef").textContent = "16";
-    $("txs").innerHTML = [["0.25 USDC", "Northwind Studio"], ["0.10 USDC", "Caleb"]].map(([a, w]) => `<div class="tx"><span>${a} from <b style="font-weight:500">${w}</b> <span class="dim">· matched automatically</span></span><a href="#">b91a83… ↗</a></div>`).join("");
+    // Never stand in for live data: leave the dashes and say so.
+    $("txs").textContent = "Recent payments will show here when the server answers.";
     $("pnote").style.display = "block";
   }
 })();

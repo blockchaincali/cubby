@@ -93,7 +93,7 @@ Cubby's AI operator sits behind a floating button on every page. Type "Bill Atla
 
 [Upload: handoff.gif]
 
-The operator only plans. Every action runs through the same endpoints as the dashboard's buttons, and any money it asks to move still meets the vault's on-chain policy and the post-quantum approver. It also answers questions like "Who still owes me money?" from the live books. It runs on the testnet copy; the mainnet copy is read-only and sends people to testnet to try it.
+The operator only plans. Every action runs through the same endpoints as the dashboard's buttons, and any money it asks to move still meets the vault's on-chain policy and the post-quantum approver. It also answers questions like "Who still owes me money?" from the live books. It runs on both copies. On mainnet it can read the live books and bill customers, but that server holds no vault keys, so refunds and sweeps are refused there and pointed to testnet.
 
 
 PAYING
@@ -217,7 +217,7 @@ FOR DEVELOPERS
 [Upload: developers.png]
 
 cubby-sdk (TypeScript): W-address helpers, a transfer-event decoder, a Books reconciliation engine (exact, partial and overpayments, credit, statements), a Watcher for Stellar RPC and post-quantum message signing that matches the contract byte for byte. 24 tests.
-Server: a REST API, a live event stream, HMAC-signed webhooks, x402 pay-per-call with per-key prices, billing and fee settlement, the AI operator, the Vault Lab, the approver device, Circle CCTP deposits, the dashboard and hosted checkout. 26 tests.
+Server: a REST API, a live event stream, HMAC-signed webhooks, x402 pay-per-call with per-key prices, billing and fee settlement, the AI operator, the Vault Lab, the approver device, Circle CCTP deposits, the dashboard and hosted checkout. 39 tests.
 AGENTS.md in the repo tells AI agents and judges how to run and check everything.
 Run it yourself: git clone, then npm install && npm start. With no keys it runs read-only against the live testnet vault. Scripts deploy your own vault on testnet or mainnet.
 
@@ -251,5 +251,5 @@ The home page's interactive before-and-after is an in-page simulation that expla
 On testnet the approver key is published so anyone can try the approver device. The mainnet approver key has never left the owner's machine.
 TUSD is a test dollar issued for the demo, not real USDC.
 Billing doesn't yet expire or renew plans automatically.
-The AI operator runs on the testnet copy only.
+On mainnet the AI operator can bill and answer questions, but it can't refund or sweep: that server holds no vault keys.
 Cross-chain deposits run on testnet only on the hosted app, and Base is the only source chain wired up so far.
