@@ -54,7 +54,7 @@ h2{font-weight:400;font-size:clamp(32px,4.2vw,54px);letter-spacing:-.035em;line-
 /* spec chips */
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .chips span{font-family:var(--mono);font-size:12px;color:var(--c-t4);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
-.spec{font-family:var(--mono);font-size:12.5px;line-height:1.4;color:var(--dim);margin:0 0 clamp(10px,2.6vh,28px);letter-spacing:.01em}
+.spec{font-family:var(--mono);font-size:12.5px;line-height:1.4;color:var(--dim);margin:0 0 clamp(22px,4vh,40px);letter-spacing:.01em}
 .spec b{font-weight:400;color:var(--c-mute)}
 /* network switch */
 .netswitch{display:inline-flex;padding:3px;border-radius:999px;background:rgba(var(--c-ink-rgb),.05);border:1px solid var(--line2);gap:2px;font-size:12px;font-weight:500;white-space:nowrap}
@@ -67,19 +67,20 @@ h2{font-weight:400;font-size:clamp(32px,4.2vw,54px);letter-spacing:-.035em;line-
 @media (max-width:640px){.nav .netswitch{display:none}}
 
 /* hero */
-.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-start;padding:clamp(62px,10vh,104px) 0 0;overflow:hidden}
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:calc(68px + clamp(24px,6vh,72px)) 0 clamp(40px,8vh,96px);overflow:hidden}
 #waves{position:absolute;inset:0;width:100%;height:100%;opacity:.95}
 .hero::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,var(--bg));pointer-events:none}
 .hero .wrap{position:relative;z-index:2;width:100%}
-h1{font-weight:400;font-size:clamp(52px,9.4vw,132px);line-height:.92;letter-spacing:-.055em;margin:0 0 clamp(6px,2.2vh,28px)}
+h1{font-weight:400;font-size:clamp(52px,9.4vw,132px);line-height:.92;letter-spacing:-.055em;margin:0 0 clamp(18px,3.4vh,34px)}
 h1 .l2{display:block;color:var(--c-hi)}
 h1 .l1{display:block;color:var(--c-t3)}
-.sub{font-size:clamp(17px,1.5vw,20px);line-height:1.5;color:var(--c-t4);max-width:1040px;margin:0 0 clamp(6px,2vh,24px)}
+.sub{font-size:clamp(17px,1.5vw,20px);line-height:1.55;color:var(--c-t4);max-width:1040px;margin:0 0 clamp(14px,2.6vh,26px)}
 .ctas{display:flex;gap:12px;flex-wrap:wrap}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line2);margin-top:clamp(10px,3vh,56px)}
-.stats div{padding:clamp(8px,2.2vh,22px) 0 clamp(6px,2.6vh,30px)}
+.statband{position:relative;z-index:2;padding:0 0 clamp(36px,6vh,64px)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line2);margin:0}
+.stats div{padding:24px 0 8px}
 .stats dt{font-size:13.5px;line-height:1.35;color:var(--mute)}
-.stats dd{line-height:1.15;margin:clamp(4px,1vh,8px) 0 0;font-size:clamp(22px,2.4vw,30px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stats dd{line-height:1.15;margin:8px 0 0;font-size:clamp(22px,2.4vw,30px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 @media (max-width:760px){.stats{grid-template-columns:1fr 1fr}}
 .marquee{position:relative;z-index:2;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;mask-image:linear-gradient(90deg,transparent,var(--c-lo) 10%,var(--c-lo) 90%,transparent)}
 .marquee .track{display:flex;width:max-content;animation:slide 48s linear infinite}
@@ -267,14 +268,17 @@ footer .fine{margin-top:44px;color:var(--dim);font-size:13px;display:flex;justif
       <a class="btn" href="/app" data-only="mainnet"><span class="roll" data-roll>See it live on mainnet</span></a>
       <a class="btn" href="/lab" data-testnet-href="/lab"><span class="roll" data-roll>Try to break it</span></a>
     </div>
+  </div>
+</header>
+
+<div class="statband"><div class="wrap">
     <dl class="stats">
       <div><dt>Latest ledger</dt><dd id="sLedger">–</dd></div>
       <div><dt>Held in the vault</dt><dd id="sHeld">–</dd></div>
       <div><dt>Customers with a cubby</dt><dd id="sCust">–</dd></div>
       <div><dt>Payments needing a human</dt><dd id="sUn">–</dd></div>
     </dl>
-  </div>
-</header>
+</div></div>
 
 <div class="marquee" aria-label="Features"><div class="track" id="track"></div></div>
 
